@@ -1,0 +1,6 @@
+﻿变量,5%显著_普通,5%显著_公司聚类,5%显著_月份聚类,5%显著_双向聚类,四种SE下均显著,显著性发生变化
+ln_ME,True,True,True,True,True,False
+BM,True,True,True,True,True,False
+动量_12_2,True,True,True,True,True,False
+月均换手率,True,True,True,True,True,False
+月度总波动率,True,True,True,True,True,False
