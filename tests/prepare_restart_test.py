@@ -3,7 +3,7 @@
 import datetime
 import sqlite3
 
-DB = r"D:\大三\金融计量学\金融计量学多模型Agent\houduan\data\app.db"
+DB = "data/app.db"
 con = sqlite3.connect(DB)
 now = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 con.execute(
