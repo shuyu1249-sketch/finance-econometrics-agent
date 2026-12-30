@@ -1,0 +1,33 @@
+{
+  "failed": [],
+  "partial": [],
+  "unverifiable": [
+    {
+      "name": "方法识别",
+      "category": "requirement",
+      "status": "unverifiable",
+      "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+      "actual": "题目没有点明具体方法，A12 不擅自假定",
+      "message": "方法要求无法确认，只能检查数据与指标",
+      "fatal": false
+    },
+    {
+      "name": "题目歧义：题目里没有识别出明确的模型或统计指标，只能做执行",
+      "category": "requirement",
+      "status": "unverifiable",
+      "expected": "题目要求可以唯一确定",
+      "actual": "题目里没有识别出明确的模型或统计指标，只能做执行/数据一致性检查",
+      "message": "按现有题目无法唯一判定，需要人工确认",
+      "fatal": false
+    },
+    {
+      "name": "题目是否点名指标",
+      "category": "metric",
+      "status": "unverifiable",
+      "expected": "题目里明确要求输出某些统计指标",
+      "actual": "题目没有点名具体指标，A12 不擅自补充要求",
+      "message": "没有显式指标要求，只能检查执行结果与数据一致性",
+      "fatal": false
+    }
+  ]
+}

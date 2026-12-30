@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\n\nFILE = \"Q041_沪深300与创业板指日收盘价.csv\"\n\n# ---------- 1. 容错读取 ----------\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(FILE, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nprint(\"日期解析失败数:\", int(df[\"日期\"].isna().sum()))\nprint(\"收盘价解析失败数:\", int(df[\"收盘价\"].isna().sum()))\n\nn_before = len(df)\ndup_mask = df.duplicated(subset=[\"指数代码\", \"日期\"], keep=\"first\")\nn_dup = int(dup_mask.sum())\ndf = df.loc[~dup_mask].copy()\nprint(f\"按键(指数代码+日期)去重：删除 {n_dup} 条，保留 {len(df)} 条\")\n\nna_mask = df[[\"日期\", \"指数代码\", \"收盘价\"]].isna().any(axis=1)\nn_na = int(na_mask.sum())\ndf = df.loc[~na_mask].copy()\nprint(f\"关键字段缺失整行删除：{n_na} 条\")\n\ndf = df.sort_values([\"指数代码\", \"日期\"]).reset_index(drop=True)\n\n# 缩尾：收盘价上下各1%（仅留痕，不改变回撤计算口径）\nq_lo, q_hi = df[\"收盘价\"].quantile([0.01, 0.99])\nn_win = int(((df[\"收盘价\"] < q_lo) | (df[\"收盘价\"] > q_hi)).sum())\nprint(f\"收盘价 1%/99% 分位: {q_lo:.4f} / {q_hi:.4f}，超出观测数={n_win}（仅留痕，未替换）\")\n\n# ---------- 3. 描述统计 ----------\ndesc_records = []\nfor code, g in df.groupby(\"指数代码\"):\n    name = g[\"指数名称\"].iloc[0]\n    p = g[\"收盘价\"]\n    desc_records.append({\n        \"指数代码\": code, \"指数名称\": name, \"样本量\": len(g),\n        \"起始日\": g[\"日期\"].min().strftime(\"%Y-%m-%d\"),\n        \"结束日\": g[\"日期\"].max().strftime(\"%Y-%m-%d\"),\n        \"均值\": p.mean(), \"中位数\": p.median(), \"标准差(ddof=1)\": p.std(ddof=1),\n        \"最小值\": p.min(), \"最大值\": p.max(),\n        \"偏度\": p.skew(), \"峰度\": p.kurt(),\n    })\ndesc_df = pd.DataFrame(desc_records)\nprint(\"\\n描述统计（收盘价，单位：点）：\")\nprint(desc_df.to_string(index=False))\n\n# 交易日缺口检查\ngap_info = {}\nfor code, g in df.groupby(\"指数代码\"):\n    d = g[\"日期\"].sort_values()\n    gaps = d.diff().dt.days.dropna()\n    gap_info[code] = int((gaps > 10).sum())\nprint(\"超过10个自然日的间隔数:\", gap_info)\n\n# ---------- 4. 最大回撤计算 ----------\ndef max_drawdown(g):\n    g = g.sort_values(\"日期\").reset_index(drop=True)\n    p = g[\"收盘价\"].to_numpy(dtype=float)\n    dates = g[\"日期\"].to_numpy()\n    nav = p / p[0]\n    running_max = np.maximum.accumulate(nav)\n    dd = nav / running_max - 1.0\n    trough_idx = int(np.argmin(dd))\n    mdd = float(dd[trough_idx])\n    peak_idx = int(np.argmax(nav[: trough_idx + 1])) if trough_idx > 0 else 0\n    # 恢复日：谷值之后首次回到峰值净值\n    peak_nav = nav[peak_idx]\n    rec_idx = None\n    for j in range(trough_idx + 1, len(nav)):\n        if nav[j] >= peak_nav:\n            rec_idx = j\n            break\n    return {\n        \"mdd\": mdd,\n        \"peak_date\": pd.Timestamp(dates[peak_idx]).strftime(\"%Y-%m-%d\"),\n        \"trough_date\": pd.Timestamp(dates[trough_idx]).strftime(\"%Y-%m-%d\"),\n        \"peak_price\": float(p[peak_idx]),\n        \"trough_price\": float(p[trough_idx]),\n        \"peak_nav\": float(nav[peak_idx]),\n        \"trough_nav\": float(nav[trough_idx]),\n        \"dd_days\": int((pd.Timestamp(dates[trough_idx]) - pd.Timestamp(dates[peak_idx])).days),\n        \"recover_date\": pd.Timestamp(dates[rec_idx]).strftime(\"%Y-%m-%d\") if rec_idx is not None else \"样本期内未恢复\",\n        \"recover_days\": int((pd.Timestamp(dates[rec_idx]) - pd.Timestamp(dates[peak_idx])).days) if rec_idx is not None else None,\n        \"n_obs\": len(g),\n    }\n\nresults = {}\nfor code, g in df.groupby(\"指数代码\"):\n    name = g[\"指数名称\"].iloc[0]\n    r = max_drawdown(g)\n    results[name] = r\n    print(f\"\\n{name}（{code}）最大回撤：{r['mdd']*100:.2f}%\")\n    print(f\"  峰值日 {r['peak_date']}（收盘 {r['peak_price']:.2f}，净值 {r['peak_nav']:.4f}）\")\n    print(f\"  谷值日 {r['trough_date']}（收盘 {r['trough_price']:.2f}，净值 {r['trough_nav']:.4f}）\")\n    print(f\"  下跌持续 {r['dd_days']} 个自然日；恢复日 {r['recover_date']}，恢复用时 {r['recover_days']} 天\")\n\n# 对数收益率描述（辅助）\nret_records = []\nfor code, g in df.groupby(\"指数代码\"):\n    name = g[\"指数名称\"].iloc[0]\n    lr = np.log(g[\"收盘价\"].to_numpy(dtype=float))\n    r = np.diff(lr)\n    ret_records.append({\"指数名称\": name, \"日对数收益率均值\": r.mean(), \"日对数收益率标准差\": r.std(ddof=1),\n                        \"年化波动率\": r.std(ddof=1) * np.sqrt(252)})\nret_df = pd.DataFrame(ret_records)\nprint(\"\\n日对数收益率统计：\")\nprint(ret_df.to_string(index=False))\n\n# ---------- 5. 汇总 ----------\nhs300 = results.get(\"沪深300\", {})\ncyb = results.get(\"创业板指\", {})\n\nmetrics = {\n    \"sample_size\": int(len(df)),\n    \"sample_start\": df[\"日期\"].min().strftime(\"%Y-%m-%d\"),\n    \"sample_end\": df[\"日期\"].max().strftime(\"%Y-%m-%d\"),\n    \"n_stocks\": int(df[\"指数代码\"].nunique()),\n    \"n_obs_沪深300\": int(hs300.get(\"n_obs\", 0)),\n    \"n_obs_创业板指\": int(cyb.get(\"n_obs\", 0)),\n    \"mdd_沪深300\": round(hs300.get(\"mdd\", np.nan), 6),\n    \"mdd_创业板指\": round(cyb.get(\"mdd\", np.nan), 6),\n    \"peak_date_沪深300\": hs300.get(\"peak_date\", \"\"),\n    \"trough_date_沪深300\": hs300.get(\"trough_date\", \"\"),\n    \"peak_date_创业板指\": cyb.get(\"peak_date\", \"\"),\n    \"trough_date_创业板指\": cyb.get(\"trough_date\", \"\"),\n    \"dd_days_沪深300\": hs300.get(\"dd_days\", None),\n    \"dd_days_创业板指\": cyb.get(\"dd_days\", None),\n    \"recover_date_沪深300\": hs300.get(\"recover_date\", \"\"),\n    \"recover_date_创业板指\": cyb.get(\"recover_date\", \"\"),\n    \"recover_days_沪深300\": hs300.get(\"recover_days\", None),\n    \"recover_days_创业板指\": cyb.get(\"recover_days\", None),\n    \"mdd_diff_创业板减沪深300\": round(cyb.get(\"mdd\", np.nan) - hs300.get(\"mdd\", np.nan), 6),\n    \"dd_days_diff_创业板减沪深300\": (cyb.get(\"dd_days\", 0) - hs300.get(\"dd_days\", 0)),\n    \"dup_removed\": n_dup,\n    \"na_removed\": n_na,\n    \"winsor_outliers_count\": n_win,\n}\nfor _, row in ret_df.iterrows():\n    metrics[f\"daily_ret_mean_{row['指数名称']}\"] = round(float(row[\"日对数收益率均值\"]), 6)\n    metrics[f\"daily_ret_std_{row['指数名称']}\"] = round(float(row[\"日对数收益率标准差\"]), 6)\n    metrics[f\"annual_vol_{row['指数名称']}\"] = round(float(row[\"年化波动率\"]), 6)\n\nconclusion = (\n    f\"样本与口径：数据来自 Q041_沪深300与创业板指日收盘价.csv，样本期 {metrics['sample_start']} 至 {metrics['sample_end']}，\"\n    f\"有效观测 {metrics['sample_size']} 条（沪深300 {metrics['n_obs_沪深300']} 条、创业板指 {metrics['n_obs_创业板指']} 条）；\"\n    f\"按键(指数代码+日期)去重删除 {n_dup} 条，关键字段缺失整行删除 {n_na} 条；收盘价 1%/99% 分位外观测 {n_win} 个仅留痕未替换；\"\n    f\"回撤公式为 min(当期净值/历史最高净值 − 1)，净值以样本首日收盘价为 1，单位为百分比。\\n\"\n    f\"1. 沪深300最大回撤及区间：最大回撤 {hs300.get('mdd', float('nan'))*100:.2f}%，\"\n    f\"峰值日 {hs300.get('peak_date','')}（收盘 {hs300.get('peak_price', float('nan')):.2f} 点），\"\n    f\"谷值日 {hs300.get('trough_date','')}（收盘 {hs300.get('trough_price', float('nan')):.2f} 点），\"\n    f\"下跌持续 {hs300.get('dd_days', 0)} 个自然日，恢复日 {hs300.get('recover_date','')}，恢复用时 {hs300.get('recover_days', None)} 天。\\n\"\n    f\"2. 创业板指最大回撤及区间：最大回撤 {cyb.get('mdd', float('nan'))*100:.2f}%，\"\n    f\"峰值日 {cyb.get('peak_date','')}（收盘 {cyb.get('peak_price', float('nan')):.2f} 点），\"\n    f\"谷值日 {cyb.get('trough_date','')}（收盘 {cyb.get('trough_price', float('nan')):.2f} 点），\"\n    f\"下跌持续 {cyb.get('dd_days', 0)} 个自然日，恢复日 {cyb.get('recover_date','')}，恢复用时 {cyb.get('recover_days', None)} 天。\\n\"\n    f\"3. 回撤深度与持续时间比较：创业板指最大回撤 {cyb.get('mdd', float('nan'))*100:.2f}% 对比沪深300 {hs300.get('mdd', float('nan'))*100:.2f}%，\"\n    f\"深度差 {metrics['mdd_diff_创业板减沪深300']*100:.2f} 个百分点（创业板指更深）；\"\n    f\"下跌持续天数创业板指 {cyb.get('dd_days', 0)} 天 vs 沪深300 {hs300.get('dd_days', 0)} 天，\"\n    f\"差 {metrics['dd_days_diff_创业板减沪深300']} 天；\"\n    f\"日对数收益率年化波动率创业板指 {metrics['annual_vol_创业板指']*100:.2f}% vs 沪深300 {metrics['annual_vol_沪深300']*100:.2f}%，\"\n    f\"创业板指风险特征更极端。\"\n)\n\nresult = {\n    \"task\": \"计算沪深300与创业板指样本期内最大回撤、识别回撤峰值/谷值区间并比较回撤深度与持续时间\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平与缩尾口径，本题为描述性风险指标计算，未涉及假设检验；缩尾仅留痕未替换。\",\n}\n\nprint(\"\\n\" + conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码=utf-8\r\nshape: (5786, 4)\r\ncolumns: ['日期', '指数代码', '指数名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 日期      0.0\r\n指数代码    0.0\r\n指数名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n           日期       指数代码   指数名称       收盘价\r\n0  2015-01-05  000300.SH  沪深300  3641.541\r\n1  2015-01-06  000300.SH  沪深300  3641.059\r\n2  2015-01-07  000300.SH  沪深300  3643.790\r\n3  2015-01-08  000300.SH  沪深300  3559.259\r\n4  2015-01-09  000300.SH  沪深300  3546.723\r\n日期解析失败数: 0\r\n收盘价解析失败数: 0\r\n按键(指数代码+日期)去重：删除 0 条，保留 5786 条\r\n关键字段缺失整行删除：0 条\r\n收盘价 1%/99% 分位: 1329.5607 / 5236.9768，超出观测数=116（仅留痕，未替换）\r\n\r\n描述统计（收盘价，单位：点）：\r\n     指数代码  指数名称  样本量        起始日        结束日          均值      中位数  标准差(ddof=1)      最小值      最大值       偏度        峰度\r\n000300.SH 沪深300 2893 2015-01-05 2026-11-30 3992.043821 3899.775   584.388107 2853.756 5807.719 0.530164 -0.480016\r\n399006.SZ  创业板指 2893 2015-01-05 2026-11-30 2303.236290 2179.300   626.425717 1205.031 4371.989 0.690039 -0.194797\r\n超过10个自然日的间隔数: {'000300.SH': 4, '399006.SZ': 4}\r\n\r\n沪深300（000300.SH）最大回撤：-46.70%\r\n  峰值日 2015-06-08（收盘 5353.75，净值 1.4702）\r\n  谷值日 2016-01-28（收盘 2853.76，净值 0.7837）\r\n  下跌持续 234 个自然日；恢复日 2021-01-05，恢复用时 2038 天\r\n\r\n创业板指（399006.SZ）最大回撤：-69.74%\r\n  峰值日 2015-06-03（收盘 3982.25，净值 2.7187）\r\n  谷值日 2018-10-18（收盘 1205.03，净值 0.8227）\r\n  下跌持续 1233 个自然日；恢复日 2026-05-13，恢复用时 3997 天\r\n\r\n日对数收益率统计：\r\n 指数名称  日对数收益率均值  日对数收益率标准差    年化波动率\r\n沪深300  0.000042   0.013566 0.215358\r\n 创业板指  0.000191   0.020166 0.320132\r\n\r\n样本与口径：数据来自 Q041_沪深300与创业板指日收盘价.csv，样本期 2015-01-05 至 2026-11-30，有效观测 5786 条（沪深300 2893 条、创业板指 2893 条）；按键(指数代码+日期)去重删除 0 条，关键字段缺失整行删除 0 条；收盘价 1%/99% 分位外观测 116 个仅留痕未替换；回撤公式为 min(当期净值/历史最高净值 − 1)，净值以样本首日收盘价为 1，单位为百分比。\r\n1. 沪深300最大回撤及区间：最大回撤 -46.70%，峰值日 2015-06-08（收盘 5353.75 点），谷值日 2016-01-28（收盘 2853.76 点），下跌持续 234 个自然日，恢复日 2021-01-05，恢复用时 2038 天。\r\n2. 创业板指最大回撤及区间：最大回撤 -69.74%，峰值日 2015-06-03（收盘 3982.25 点），谷值日 2018-10-18（收盘 1205.03 点），下跌持续 1233 个自然日，恢复日 2026-05-13，恢复用时 3997 天。\r\n3. 回撤深度与持续时间比较：创业板指最大回撤 -69.74% 对比沪深300 -46.70%，深度差 -23.04 个百分点（创业板指更深）；下跌持续天数创业板指 1233 天 vs 沪深300 234 天，差 999 天；日对数收益率年化波动率创业板指 32.01% vs 沪深300 21.54%，创业板指风险特征更极端。\r\nRESULT_JSON: {\"task\": \"计算沪深300与创业板指样本期内最大回撤、识别回撤峰值/谷值区间并比较回撤深度与持续时间\", \"sample_size\": 5786, \"metrics\": {\"sample_size\": 5786, \"sample_start\": \"2015-01-05\", \"sample_end\": \"2026-11-30\", \"n_stocks\": 2, \"n_obs_沪深300\": 2893, \"n_obs_创业板指\": 2893, \"mdd_沪深300\": -0.466961, \"mdd_创业板指\": -0.6974, \"peak_date_沪深300\": \"2015-06-08\", \"trough_date_沪深300\": \"2016-01-28\", \"peak_date_创业板指\": \"2015-06-03\", \"trough_date_创业板指\": \"2018-10-18\", \"dd_days_沪深300\": 234, \"dd_days_创业板指\": 1233, \"recover_date_沪深300\": \"2021-01-05\", \"recover_date_创业板指\": \"2026-05-13\", \"recover_days_沪深300\": 2038, \"recover_days_创业板指\": 3997, \"mdd_diff_创业板减沪深300\": -0.230438, \"dd_days_diff_创业板减沪深300\": 999, \"dup_removed\": 0, \"na_removed\": 0, \"winsor_outliers_count\": 116, \"daily_ret_mean_沪深300\": 4.2e-05, \"daily_ret_std_沪深300\": 0.013566, \"annual_vol_沪深300\": 0.215358, \"daily_ret_mean_创业板指\": 0.000191, \"daily_ret_std_创业板指\": 0.020166, \"annual_vol_创业板指\": 0.320132}, \"conclusion\": \"样本与口径：数据来自 Q041_沪深300与创业板指日收盘价.csv，样本期 2015-01-05 至 2026-11-30，有效观测 5786 条（沪深300 2893 条、创业板指 2893 条）；按键(指数代码+日期)去重删除 0 条，关键字段缺失整行删除 0 条；收盘价 1%/99% 分位外观测 116 个仅留痕未替换；回撤公式为 min(当期净值/历史最高净值 − 1)，净值以样本首日收盘价为 1，单位为百分比。\\n1. 沪深300最大回撤及区间：最大回撤 -46.70%，峰值日 2015-06-08（收盘 5353.75 点），谷值日 2016-01-28（收盘 2853.76 点），下跌持续 234 个自然日，恢复日 2021-01-05，恢复用时 2038 天。\\n2. 创业板指最大回撤及区间：最大回撤 -69.74%，峰值日 2015-06-03（收盘 3982.25 点），谷值日 2018-10-18（收盘 1205.03 点），下跌持续 1233 个自然日，恢复日 2026-05-13，恢复用时 3997 天。\\n3. 回撤深度与持续时间比较：创业板指最大回撤 -69.74% 对比沪深300 -46.70%，深度差 -23.04 个百分点（创业板指更深）；下跌持续天数创业板指 1233 天 vs 沪深300 234 天，差 999 天；日对数收益率年化波动率创业板指 32.01% vs 沪深300 21.54%，创业板指风险特征更极端。\", \"missing\": \"题目未指定显著性水平与缩尾口径，本题为描述性风险指标计算，未涉及假设检验；缩尾仅留痕未替换。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7932,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:59:29+08:00",
+    "stdout_bytes": 6013,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q041_沪深300与创业板指日收盘价.csv"
+    ],
+    "generate_duration_ms": 7932,
+    "exec_duration_ms": 1249,
+    "total_duration_ms": 9983,
+    "executed_at": "2026-12-24T18:59:30+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "42 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 42 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，三个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，无stderr报错，数据读取与清洗正常",
+        "输出沪深300最大回撤-46.70%，峰值日2015-06-08、谷值日2016-01-28",
+        "输出创业板指最大回撤-69.74%，峰值日2015-06-03、谷值日2018-10-18",
+        "输出深度差-23.04个百分点、持续天数1233 vs 234天及年化波动率比较",
+        "RESULT_JSON含样本量5786、口径说明与结论文本"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 802,
+      "usage": {
+        "prompt_tokens": 7995,
+        "completion_tokens": 151,
+        "total_tokens": 8146
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:59:30+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 1249,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，三个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，数据读取与清洗正常\",\"输出沪深300最大回撤-46.70%，峰值日2015-06-08、谷值日2016-01-28\",\"输出创业板指最大回撤-69.74%，峰值日2015-06-03、谷值日2018-10-18\",\"输出深度差-23.04个百分点、持续天数1233 vs 234天及年化波动率比较\",\"RESULT_JSON含样本量5786、口径说明与结论文本\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，三个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 802,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:59:31+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：20 项检查全部通过（题目识别为投资组合绩效；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:59:31+08:00",
+      "attempt_index": 1,
+      "passed_count": 20,
+      "failed_count": 0,
+      "partial_count": 3,
+      "unverifiable_count": 1
+    }
+  }
+]

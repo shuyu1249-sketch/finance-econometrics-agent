@@ -1,0 +1,53 @@
+样本期：2015-01-06 至 2026-11-30，有效样本量 2892（对数收益率，单位：小数；建模用百分比收益率）
+EGARCH γ 系数：-0.014，标准误 0.019，t 值 -0.73，p 值 0.4684
+EGARCH α 系数：0.183（t=5.22，p=0.0000）；β 系数：0.982（t=117.85，p=0.0000）
+GARCH(1,1) AIC：9119.8069；EGARCH(1,1) AIC：9132.9021；AIC 更优模型：GARCH
+GARCH(1,1) 参数：ω=0.025，α=0.080，β=0.907，α+β=0.987（满足 ω>0、α≥0、β≥0、α+β<1：True）
+杠杆效应结论：EGARCH(1,1) 的 γ 系数在 5% 水平不显著，未发现显著杠杆效应
+诊断：GARCH 标准化残差 LB(5) p=0.1453、LB(10) p=0.1305；EGARCH 标准化残差 LB(5) p=0.0956、LB(10) p=0.0933
+ARCH-LM：GARCH LM(5) p=0.8087、LM(10) p=0.9391；EGARCH LM(5) p=0.2097、LM(10) p=0.5106
+数据处理：按 指数代码+日期 去重（保留首条），剔除首行缺失收益率，收盘价极端值不剔除不缩尾，交易日缺口不补齐
+
+关键指标（结构化结果）：
+sample_size：2892
+sample_start：2015-01-06
+sample_end：2026-11-30
+mean：4.22081e-05
+std：0.0135663
+median：0.000241012
+min：-0.091542
+max：0.0814199
+skew：-0.738124
+kurt：9.80533
+garch_omega：0.0254277
+garch_alpha：0.0799331
+garch_beta：0.907149
+garch_persistence：0.987082
+garch_aic：9119.81
+garch_bic：9143.69
+egarch_omega：0.0171572
+egarch_alpha：0.182753
+egarch_gamma：-0.013875
+egarch_beta：0.9816
+se_beta_egarch_gamma：0.0191354
+t_beta_egarch_gamma：-0.725097
+p_beta_egarch_gamma：0.468393
+se_beta_egarch_alpha：0.0350038
+t_beta_egarch_alpha：5.22093
+p_beta_egarch_alpha：1.78027e-07
+se_beta_egarch_beta：0.00832941
+t_beta_egarch_beta：117.847
+p_beta_egarch_beta：0
+egarch_aic：9132.9
+egarch_bic：9162.75
+aic_diff_egarch_minus_garch：13.0951
+garch_std_resid_lb5_p：0.145304
+garch_std_resid_lb10_p：0.130508
+egarch_std_resid_lb5_p：0.0956327
+egarch_std_resid_lb10_p：0.0932785
+garch_archlm5_p：0.80875
+garch_archlm10_p：0.939145
+egarch_archlm5_p：0.209743
+egarch_archlm10_p：0.510563
+garch_constraints_ok：是
+leverage_effect_significant：否

@@ -1,0 +1,749 @@
+{
+  "model": "deepseek",
+  "scenarios": {
+    "A_常规CAPM": {
+      "experiment_id": "EXP20261220-0001",
+      "status": "partial",
+      "models": {
+        "deepseek": {
+          "attempts": 1,
+          "retries": 0,
+          "correction": "not_needed",
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：27 项检查全部通过（题目识别为CAPM / 单因子回归；指标已核对，可重算项已用原始数据独立重算一致）",
+            "counts": {
+              "passed_count": 27,
+              "failed_count": 0,
+              "partial_count": 0,
+              "unverifiable_count": 0
+            },
+            "checks": [
+              {
+                "category": "requirement",
+                "name": "题目可用",
+                "status": "passed",
+                "expected": "有文本题目或题目文件正文",
+                "actual": "题目来源：文本（61 字）",
+                "evidence": "使用CAPM模型分析基金超额收益与市场超额收益之间的关系，计算alpha、beta、t统计量、p值和R2，并说明回归结果。",
+                "message": ""
+              },
+              {
+                "category": "requirement",
+                "name": "方法落地：CAPM / 单因子回归",
+                "status": "passed",
+                "expected": "代码里有 CAPM / 单因子回归 的实现痕迹",
+                "actual": "匹配到 `sm.OLS`",
+                "evidence": "按代码静态检查，不执行模型代码",
+                "message": ""
+              },
+              {
+                "category": "requirement",
+                "name": "结论说明",
+                "status": "passed",
+                "expected": "对回归结果给出文字说明",
+                "actual": "RESULT_JSON.conclusion 有 255 字",
+                "evidence": "样本期 2010-01-01 至 2019-12-01，共 120 个月度观测。CAPM 回归得 alpha=0.000（t=0.02，p=0.9848，不显著），beta=1.118（t=26.03，p=0.0000，显著），R2=0.852，F=677.65（p=0.0000）。beta 显著异于 0 表明基金超额",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量角色：market（市场超额收益）",
+                "status": "passed",
+                "expected": "数据里能找到与「市场超额收益」对应的列",
+                "actual": "匹配到列 mkt_ret（float64）",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量角色：stock（基金超额收益）",
+                "status": "passed",
+                "expected": "数据里能找到与「基金超额收益」对应的列",
+                "actual": "匹配到列 stock_ret（float64）",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：date",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，120 个不同值",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：mkt_ret",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，120 个不同值，范围 [-0.091154, 0.116077]",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：rf",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，1 个不同值，范围 [0.002, 0.002]",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：stock_ret",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，120 个不同值，范围 [-0.104163, 0.144837]",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "读取文件：capm_monthly.csv",
+                "status": "passed",
+                "expected": "代码读取本次任务的数据文件",
+                "actual": "capm_monthly.csv 在本次执行的文件清单里",
+                "evidence": "执行器工作目录文件：capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Alpha（截距/超额收益）",
+                "status": "passed",
+                "expected": "实际输出 Alpha（截距/超额收益） 的数值",
+                "actual": "alpha = 0.0",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Beta（斜率/市场暴露）",
+                "status": "passed",
+                "expected": "实际输出 Beta（斜率/市场暴露） 的数值",
+                "actual": "beta = 1.1183",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Beta 的 t 统计量",
+                "status": "passed",
+                "expected": "实际输出 Beta 的 t 统计量 的数值",
+                "actual": "t_beta = 26.03",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Beta 的 p 值",
+                "status": "passed",
+                "expected": "实际输出 Beta 的 p 值 的数值",
+                "actual": "p_beta = 0.0",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：R²（拟合优度）",
+                "status": "passed",
+                "expected": "实际输出 R²（拟合优度） 的数值",
+                "actual": "r2 = 0.8517",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：Alpha（截距/超额收益）",
+                "status": "passed",
+                "expected": "独立重算 3.02448e-05（超额收益口径：用 (stock_ret-rf) 对 (mkt_ret-rf) 回归，有效样本 120 个）",
+                "actual": "模型上报 0",
+                "evidence": "差异 3.02e-05；绝对差异 3.02e-05 ≤ 系数绝对容差 0.0001",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：Beta（斜率/市场暴露）",
+                "status": "passed",
+                "expected": "独立重算 1.11828（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 1.1183",
+                "evidence": "差异 1.86e-05；绝对差异 1.86e-05 ≤ 系数绝对容差 0.0001",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：Beta 的 t 统计量",
+                "status": "passed",
+                "expected": "独立重算 26.0318（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 26.03",
+                "evidence": "差异 6.9e-05；相对差异 6.9e-05 ≤ 容差 0.05",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：Beta 的 p 值",
+                "status": "passed",
+                "expected": "独立重算 9.94498e-51（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 0",
+                "evidence": "差异 9.94e-51；绝对差异 9.94e-51 ≤ 容差 0.01",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：R²（拟合优度）",
+                "status": "passed",
+                "expected": "独立重算 0.851694（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 0.8517",
+                "evidence": "差异 5.6e-06；绝对差异 5.6e-06 ≤ 容差 0.01",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：F 统计量",
+                "status": "passed",
+                "expected": "独立重算 677.654（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 677.65",
+                "evidence": "差异 6.49e-06；相对差异 6.49e-06 ≤ 容差 0.05",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "一致性：t(beta) = beta/标准误",
+                "status": "passed",
+                "expected": "t 应为 26.007（beta=1.1183，se=0.043）",
+                "actual": "上报 t=26.03，相对偏差 0.09%",
+                "evidence": "",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "一致性：p 值与 t 统计量、样本量",
+                "status": "passed",
+                "expected": "由 t=26.03、df=118 得 p≈1.001e-50",
+                "actual": "上报 p=0，绝对差 1e-50",
+                "evidence": "",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "一致性：单因子 R² 与 t 统计量",
+                "status": "passed",
+                "expected": "由 t=26.03、n=120 推得 R²≈0.8517",
+                "actual": "上报 R²=0.8517，绝对差 2.3e-05",
+                "evidence": "",
+                "message": ""
+              },
+              {
+                "category": "data",
+                "name": "最终执行成功",
+                "status": "passed",
+                "expected": "最终一次执行 exit_code=0",
+                "actual": "status=success，exit_code=0",
+                "evidence": "",
+                "message": ""
+              },
+              {
+                "category": "data",
+                "name": "使用本次任务数据",
+                "status": "passed",
+                "expected": "代码按文件名读取本次数据并用到真实列",
+                "actual": "读取调用 `read_csv`，并引用了真实列名",
+                "evidence": "执行文件清单：capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "data",
+                "name": "样本量不超真实观测",
+                "status": "passed",
+                "expected": "样本量 ≤ 数据行数 120",
+                "actual": "上报样本量 120（数据 120 行）",
+                "evidence": "",
+                "message": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    "B_要求dw": {
+      "experiment_id": "EXP20261220-0002",
+      "status": "partial",
+      "models": {
+        "deepseek": {
+          "attempts": 1,
+          "retries": 0,
+          "correction": "not_needed",
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：27 项检查全部通过（题目识别为CAPM / 单因子回归；指标已核对，可重算项已用原始数据独立重算一致）",
+            "counts": {
+              "passed_count": 27,
+              "failed_count": 0,
+              "partial_count": 0,
+              "unverifiable_count": 0
+            },
+            "checks": [
+              {
+                "category": "requirement",
+                "name": "题目可用",
+                "status": "passed",
+                "expected": "有文本题目或题目文件正文",
+                "actual": "题目来源：文本（85 字）",
+                "evidence": "使用CAPM模型分析基金超额收益与市场超额收益之间的关系，计算alpha、beta、t统计量、p值、R2，以及 Durbin-Watson 统计量 dw，并说明回归结果。",
+                "message": ""
+              },
+              {
+                "category": "requirement",
+                "name": "方法落地：CAPM / 单因子回归",
+                "status": "passed",
+                "expected": "代码里有 CAPM / 单因子回归 的实现痕迹",
+                "actual": "匹配到 `sm.OLS`",
+                "evidence": "按代码静态检查，不执行模型代码",
+                "message": ""
+              },
+              {
+                "category": "requirement",
+                "name": "结论说明",
+                "status": "passed",
+                "expected": "对回归结果给出文字说明",
+                "actual": "RESULT_JSON.conclusion 有 242 字",
+                "evidence": "样本期 2010-01-01 至 2019-12-01，共 120 个月度观测。CAPM 回归得 alpha=0.000（t=0.02，p=0.9848，在5%水平不显著），beta=1.118（t=26.03，p=0.0000，在5%水平显著），R2=0.852，F=677.65（p=0.0000），DW=1.97。",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量角色：market（市场超额收益）",
+                "status": "passed",
+                "expected": "数据里能找到与「市场超额收益」对应的列",
+                "actual": "匹配到列 mkt_ret（float64）",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量角色：stock（基金超额收益）",
+                "status": "passed",
+                "expected": "数据里能找到与「基金超额收益」对应的列",
+                "actual": "匹配到列 stock_ret（float64）",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：date",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，120 个不同值",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：mkt_ret",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，120 个不同值，范围 [-0.091154, 0.116077]",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：rf",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，1 个不同值，范围 [0.002, 0.002]",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：stock_ret",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，120 个不同值，范围 [-0.104163, 0.144837]",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "读取文件：capm_monthly.csv",
+                "status": "passed",
+                "expected": "代码读取本次任务的数据文件",
+                "actual": "capm_monthly.csv 在本次执行的文件清单里",
+                "evidence": "执行器工作目录文件：capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Alpha（截距/超额收益）",
+                "status": "passed",
+                "expected": "实际输出 Alpha（截距/超额收益） 的数值",
+                "actual": "alpha = 0.0",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Beta（斜率/市场暴露）",
+                "status": "passed",
+                "expected": "实际输出 Beta（斜率/市场暴露） 的数值",
+                "actual": "beta = 1.1183",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Beta 的 t 统计量",
+                "status": "passed",
+                "expected": "实际输出 Beta 的 t 统计量 的数值",
+                "actual": "t_beta = 26.0318",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Beta 的 p 值",
+                "status": "passed",
+                "expected": "实际输出 Beta 的 p 值 的数值",
+                "actual": "p_beta = 0.0",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：R²（拟合优度）",
+                "status": "passed",
+                "expected": "实际输出 R²（拟合优度） 的数值",
+                "actual": "r2 = 0.8517",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Durbin-Watson 统计量",
+                "status": "passed",
+                "expected": "实际输出 Durbin-Watson 统计量 的数值",
+                "actual": "dw = 1.968",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：Alpha（截距/超额收益）",
+                "status": "passed",
+                "expected": "独立重算 3.02448e-05（超额收益口径：用 (stock_ret-rf) 对 (mkt_ret-rf) 回归，有效样本 120 个）",
+                "actual": "模型上报 0",
+                "evidence": "差异 3.02e-05；绝对差异 3.02e-05 ≤ 系数绝对容差 0.0001",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：Beta（斜率/市场暴露）",
+                "status": "passed",
+                "expected": "独立重算 1.11828（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 1.1183",
+                "evidence": "差异 1.86e-05；绝对差异 1.86e-05 ≤ 系数绝对容差 0.0001",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：Beta 的 t 统计量",
+                "status": "passed",
+                "expected": "独立重算 26.0318（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 26.0318",
+                "evidence": "差异 1.59e-07；相对差异 1.59e-07 ≤ 容差 0.05",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：Beta 的 p 值",
+                "status": "passed",
+                "expected": "独立重算 9.94498e-51（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 0",
+                "evidence": "差异 9.94e-51；绝对差异 9.94e-51 ≤ 容差 0.01",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：R²（拟合优度）",
+                "status": "passed",
+                "expected": "独立重算 0.851694（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 0.8517",
+                "evidence": "差异 5.6e-06；绝对差异 5.6e-06 ≤ 容差 0.01",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：F 统计量",
+                "status": "passed",
+                "expected": "独立重算 677.654（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 677.654",
+                "evidence": "差异 5.45e-09；相对差异 5.45e-09 ≤ 容差 0.05",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "一致性：p 值与 t 统计量、样本量",
+                "status": "passed",
+                "expected": "由 t=26.03、df=118 得 p≈9.945e-51",
+                "actual": "上报 p=0，绝对差 9.94e-51",
+                "evidence": "",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "一致性：单因子 R² 与 t 统计量",
+                "status": "passed",
+                "expected": "由 t=26.03、n=120 推得 R²≈0.8517",
+                "actual": "上报 R²=0.8517，绝对差 5.56e-06",
+                "evidence": "",
+                "message": ""
+              },
+              {
+                "category": "data",
+                "name": "最终执行成功",
+                "status": "passed",
+                "expected": "最终一次执行 exit_code=0",
+                "actual": "status=success，exit_code=0",
+                "evidence": "",
+                "message": ""
+              },
+              {
+                "category": "data",
+                "name": "使用本次任务数据",
+                "status": "passed",
+                "expected": "代码按文件名读取本次数据并用到真实列",
+                "actual": "读取调用 `read_csv`，并引用了真实列名",
+                "evidence": "执行文件清单：capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "data",
+                "name": "样本量不超真实观测",
+                "status": "passed",
+                "expected": "样本量 ≤ 数据行数 120",
+                "actual": "上报样本量 120（数据 120 行）",
+                "evidence": "",
+                "message": ""
+              }
+            ]
+          }
+        }
+      }
+    },
+    "C_缺变量size": {
+      "experiment_id": "EXP20261220-0003",
+      "status": "partial",
+      "models": {
+        "deepseek": {
+          "attempts": 1,
+          "retries": 0,
+          "correction": "cannot_repair",
+          "validation": {
+            "status": "failed",
+            "summary": "独立校验未通过：4 项失败（变量存在：size；变量角色：size（size）；指标存在：Beta（斜率/市场暴露）；指标存在：Beta 的 t 统计量），另有 0 项部分通过、1 项无法验证",
+            "counts": {
+              "passed_count": 16,
+              "failed_count": 4,
+              "partial_count": 0,
+              "unverifiable_count": 1
+            },
+            "checks": [
+              {
+                "category": "requirement",
+                "name": "题目可用",
+                "status": "passed",
+                "expected": "有文本题目或题目文件正文",
+                "actual": "题目来源：文本（75 字）",
+                "evidence": "使用 size（公司规模）和 mkt_ret 解释 stock_ret 的收益，报告 size 的回归系数 beta、t 统计量和 R2，并说明结果。",
+                "message": ""
+              },
+              {
+                "category": "requirement",
+                "name": "方法识别",
+                "status": "unverifiable",
+                "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+                "actual": "题目没有点明具体方法，A12 不擅自假定",
+                "evidence": "",
+                "message": "方法要求无法确认，只能检查数据与指标"
+              },
+              {
+                "category": "requirement",
+                "name": "结论说明",
+                "status": "passed",
+                "expected": "对回归结果给出文字说明",
+                "actual": "RESULT_JSON.conclusion 有 217 字",
+                "evidence": "数据中不存在 size 字段，无法估计含 size 的回归；改用 mkt_ret 作为解释变量。OLS 估计得 mkt_ret 系数 beta=1.118（经典 t=26.03, p=0.0000；HC1 稳健 t=29.43, p=0.0000），在 5% 水平下显著；截距 alpha=-0.000（t=-0.13,",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量存在：mkt_ret",
+                "status": "passed",
+                "expected": "数据中存在列 mkt_ret",
+                "actual": "列名 mkt_ret（float64），120/120 个非空",
+                "evidence": "capm_monthly.csv｜题目原文：使用 size（公司规模）和 mkt_ret 解释 stock_ret 的收益，报告 siz",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量存在：stock_ret",
+                "status": "passed",
+                "expected": "数据中存在列 stock_ret",
+                "actual": "列名 stock_ret（float64），120/120 个非空",
+                "evidence": "capm_monthly.csv｜题目原文：size（公司规模）和 mkt_ret 解释 stock_ret 的收益，报告 size 的回归系数 beta、",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量存在：size",
+                "status": "failed",
+                "expected": "数据中存在列 size",
+                "actual": "数据里没有该列。现有列：date、stock_ret、mkt_ret、rf",
+                "evidence": "题目原文：使用 size（公司规模）和 mkt_ret 解释 stock",
+                "message": "用户要求的变量 size 在本次数据中不存在"
+              },
+              {
+                "category": "variable",
+                "name": "变量角色：size（size）",
+                "status": "failed",
+                "expected": "数据里应有与「size」对应的列（size, mv, marketcap, market_cap 等）",
+                "actual": "没有匹配到。现有列：date、stock_ret、mkt_ret、rf",
+                "evidence": "",
+                "message": "题目提到的「size」在数据里找不到对应字段"
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：date",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，120 个不同值",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：mkt_ret",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，120 个不同值，范围 [-0.091154, 0.116077]",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "变量有效：stock_ret",
+                "status": "passed",
+                "expected": "列存在且有有效观测",
+                "actual": "120/120 个非空，120 个不同值，范围 [-0.104163, 0.144837]",
+                "evidence": "文件 capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "variable",
+                "name": "读取文件：capm_monthly.csv",
+                "status": "passed",
+                "expected": "代码读取本次任务的数据文件",
+                "actual": "capm_monthly.csv 在本次执行的文件清单里",
+                "evidence": "执行器工作目录文件：capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Beta（斜率/市场暴露）",
+                "status": "failed",
+                "expected": "实际输出 Beta（斜率/市场暴露）（beta）的数值",
+                "actual": "只在文字说明里提到，没有可解析的数值",
+                "evidence": "题目要求：Beta（斜率/市场暴露）；数据来源：RESULT_JSON / stdout",
+                "message": "用户要求的 Beta（斜率/市场暴露） 没有真实计算结果"
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：Beta 的 t 统计量",
+                "status": "failed",
+                "expected": "实际输出 Beta 的 t 统计量（t_beta）的数值",
+                "actual": "只在文字说明里提到，没有可解析的数值",
+                "evidence": "题目要求：Beta 的 t 统计量；数据来源：RESULT_JSON / stdout",
+                "message": "用户要求的 Beta 的 t 统计量 没有真实计算结果"
+              },
+              {
+                "category": "metric",
+                "name": "指标存在：R²（拟合优度）",
+                "status": "passed",
+                "expected": "实际输出 R²（拟合优度） 的数值",
+                "actual": "r2 = 0.8517",
+                "evidence": "来源 result_json",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：Alpha（截距/超额收益）",
+                "status": "passed",
+                "expected": "独立重算 -0.000206318（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 -0.0002",
+                "evidence": "差异 6.32e-06；绝对差异 6.32e-06 ≤ 系数绝对容差 0.0001",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：R²（拟合优度）",
+                "status": "passed",
+                "expected": "独立重算 0.851694（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 0.8517",
+                "evidence": "差异 5.6e-06；绝对差异 5.6e-06 ≤ 容差 0.01",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：调整 R²",
+                "status": "passed",
+                "expected": "独立重算 0.850438（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 0.8504",
+                "evidence": "差异 3.76e-05；绝对差异 3.76e-05 ≤ 容差 0.01",
+                "message": ""
+              },
+              {
+                "category": "calculation",
+                "name": "独立重算一致：F 统计量",
+                "status": "passed",
+                "expected": "独立重算 677.654（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+                "actual": "模型上报 677.654",
+                "evidence": "差异 5.45e-09；相对差异 5.45e-09 ≤ 容差 0.05",
+                "message": ""
+              },
+              {
+                "category": "data",
+                "name": "最终执行成功",
+                "status": "passed",
+                "expected": "最终一次执行 exit_code=0",
+                "actual": "status=success，exit_code=0",
+                "evidence": "",
+                "message": ""
+              },
+              {
+                "category": "data",
+                "name": "使用本次任务数据",
+                "status": "passed",
+                "expected": "代码按文件名读取本次数据并用到真实列",
+                "actual": "读取调用 `read_csv`，并引用了真实列名",
+                "evidence": "执行文件清单：capm_monthly.csv",
+                "message": ""
+              },
+              {
+                "category": "data",
+                "name": "样本量不超真实观测",
+                "status": "passed",
+                "expected": "样本量 ≤ 数据行数 120",
+                "actual": "上报样本量 120（数据 120 行）",
+                "evidence": "",
+                "message": ""
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "failed": [],
+  "partial": [
+    {
+      "name": "规则核对：输出要素：回归表（课程格式）",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "按表9-1 必须输出：回归表（课程格式）",
+      "actual": "未发现回归表要素",
+      "message": "必需要素未完整给出，按第九章不得宣布完成",
+      "fatal": false
+    }
+  ],
+  "unverifiable": [
+    {
+      "name": "题目是否点名指标",
+      "category": "metric",
+      "status": "unverifiable",
+      "expected": "题目里明确要求输出某些统计指标",
+      "actual": "题目没有点名具体指标，A12 不擅自补充要求",
+      "message": "没有显式指标要求，只能检查执行结果与数据一致性",
+      "fatal": false
+    }
+  ]
+}

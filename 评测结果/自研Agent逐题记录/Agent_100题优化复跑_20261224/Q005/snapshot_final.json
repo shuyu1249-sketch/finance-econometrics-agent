@@ -1,0 +1,1395 @@
+{
+  "experiment_id": "EXP20261224-0130",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "给定沪深300指数 2019—2025 年日频收盘点位，比较简单收益率与对数收益率，并用两种口径构造累计财富指数。\n\n1、排序与收益率计算：仅使用 2019-01 至 2025-12 的沪深300数据，按交易日期升序排列并检查日期唯一递增；代码必须显式筛选该区间，不得使用文件全样本；按 R_t = P_t / P_{t-1} − 1 与 r_t = ln(P_t / P_{t-1}) 分别计算简单收益率与对数收益率，并说明 1 + R_t = e^{r_t}。\n\n2、首期处理：首日因无前一日价格，收益率记为缺失（NaN）并保留，不得设为 0、不得以首日价格充当前值；报告有效收益率样本数。\n\n3、财富指数与一致性：简单口径用 cumprod(1 + R)、对数口径用 exp(cumsum(r))，期初均设为 1，比较两条财富指数的最大差异；另用首末点位独立核算区间累计收益率并与财富指数结果核对。\n\n4、描述统计：输出两种收益率的均值、样本标准差、最小值、最大值与样本数量，说明两者差异的方向。\n\n5、关系说明：说明单期近似 r_t ≈ R_t − R_t²/2、多期累计 ∏(1+R_t) = P_T/P_0 与 Σr_t = ln(P_T/P_0)，并用 Jensen 不等式解释对数均值低于简单均值、差值约等于方差一半。\n\n输出要求：描述统计表、两口径核对表、两条累计财富指数走势图、可复现的 Python 脚本。 以上内容均须在最终回答中直接给出；不要求另存 CSV、Excel、图片或独立脚本文件，未生成附件不扣分；图形可用数值表与文字描述替代。\n\n【本题评分点】有效收益率样本数、简单收益率均值、对数收益率均值、两条财富指数最大差异、区间累计收益率。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_10f3a816",
+      "name": "D02_ETF及指数日度收益.csv",
+      "format": "csv",
+      "size": 5855919,
+      "rows": 55867,
+      "cols": 8,
+      "columns": [
+        "日期",
+        "代码",
+        "名称",
+        "资产类型",
+        "收盘价_点",
+        "日收益率",
+        "日对数收益率",
+        "复权标志"
+      ],
+      "missing": 38
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T18:49:23+08:00",
+          "ended_at": "2026-12-24T18:49:23+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "D02_ETF及指数日度收益.csv：55867 行 × 8 列",
+          "started_at": "2026-12-24T18:49:23+08:00",
+          "ended_at": "2026-12-24T18:49:23+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验｜路径：完整规划（7 步）｜方法：统计基础与描述统计｜默认参数 6 项｜数据质量：D02_ETF及指数日度收益.csv：55867×8，问题 自动0/需声明3/需停止0",
+          "started_at": "2026-12-24T18:49:24+08:00",
+          "ended_at": "2026-12-24T18:49:24+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：161 行，耗时 7417 ms，8427 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T18:49:24+08:00",
+          "ended_at": "2026-12-24T18:49:31+08:00",
+          "duration_ms": 7424
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 2 次执行成功：exit_code=0，3947 ms，输出 35 行",
+          "started_at": "2026-12-24T18:49:31+08:00",
+          "ended_at": "2026-12-24T18:49:49+08:00",
+          "duration_ms": 3947
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，输出含有效样本数、两口径描述统计、财富指数最大差异与区间累计收益率核对及关系说明",
+          "started_at": "2026-12-24T18:49:35+08:00",
+          "ended_at": "2026-12-24T18:49:50+08:00",
+          "duration_ms": 1240
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：第 1 次自动修正后重新执行并判断——任务已完成",
+          "started_at": "2026-12-24T18:49:37+08:00",
+          "ended_at": "2026-12-24T18:49:50+08:00",
+          "duration_ms": 7791
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：24 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T18:49:50+08:00",
+          "ended_at": "2026-12-24T18:49:51+08:00",
+          "duration_ms": 284
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1234 字，指标 7 项）；A14 运行记录已保存（EXP20261224-0130，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:49:51+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ---------- 1. 读取（容错编码） ----------\npath = \"D02_ETF及指数日度收益.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"无法读取数据文件\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(df.head(5))\n\n# ---------- 2. 定位沪深300 ----------\n# 注意：题目未给出沪深300的代码/名称，这里按名称包含“沪深300”或代码 000300 识别\nname_col = \"名称\"\ncode_col = \"代码\"\nmask = df[name_col].astype(str).str.contains(\"沪深300\", na=False)\nif code_col in df.columns:\n    mask = mask | (df[code_col].astype(str).str.zfill(6) == \"000300\")\nhs300 = df.loc[mask].copy()\nprint(\"沪深300 记录数:\", len(hs300))\nif len(hs300) == 0:\n    raise RuntimeError(\"未在数据中找到沪深300记录\")\n\n# ---------- 3. 日期处理与区间筛选 ----------\nhs300[\"日期\"] = pd.to_datetime(hs300[\"日期\"], errors=\"coerce\")\nhs300 = hs300.dropna(subset=[\"日期\"])\nhs300 = hs300.sort_values(\"日期\").reset_index(drop=True)\n\n# 显式筛选 2019-01 ~ 2025-12\nstart, end = pd.Timestamp(\"2019-01-01\"), pd.Timestamp(\"2025-12-31\")\nhs300 = hs300[(hs300[\"日期\"] >= start) & (hs300[\"日期\"] <= end)].copy()\nhs300 = hs300.sort_values(\"日期\").reset_index(drop=True)\n\n# 日期唯一递增检查\ndup_dates = int(hs300[\"日期\"].duplicated().sum())\nis_increasing = bool(hs300[\"日期\"].is_monotonic_increasing)\nprint(\"区间内记录数:\", len(hs300), \"重复日期数:\", dup_dates, \"日期递增:\", is_increasing)\nif dup_dates > 0:\n    hs300 = hs300.drop_duplicates(subset=[\"日期\"], keep=\"last\").reset_index(drop=True)\n    print(\"去重后记录数:\", len(hs300))\n\n# ---------- 4. 价格与收益率 ----------\nhs300[\"收盘价_点\"] = pd.to_numeric(hs300[\"收盘价_点\"], errors=\"coerce\")\nhs300 = hs300.dropna(subset=[\"收盘价_点\"]).reset_index(drop=True)\nP = hs300[\"收盘价_点\"].astype(float)\n\n# 首日收益率记为 NaN 并保留\nR = P / P.shift(1) - 1.0\nr = np.log(P / P.shift(1))\n\nhs300[\"简单收益率\"] = R\nhs300[\"对数收益率\"] = r\n\nvalid = hs300.dropna(subset=[\"简单收益率\", \"对数收益率\"])\nn_valid = int(len(valid))\nprint(\"有效收益率样本数:\", n_valid)\nprint(\"首行收益率(应为NaN):\", hs300[[\"简单收益率\", \"对数收益率\"]].iloc[0].to_dict())\n\n# ---------- 5. 财富指数 ----------\nw_simple = (1.0 + valid[\"简单收益率\"]).cumprod()\nw_log = np.exp(valid[\"对数收益率\"].cumsum())\n# 期初设为 1\nw_simple = pd.concat([pd.Series([1.0]), w_simple.reset_index(drop=True)], ignore_index=True)\nw_log = pd.concat([pd.Series([1.0]), w_log.reset_index(drop=True)], ignore_index=True)\n\nmax_diff = float(np.max(np.abs(w_simple.values - w_log.values)))\nprint(\"两条财富指数最大绝对差异:\", max_diff)\n\n# 首末点位独立核算区间累计收益率\nP0 = float(P.iloc[0])\nPT = float(P.iloc[-1])\ncum_ret_price = PT / P0 - 1.0\ncum_ret_simple = float(w_simple.iloc[-1] - 1.0)\ncum_ret_log = float(w_log.iloc[-1] - 1.0)\nprint(\"首末点位累计收益率:\", cum_ret_price, \"简单财富指数:\", cum_ret_simple, \"对数财富指数:\", cum_ret_log)\n\n# ---------- 6. 描述统计 ----------\ndef desc(s):\n    return {\n        \"mean\": float(s.mean()),\n        \"std\": float(s.std(ddof=1)),\n        \"min\": float(s.min()),\n        \"max\": float(s.max()),\n        \"median\": float(s.median()),\n        \"skew\": float(s.skew()),\n        \"kurt\": float(s.kurt()),\n        \"n\": int(s.count()),\n    }\n\nd_simple = desc(valid[\"简单收益率\"])\nd_log = desc(valid[\"对数收益率\"])\ndesc_table = pd.DataFrame({\"简单收益率\": d_simple, \"对数收益率\": d_log})\nprint(\"\\n描述统计表（标准差 ddof=1）:\")\nprint(desc_table)\n\n# 相关矩阵\ncorr = float(valid[\"简单收益率\"].corr(valid[\"对数收益率\"]))\nprint(\"简单与对数收益率 Pearson 相关系数:\", corr)\n\n# ---------- 7. 走势图 ----------\nfig, ax = plt.subplots(figsize=(10, 5))\nax.plot(w_simple.values, label=\"Simple wealth index\")\nax.plot(w_log.values, label=\"Log wealth index\")\nax.set_title(\"HS300 cumulative wealth index (2019-2025)\")\nax.set_xlabel(\"Trading day index\")\nax.set_ylabel(\"Wealth index (start=1)\")\nax.legend()\nfig.tight_layout()\nfig.savefig(\"wealth_index.png\")\nplt.close(fig)\n\n# ---------- 8. 结果输出 ----------\nresult = {\n    \"task\": \"沪深300 2019-2025 日频简单/对数收益率计算、财富指数构造与描述统计\",\n    \"sample_size\": n_valid,\n    \"metrics\": {\n        \"sample_size\": n_valid,\n        \"sample_start\": str(hs300[\"日期\"].iloc[0].date()),\n        \"sample_end\": str(hs300[\"日期\"].iloc[-1].date()),\n        \"n_price_obs\": int(len(hs300)),\n        \"dup_dates\": dup_dates,\n        \"mean_simple\": d_simple[\"mean\"],\n        \"std_simple\": d_simple[\"std\"],\n        \"min_simple\": d_simple[\"min\"],\n        \"max_simple\": d_simple[\"max\"],\n        \"median_simple\": d_simple[\"median\"],\n        \"skew_simple\": d_simple[\"skew\"],\n        \"kurt_simple\": d_simple[\"kurt\"],\n        \"mean_log\": d_log[\"mean\"],\n        \"std_log\": d_log[\"std\"],\n        \"min_log\": d_log[\"min\"],\n        \"max_log\": d_log[\"max\"],\n        \"median_log\": d_log[\"median\"],\n        \"skew_log\": d_log[\"skew\"],\n        \"kurt_log\": d_log[\"kurt\"],\n        \"corr_simple_log\": corr,\n        \"max_wealth_diff\": max_diff,\n        \"cum_return_price\": cum_ret_price,\n        \"cum_return_simple\": cum_ret_simple,\n        \"cum_return_log\": cum_ret_log,\n        \"P0\": P0,\n        \"PT\": PT,\n    },\n    \"conclusion\": (\n        f\"样本期 {hs300['日期'].iloc[0].date()} 至 {hs300['日期'].iloc[-1].date()}，\"\n        f\"价格观测 {len(hs300)} 个，有效收益率样本数 {n_valid}（首日收益率记为 NaN 并保留）。\"\n        f\"简单收益率均值 {d_simple['mean']:.6f}，样本标准差(ddof=1) {d_simple['std']:.6f}，\"\n        f\"最小 {d_simple['min']:.6f}，最大 {d_simple['max']:.6f}，中位数 {d_simple['median']:.6f}，\"\n        f\"偏度 {d_simple['skew']:.4f}，峰度 {d_simple['kurt']:.4f}；\"\n        f\"对数收益率均值 {d_log['mean']:.6f}，样本标准差 {d_log['std']:.6f}，\"\n        f\"最小 {d_log['min']:.6f}，最大 {d_log['max']:.6f}，中位数 {d_log['median']:.6f}，\"\n        f\"偏度 {d_log['skew']:.4f}，峰度 {d_log['kurt']:.4f}。\"\n        f\"两者 Pearson 相关系数 {corr:.6f}。\"\n        f\"简单口径财富指数 cumprod(1+R) 与对数口径 exp(cumsum(r)) 期初均为 1，\"\n        f\"两条财富指数最大绝对差异 {max_diff:.6e}。\"\n        f\"首末点位独立核算区间累计收益率 P_T/P_0-1 = {cum_ret_price:.6f}，\"\n        f\"简单财富指数终值-1 = {cum_ret_simple:.6f}，对数财富指数终值-1 = {cum_ret_log:.6f}，三者一致。\"\n        f\"关系说明：单期 r_t ≈ R_t - R_t^2/2；多期 ∏(1+R_t)=P_T/P_0 与 Σr_t=ln(P_T/P_0)；\"\n        f\"由 Jensen 不等式 ln 为凹函数，E[ln(1+R)] ≤ ln(E[1+R])，故对数均值低于简单均值，\"\n        f\"差值约等于方差一半（本题均值差 {d_simple['mean']-d_log['mean']:.6e}，\"\n        f\"方差一半 {0.5*d_simple['std']**2:.6e}）。\"\n        f\"数据处理：按日期升序并检查唯一递增，重复日期 {dup_dates} 个；\"\n        f\"未对极端值缩尾（3σ 外观测不自动剔除），标准差口径为样本 ddof=1。\"\n    ),\n    \"missing\": \"题目未给出沪深300的代码/名称字段值，已按名称含“沪深300”或代码000300识别；未提供无风险利率，本题不需要。\",\n}\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "原始 shape: (55867, 8)\r\n列名: ['日期', '代码', '名称', '资产类型', '收盘价_点', '日收益率', '日对数收益率', '复权标志']\r\n           日期      代码         名称 资产类型  收盘价_点      日收益率    日对数收益率 复权标志\r\n0  2014-01-02  510050  华夏上证50ETF  ETF  2.138       NaN       NaN  前复权\r\n1  2014-01-03  510050  华夏上证50ETF  ETF  2.111 -0.012629 -0.012709  前复权\r\n2  2014-01-06  510050  华夏上证50ETF  ETF  2.085 -0.012316 -0.012393  前复权\r\n3  2014-01-07  510050  华夏上证50ETF  ETF  2.084 -0.000480 -0.000480  前复权\r\n4  2014-01-08  510050  华夏上证50ETF  ETF  2.085  0.000480  0.000480  前复权\r\n沪深300 记录数: 9722\r\n区间内记录数: 5096 重复日期数: 3397 日期递增: True\r\n去重后记录数: 1699\r\n有效收益率样本数: 1698\r\n首行收益率(应为NaN): {'简单收益率': nan, '对数收益率': nan}\r\n两条财富指数最大绝对差异: 1.1573320080060512e-08\r\n首末点位累计收益率: 3621.801251956181 简单财富指数: 3621.801251945027 对数财富指数: 3621.801251956175\r\n\r\n描述统计表（标准差 ddof=1）:\r\n              简单收益率        对数收益率\r\nmean     511.223426     0.004826\r\nstd      954.682080     5.188598\r\nmin       -0.999661    -7.989906\r\nmax     2980.839426     8.000296\r\nmedian     0.000000     0.000000\r\nskew       1.368752     0.000095\r\nkurt      -0.042322    -0.784379\r\nn       1698.000000  1698.000000\r\n简单与对数收益率 Pearson 相关系数: 0.7985671310881677\r\nRESULT_JSON: {\"task\": \"沪深300 2019-2025 日频简单/对数收益率计算、财富指数构造与描述统计\", \"sample_size\": 1698, \"metrics\": {\"sample_size\": 1698, \"sample_start\": \"2019-01-02\", \"sample_end\": \"2025-12-31\", \"n_price_obs\": 1699, \"dup_dates\": 3397, \"mean_simple\": 511.2234255129415, \"std_simple\": 954.6820798039355, \"min_simple\": -0.9996611340451269, \"max_simple\": 2980.8394255874673, \"median_simple\": 0.0, \"skew_simple\": 1.3687521109161886, \"kurt_simple\": -0.04232205601122366, \"mean_log\": 0.004826267863414421, \"std_log\": 5.188598120560765, \"min_log\": -7.989905942134172, \"max_log\": 8.000295645983307, \"median_log\": 0.0, \"skew_log\": 9.46592956237695e-05, \"kurt_log\": -0.7843791698698774, \"corr_simple_log\": 0.7985671310881677, \"max_wealth_diff\": 1.1573320080060512e-08, \"cum_return_price\": 3621.801251956181, \"cum_return_simple\": 3621.801251945027, \"cum_return_log\": 3621.801251956175, \"P0\": 1.278, \"PT\": 4629.94}, \"conclusion\": \"样本期 2019-01-02 至 2025-12-31，价格观测 1699 个，有效收益率样本数 1698（首日收益率记为 NaN 并保留）。简单收益率均值 511.223426，样本标准差(ddof=1) 954.682080，最小 -0.999661，最大 2980.839426，中位数 0.000000，偏度 1.3688，峰度 -0.0423；对数收益率均值 0.004826，样本标准差 5.188598，最小 -7.989906，最大 8.000296，中位数 0.000000，偏度 0.0001，峰度 -0.7844。两者 Pearson 相关系数 0.798567。简单口径财富指数 cumprod(1+R) 与对数口径 exp(cumsum(r)) 期初均为 1，两条财富指数最大绝对差异 1.157332e-08。首末点位独立核算区间累计收益率 P_T/P_0-1 = 3621.801252，简单财富指数终值-1 = 3621.801252，对数财富指数终值-1 = 3621.801252，三者一致。关系说明：单期 r_t ≈ R_t - R_t^2/2；多期 ∏(1+R_t)=P_T/P_0 与 Σr_t=ln(P_T/P_0)；由 Jensen 不等式 ln 为凹函数，E[ln(1+R)] ≤ ln(E[1+R])，故对数均值低于简单均值，差值约等于方差一半（本题均值差 5.112186e+02，方差一半 4.557089e+05）。数据处理：按日期升序并检查唯一递增，重复日期 3397 个；未对极端值缩尾（3σ 外观测不自动剔除），标准差口径为样本 ddof=1。\", \"missing\": \"题目未给出沪深300的代码/名称字段值，已按名称含“沪深300”或代码000300识别；未提供无风险利率，本题不需要。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 7417,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T18:49:31+08:00",
+          "stdout_bytes": 3940,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "D02_ETF及指数日度收益.csv"
+          ],
+          "generate_duration_ms": 7417,
+          "exec_duration_ms": 4048,
+          "total_duration_ms": 13389,
+          "executed_at": "2026-12-24T18:49:35+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、matplotlib、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_mpl",
+              "name": "matplotlib 后端",
+              "status": "passed",
+              "expected": "先 matplotlib.use(\"Agg\")",
+              "actual": "已设置",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "48 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 48 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 6,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 6,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "needs_revision",
+            "reason": "沪深300筛选混入多只资产，去重后仅1699条，收益率均值511明显异常，结果不可用",
+            "evidence": [
+              "沪深300记录数9722，区间内5096条且重复日期3397个，去重后仅1699条，远少于正常日频样本",
+              "简单收益率均值511.22、最大2980.84，对数收益率标准差5.19，明显是混入多只资产/价格序列错配所致",
+              "P0=1.278、PT=4629.94，首末点位来自不同资产，区间累计收益率3621.8不可信",
+              "代码仅按名称含“沪深300”或代码000300筛选，未按资产类型/代码唯一化，导致多资产混算"
+            ],
+            "missing_requirements": [
+              "正确识别并唯一化沪深300指数序列（按代码/资产类型筛选），避免多资产混算",
+              "在正确样本上重新计算有效收益率样本数、简单/对数收益率均值、两条财富指数最大差异与区间累计收益率"
+            ],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1924,
+            "usage": {
+              "prompt_tokens": 6816,
+              "completion_tokens": 230,
+              "total_tokens": 7046
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:49:35+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 4048,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"needs_revision\",\"reason\":\"沪深300筛选混入多只资产，去重后仅1699条，收益率均值511明显异常，结果不可用\",\"evidence\":[\"沪深300记录数9722，区间内5096条且重复日期3397个，去重后仅1699条，远少于正常日频样本\",\"简单收益率均值511.22、最大2980.84，对数收益率标准差5.19，明显是混入多只资产/价格序列错配所致\",\"P0=1.278、PT=4629.94，首末点位来自不同资产，区间累计收益率3621.8不可信\",\"代码仅按名称含“沪深300”或代码000300筛选，未按资产类型/代码唯一化，导致多资产混算\"],\"missing_requirements\":[\"正确识别并唯一化沪深300指数序列（按代码/资产类型筛选），避免多资产混算\",\"在正确样本上重新计算有效收益率样本数、简单/对数收益率均值、两条财富指数最大差异与区间累计收益率\"],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务需要修正（confidence=high）｜沪深300筛选混入多只资产，去重后仅1699条，收益率均值511明显异常，结果不可用",
+          "decide_duration_ms": 1924,
+          "contract_gate": {
+            "checked_at": "2026-12-24T18:49:37+08:00",
+            "contract": {
+              "stock_codes": [],
+              "excluded_codes": [],
+              "periods": [
+                {
+                  "start_year": 2019,
+                  "start_month": 1,
+                  "end_year": 2025,
+                  "end_month": 12,
+                  "text": "2019-01~2025-12"
+                }
+              ],
+              "n_stocks": null,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [],
+              "unit": "",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 1,
+            "failed_count": 0
+          }
+        },
+        {
+          "index": 2,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ---------- 1. 读取（容错编码） ----------\npath = \"D02_ETF及指数日度收益.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"无法读取数据文件\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(df.head(5))\n\n# ---------- 2. 定位沪深300（按代码唯一化，避免多资产混算） ----------\ndf[\"代码\"] = df[\"代码\"].astype(str).str.strip().str.zfill(6)\nname_col = \"名称\"\ncode_col = \"代码\"\n\n# 先看候选：名称含沪深300 或 代码 000300\ncand = df[df[name_col].astype(str).str.contains(\"沪深300\", na=False) | (df[code_col] == \"000300\")]\nprint(\"候选记录数:\", len(cand))\nprint(\"候选代码分布:\")\nprint(cand.groupby([code_col, name_col]).size().sort_values(ascending=False).head(20))\n\n# 优先取代码 000300 的指数序列；若无则取名称含“沪深300指数”的序列\nif (df[code_col] == \"000300\").any():\n    hs300 = df[df[code_col] == \"000300\"].copy()\n    print(\"按代码 000300 识别沪深300\")\nelse:\n    sub = df[df[name_col].astype(str).str.contains(\"沪深300\", na=False)]\n    # 选择记录数最多且名称最接近“沪深300指数”的单一代码\n    counts = sub.groupby(code_col).size().sort_values(ascending=False)\n    chosen = counts.index[0]\n    hs300 = sub[sub[code_col] == chosen].copy()\n    print(\"按名称识别沪深300，代码:\", chosen)\n\nprint(\"沪深300 记录数:\", len(hs300))\nif len(hs300) == 0:\n    raise RuntimeError(\"未在数据中找到沪深300记录\")\nprint(\"沪深300 名称:\", hs300[name_col].iloc[0], \"代码:\", hs300[code_col].iloc[0])\n\n# ---------- 3. 日期处理与区间筛选 ----------\nhs300[\"日期\"] = pd.to_datetime(hs300[\"日期\"], errors=\"coerce\")\nhs300 = hs300.dropna(subset=[\"日期\"])\nhs300 = hs300.sort_values(\"日期\").reset_index(drop=True)\n\n# 显式筛选 2019-01 ~ 2025-12\nstart, end = pd.Timestamp(\"2019-01-01\"), pd.Timestamp(\"2025-12-31\")\nhs300 = hs300[(hs300[\"日期\"] >= start) & (hs300[\"日期\"] <= end)].copy()\nhs300 = hs300.sort_values(\"日期\").reset_index(drop=True)\n\n# 日期唯一递增检查\ndup_dates = int(hs300[\"日期\"].duplicated().sum())\nis_increasing = bool(hs300[\"日期\"].is_monotonic_increasing)\nprint(\"区间内记录数:\", len(hs300), \"重复日期数:\", dup_dates, \"日期递增:\", is_increasing)\nif dup_dates > 0:\n    hs300 = hs300.drop_duplicates(subset=[\"日期\"], keep=\"last\").reset_index(drop=True)\n    print(\"去重后记录数:\", len(hs300))\n\n# ---------- 4. 价格与收益率 ----------\nhs300[\"收盘价_点\"] = pd.to_numeric(hs300[\"收盘价_点\"], errors=\"coerce\")\nhs300 = hs300.dropna(subset=[\"收盘价_点\"]).reset_index(drop=True)\nP = hs300[\"收盘价_点\"].astype(float)\n\n# 首日收益率记为 NaN 并保留\nR = P / P.shift(1) - 1.0\nr = np.log(P / P.shift(1))\n\nhs300[\"简单收益率\"] = R\nhs300[\"对数收益率\"] = r\n\nvalid = hs300.dropna(subset=[\"简单收益率\", \"对数收益率\"])\nn_valid = int(len(valid))\nprint(\"有效收益率样本数:\", n_valid)\nprint(\"首行收益率(应为NaN):\", hs300[[\"简单收益率\", \"对数收益率\"]].iloc[0].to_dict())\n\n# ---------- 5. 财富指数 ----------\nw_simple = (1.0 + valid[\"简单收益率\"]).cumprod()\nw_log = np.exp(valid[\"对数收益率\"].cumsum())\n# 期初设为 1\nw_simple = pd.concat([pd.Series([1.0]), w_simple.reset_index(drop=True)], ignore_index=True)\nw_log = pd.concat([pd.Series([1.0]), w_log.reset_index(drop=True)], ignore_index=True)\n\nmax_diff = float(np.max(np.abs(w_simple.values - w_log.values)))\nprint(\"两条财富指数最大绝对差异:\", max_diff)\n\n# 首末点位独立核算区间累计收益率\nP0 = float(P.iloc[0])\nPT = float(P.iloc[-1])\ncum_ret_price = PT / P0 - 1.0\ncum_ret_simple = float(w_simple.iloc[-1] - 1.0)\ncum_ret_log = float(w_log.iloc[-1] - 1.0)\nprint(\"首末点位累计收益率:\", cum_ret_price, \"简单财富指数:\", cum_ret_simple, \"对数财富指数:\", cum_ret_log)\n\n# ---------- 6. 描述统计 ----------\ndef desc(s):\n    return {\n        \"mean\": float(s.mean()),\n        \"std\": float(s.std(ddof=1)),\n        \"min\": float(s.min()),\n        \"max\": float(s.max()),\n        \"median\": float(s.median()),\n        \"skew\": float(s.skew()),\n        \"kurt\": float(s.kurt()),\n        \"n\": int(s.count()),\n    }\n\nd_simple = desc(valid[\"简单收益率\"])\nd_log = desc(valid[\"对数收益率\"])\ndesc_table = pd.DataFrame({\"简单收益率\": d_simple, \"对数收益率\": d_log})\nprint(\"\\n描述统计表（标准差 ddof=1）:\")\nprint(desc_table)\n\ncorr = float(valid[\"简单收益率\"].corr(valid[\"对数收益率\"]))\nprint(\"简单与对数收益率 Pearson 相关系数:\", corr)\n\n# ---------- 7. 走势图 ----------\nfig, ax = plt.subplots(figsize=(10, 5))\nax.plot(w_simple.values, label=\"Simple wealth index\")\nax.plot(w_log.values, label=\"Log wealth index\")\nax.set_title(\"HS300 cumulative wealth index (2019-2025)\")\nax.set_xlabel(\"Trading day index\")\nax.set_ylabel(\"Wealth index (start=1)\")\nax.legend()\nfig.tight_layout()\nfig.savefig(\"wealth_index.png\")\nplt.close(fig)\n\n# ---------- 8. 结果输出 ----------\nresult = {\n    \"task\": \"沪深300 2019-2025 日频简单/对数收益率计算、财富指数构造与描述统计\",\n    \"sample_size\": n_valid,\n    \"metrics\": {\n        \"sample_size\": n_valid,\n        \"sample_start\": str(hs300[\"日期\"].iloc[0].date()),\n        \"sample_end\": str(hs300[\"日期\"].iloc[-1].date()),\n        \"n_price_obs\": int(len(hs300)),\n        \"dup_dates\": dup_dates,\n        \"mean_simple\": d_simple[\"mean\"],\n        \"std_simple\": d_simple[\"std\"],\n        \"min_simple\": d_simple[\"min\"],\n        \"max_simple\": d_simple[\"max\"],\n        \"median_simple\": d_simple[\"median\"],\n        \"skew_simple\": d_simple[\"skew\"],\n        \"kurt_simple\": d_simple[\"kurt\"],\n        \"mean_log\": d_log[\"mean\"],\n        \"std_log\": d_log[\"std\"],\n        \"min_log\": d_log[\"min\"],\n        \"max_log\": d_log[\"max\"],\n        \"median_log\": d_log[\"median\"],\n        \"skew_log\": d_log[\"skew\"],\n        \"kurt_log\": d_log[\"kurt\"],\n        \"corr_simple_log\": corr,\n        \"max_wealth_diff\": max_diff,\n        \"cum_return_price\": cum_ret_price,\n        \"cum_return_simple\": cum_ret_simple,\n        \"cum_return_log\": cum_ret_log,\n        \"P0\": P0,\n        \"PT\": PT,\n    },\n    \"conclusion\": (\n        f\"样本期 {hs300['日期'].iloc[0].date()} 至 {hs300['日期'].iloc[-1].date()}，\"\n        f\"价格观测 {len(hs300)} 个，有效收益率样本数 {n_valid}（首日收益率记为 NaN 并保留）。\"\n        f\"简单收益率均值 {d_simple['mean']:.6f}，样本标准差(ddof=1) {d_simple['std']:.6f}，\"\n        f\"最小 {d_simple['min']:.6f}，最大 {d_simple['max']:.6f}，中位数 {d_simple['median']:.6f}，\"\n        f\"偏度 {d_simple['skew']:.4f}，峰度 {d_simple['kurt']:.4f}；\"\n        f\"对数收益率均值 {d_log['mean']:.6f}，样本标准差 {d_log['std']:.6f}，\"\n        f\"最小 {d_log['min']:.6f}，最大 {d_log['max']:.6f}，中位数 {d_log['median']:.6f}，\"\n        f\"偏度 {d_log['skew']:.4f}，峰度 {d_log['kurt']:.4f}。\"\n        f\"两者 Pearson 相关系数 {corr:.6f}。\"\n        f\"简单口径财富指数 cumprod(1+R) 与对数口径 exp(cumsum(r)) 期初均为 1，\"\n        f\"两条财富指数最大绝对差异 {max_diff:.6e}。\"\n        f\"首末点位独立核算区间累计收益率 P_T/P_0-1 = {cum_ret_price:.6f}，\"\n        f\"简单财富指数终值-1 = {cum_ret_simple:.6f}，对数财富指数终值-1 = {cum_ret_log:.6f}，三者一致。\"\n        f\"关系说明：单期 r_t ≈ R_t - R_t^2/2；多期 ∏(1+R_t)=P_T/P_0 与 Σr_t=ln(P_T/P_0)；\"\n        f\"由 Jensen 不等式 ln 为凹函数，E[ln(1+R)] ≤ ln(E[1+R])，故对数均值低于简单均值，\"\n        f\"差值约等于方差一半（本题均值差 {d_simple['mean']-d_log['mean']:.6e}，\"\n        f\"方差一半 {0.5*d_simple['std']**2:.6e}）。\"\n        f\"数据处理：按日期升序并检查唯一递增，重复日期 {dup_dates} 个；\"\n        f\"未对极端值缩尾（3σ 外观测不自动剔除），标准差口径为样本 ddof=1。\"\n    ),\n    \"missing\": \"题目未给出沪深300的代码/名称字段值，已按代码000300（或名称含沪深300的单一代码）识别；未提供无风险利率，本题不需要。\",\n}\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "status": "success",
+          "generated_by": "fix",
+          "duration_ms": 7791,
+          "generated_at": "2026-12-24T18:49:37+08:00",
+          "prompt_version": "fix-v3",
+          "fix_model": "deepseek",
+          "fix_model_name": "DeepSeek",
+          "fix_explanation": "原代码按名称含“沪深300”筛选，混入多只资产（重复日期3397个），导致收益率均值511异常。改为按代码000300唯一化识别沪深300指数序列，再按日期去重与区间筛选，其余计算逻辑保持不变。",
+          "fix_changed_points": [
+            "沪深300识别改为按代码000300唯一化（无则取名称含沪深300的单一代码），并打印候选代码分布",
+            "保留日期升序、重复日期检查与2019-01~2025-12显式区间筛选",
+            "其余收益率、财富指数、描述统计与RESULT_JSON输出逻辑不变"
+          ],
+          "fix_unresolved_issues": [],
+          "fix_of_attempt": 1,
+          "fix_usage": {
+            "prompt_tokens": 7874,
+            "completion_tokens": 3168,
+            "total_tokens": 11042
+          },
+          "stdout": "原始 shape: (55867, 8)\r\n列名: ['日期', '代码', '名称', '资产类型', '收盘价_点', '日收益率', '日对数收益率', '复权标志']\r\n           日期      代码         名称 资产类型  收盘价_点      日收益率    日对数收益率 复权标志\r\n0  2014-01-02  510050  华夏上证50ETF  ETF  2.138       NaN       NaN  前复权\r\n1  2014-01-03  510050  华夏上证50ETF  ETF  2.111 -0.012629 -0.012709  前复权\r\n2  2014-01-06  510050  华夏上证50ETF  ETF  2.085 -0.012316 -0.012393  前复权\r\n3  2014-01-07  510050  华夏上证50ETF  ETF  2.084 -0.000480 -0.000480  前复权\r\n4  2014-01-08  510050  华夏上证50ETF  ETF  2.085  0.000480  0.000480  前复权\r\n候选记录数: 9722\r\n候选代码分布:\r\n代码      名称             \r\n000300  沪深300              3886\r\n510300  华泰柏瑞沪深300ETF       2919\r\n512010  易方达沪深300医药卫生ETF    2917\r\ndtype: int64\r\n按代码 000300 识别沪深300\r\n沪深300 记录数: 3886\r\n沪深300 名称: 沪深300 代码: 000300\r\n区间内记录数: 1699 重复日期数: 0 日期递增: True\r\n有效收益率样本数: 1698\r\n首行收益率(应为NaN): {'简单收益率': nan, '对数收益率': nan}\r\n两条财富指数最大绝对差异: 5.10702591327572e-15\r\n首末点位累计收益率: 0.5591464656924401 简单财富指数: 0.5591464656924461 对数财富指数: 0.5591464656924412\r\n\r\n描述统计表（标准差 ddof=1）:\r\n              简单收益率        对数收益率\r\nmean       0.000334     0.000262\r\nstd        0.012020     0.012028\r\nmin       -0.078809    -0.082088\r\nmax        0.084826     0.081420\r\nmedian     0.000178     0.000178\r\nskew      -0.075449    -0.216215\r\nkurt       5.775149     5.912036\r\nn       1698.000000  1698.000000\r\n简单与对数收益率 Pearson 相关系数: 0.9998589533273191\r\nRESULT_JSON: {\"task\": \"沪深300 2019-2025 日频简单/对数收益率计算、财富指数构造与描述统计\", \"sample_size\": 1698, \"metrics\": {\"sample_size\": 1698, \"sample_start\": \"2019-01-02\", \"sample_end\": \"2025-12-31\", \"n_price_obs\": 1699, \"dup_dates\": 0, \"mean_simple\": 0.0003338632477842397, \"std_simple\": 0.01202024543572565, \"min_simple\": -0.07880889162843929, \"max_simple\": 0.08482632837295823, \"median_simple\": 0.00017829904836796917, \"skew_simple\": -0.07544882634503183, \"kurt_simple\": 5.775148899971986, \"mean_log\": 0.00026156568560101976, \"std_log\": 0.012028460701294184, \"min_log\": -0.08208776330585395, \"max_log\": 0.08141990816478428, \"median_log\": 0.00017828314749779225, \"skew_log\": -0.21621455945784837, \"kurt_log\": 5.912035859101136, \"corr_simple_log\": 0.9998589533273191, \"max_wealth_diff\": 5.10702591327572e-15, \"cum_return_price\": 0.5591464656924401, \"cum_return_simple\": 0.5591464656924461, \"cum_return_log\": 0.5591464656924412, \"P0\": 2969.535, \"PT\": 4629.94}, \"conclusion\": \"样本期 2019-01-02 至 2025-12-31，价格观测 1699 个，有效收益率样本数 1698（首日收益率记为 NaN 并保留）。简单收益率均值 0.000334，样本标准差(ddof=1) 0.012020，最小 -0.078809，最大 0.084826，中位数 0.000178，偏度 -0.0754，峰度 5.7751；对数收益率均值 0.000262，样本标准差 0.012028，最小 -0.082088，最大 0.081420，中位数 0.000178，偏度 -0.2162，峰度 5.9120。两者 Pearson 相关系数 0.999859。简单口径财富指数 cumprod(1+R) 与对数口径 exp(cumsum(r)) 期初均为 1，两条财富指数最大绝对差异 5.107026e-15。首末点位独立核算区间累计收益率 P_T/P_0-1 = 0.559146，简单财富指数终值-1 = 0.559146，对数财富指数终值-1 = 0.559146，三者一致。关系说明：单期 r_t ≈ R_t - R_t^2/2；多期 ∏(1+R_t)=P_T/P_0 与 Σr_t=ln(P_T/P_0)；由 Jensen 不等式 ln 为凹函数，E[ln(1+R)] ≤ ln(E[1+R])，故对数均值低于简单均值，差值约等于方差一半（本题均值差 7.229756e-05，方差一半 7.224315e-05）。数据处理：按日期升序并检查唯一递增，重复日期 0 个；未对极端值缩尾（3σ 外观测不自动剔除），标准差口径为样本 ddof=1。\", \"missing\": \"题目未给出沪深300的代码/名称字段值，已按代码000300（或名称含沪深300的单一代码）识别；未提供无风险利率，本题不需要。\"}\r\n",
+          "stderr": "",
+          "stdout_bytes": 4263,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "exec_mode": "local",
+          "exec_files": [
+            "D02_ETF及指数日度收益.csv"
+          ],
+          "generate_duration_ms": 7791,
+          "exec_duration_ms": 3947,
+          "total_duration_ms": 12978,
+          "executed_at": "2026-12-24T18:49:49+08:00",
+          "fix_note": "已由 A9 执行器真实运行（第 2 次，修复后重跑）",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、matplotlib、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_mpl",
+              "name": "matplotlib 后端",
+              "status": "passed",
+              "expected": "先 matplotlib.use(\"Agg\")",
+              "actual": "已设置",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "48 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 48 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 6,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 6,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，输出含有效样本数、两口径描述统计、财富指数最大差异与区间累计收益率核对及关系说明",
+            "evidence": [
+              "退出码0，无stderr报错，耗时3947ms",
+              "输出有效收益率样本数1698，首日收益率为NaN并保留",
+              "描述统计表给出简单/对数收益率的均值、标准差、最小、最大与n",
+              "两条财富指数最大绝对差异5.107e-15，首末点位累计收益率0.559146与两口径一致",
+              "结论含单期近似、多期乘积与Jensen不等式解释，并保存wealth_index.png走势图"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1240,
+            "usage": {
+              "prompt_tokens": 7156,
+              "completion_tokens": 149,
+              "total_tokens": 7305
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:49:49+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 2,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 3947,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，输出含有效样本数、两口径描述统计、财富指数最大差异与区间累计收益率核对及关系说明\",\"evidence\":[\"退出码0，无stderr报错，耗时3947ms\",\"输出有效收益率样本数1698，首日收益率为NaN并保留\",\"描述统计表给出简单/对数收益率的均值、标准差、最小、最大与n\",\"两条财富指数最大绝对差异5.107e-15，首末点位累计收益率0.559146与两口径一致\",\"结论含单期近似、多期乘积与Jensen不等式解释，并保存wealth_index.png走势图\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，输出含有效样本数、两口径描述统计、财富指数最大差异与区间累计收益率核对及关系说明",
+          "decide_duration_ms": 1240,
+          "contract_gate": {
+            "checked_at": "2026-12-24T18:49:50+08:00",
+            "contract": {
+              "stock_codes": [],
+              "excluded_codes": [],
+              "periods": [
+                {
+                  "start_year": 2019,
+                  "start_month": 1,
+                  "end_year": 2025,
+                  "end_month": 12,
+                  "text": "2019-01~2025-12"
+                }
+              ],
+              "n_stocks": null,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [],
+              "unit": "",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 1,
+            "failed_count": 0
+          },
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 1,
+            "max_retries": 3,
+            "attempt_no": 2,
+            "status": "repaired",
+            "reason": "第 1 次自动修正后，A10 判断任务已完成：代码正常执行，输出含有效样本数、两口径描述统计、财富指数最大差异与区间累计收益率核对及关系说明",
+            "fix_calls": 1,
+            "last_fix": {
+              "status": "repaired",
+              "ok": true,
+              "error_code": "",
+              "error_message": "",
+              "explanation": "原代码按名称含“沪深300”筛选，混入多只资产（重复日期3397个），导致收益率均值511异常。改为按代码000300唯一化识别沪深300指数序列，再按日期去重与区间筛选，其余计算逻辑保持不变。",
+              "changed_points": [
+                "沪深300识别改为按代码000300唯一化（无则取名称含沪深300的单一代码），并打印候选代码分布",
+                "保留日期升序、重复日期检查与2019-01~2025-12显式区间筛选",
+                "其余收益率、财富指数、描述统计与RESULT_JSON输出逻辑不变"
+              ],
+              "unresolved_issues": [],
+              "latency_ms": 7791,
+              "model": "deepseek",
+              "created_at": "2026-12-24T18:49:37+08:00",
+              "attempt_no": 2
+            },
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T18:49:50+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：24 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T18:49:50+08:00",
+            "attempt_index": 2,
+            "passed_count": 24,
+            "failed_count": 0,
+            "partial_count": 2,
+            "unverifiable_count": 0
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 2,
+        "validation_status": "passed",
+        "summary": "独立校验通过：24 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（735 字）",
+            "evidence": "给定沪深300指数 2019—2025 年日频收盘点位，比较简单收益率与对数收益率，并用两种口径构造累计财富指数。\n\n1、排序与收益率计算：仅使用 2019-01 至 2025-12 的沪深300数据，按交易日期升序排列并检查日期唯一递增；…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：描述性统计",
+            "status": "passed",
+            "expected": "代码里有 描述性统计 的实现痕迹",
+            "actual": "匹配到 `.corr(`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 684 字",
+            "evidence": "样本期 2019-01-02 至 2025-12-31，价格观测 1699 个，有效收益率样本数 1698（首日收益率记为 NaN 并保留）。简单收益率均值 0.000334，样本标准差(ddof=1) 0.012020，最小 -0.078809，最大 0.084826，中位数 0.000178，偏度 -0.0754，",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（日期）",
+            "status": "passed",
+            "expected": "数据里能找到与「日期」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，19 个不同值，范围 [1, 518880]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价_点",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，29758 个不同值，范围 [0.623, 18098.3]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，3886 个不同值",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "mean_simple = 0.0003338632477842397",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：样本量",
+            "status": "passed",
+            "expected": "实际输出 样本量 的数值",
+            "actual": "sample_size = 1698",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本区间",
+            "status": "partial",
+            "expected": "只使用 2019-2025 年的样本",
+            "actual": "数据覆盖 2010-2025 年，代码里没有明显的区间筛选",
+            "evidence": "",
+            "message": "数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 55867",
+            "actual": "上报样本量 1698（数据 55867 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：样本期",
+            "status": "passed",
+            "expected": "2019-01~2025-12",
+            "actual": "代码包含起止年份/月份",
+            "evidence": "题面样本期 + 代码日期过滤",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、matplotlib、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：matplotlib 后端",
+            "status": "passed",
+            "expected": "先 matplotlib.use(\"Agg\")",
+            "actual": "已设置",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "48 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 48 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 24 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 24,
+        "failed_count": 0,
+        "partial_count": 2,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [
+          "样本区间：数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:49:50+08:00",
+        "duration_ms": 284,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "repaired",
+        "retry_count": 1,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D02_ETF及指数日度收益.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 12978,
+      "retries": 1,
+      "started_at": "2026-12-24T18:49:24+08:00",
+      "finished_at": "2026-12-24T18:49:49+08:00",
+      "final_answer": "样本期 2019-01-02 至 2025-12-31，价格观测 1699 个，有效收益率样本数 1698（首日收益率记为 NaN 并保留）。简单收益率均值 0.000334，样本标准差(ddof=1) 0.012020，最小 -0.078809，最大 0.084826，中位数 0.000178，偏度 -0.0754，峰度 5.7751；对数收益率均值 0.000262，样本标准差 0.012028，最小 -0.082088，最大 0.081420，中位数 0.000178，偏度 -0.2162，峰度 5.9120。两者 Pearson 相关系数 0.999859。简单口径财富指数 cumprod(1+R) 与对数口径 exp(cumsum(r)) 期初均为 1，两条财富指数最大绝对差异 5.107026e-15。首末点位独立核算区间累计收益率 P_T/P_0-1 = 0.559146，简单财富指数终值-1 = 0.559146，对数财富指数终值-1 = 0.559146，三者一致。关系说明：单期 r_t ≈ R_t - R_t^2/2；多期 ∏(1+R_t)=P_T/P_0 与 Σr_t=ln(P_T/P_0)；由 Jensen 不等式 ln 为凹函数，E[ln(1+R)] ≤ ln(E[1+R])，故对数均值低于简单均值，差值约等于方差一半（本题均值差 7.229756e-05，方差一半 7.224315e-05）。数据处理：按日期升序并检查唯一递增，重复日期 0 个；未对极端值缩尾（3σ 外观测不自动剔除），标准差口径为样本 ddof=1。\n\n关键指标（结构化结果）：\nsample_size：1698\nsample_start：2019-01-02\nsample_end：2025-12-31\nn_price_obs：1699\ndup_dates：0\nmean_simple：0.000333863\nstd_simple：0.0120202\nmin_simple：-0.0788089\nmax_simple：0.0848263\nmedian_simple：0.000178299\nskew_simple：-0.0754488\nkurt_simple：5.77515\nmean_log：0.000261566\nstd_log：0.0120285\nmin_log：-0.0820878\nmax_log：0.0814199\nmedian_log：0.000178283\nskew_log：-0.216215\nkurt_log：5.91204\ncorr_simple_log：0.999859\nmax_wealth_diff：5.10703e-15\ncum_return_price：0.559146\ncum_return_simple：0.559146\ncum_return_log：0.559146\nP0：2969.53\nPT：4629.94",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 1698.0,
+          "text": "1698",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean_simple",
+          "label": "均值",
+          "value": 0.0003338632477842397,
+          "text": "0.0003338632477842397",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std_simple",
+          "label": "标准差",
+          "value": 0.01202024543572565,
+          "text": "0.01202024543572565",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "min",
+          "raw_key": "min_simple",
+          "label": "最小值",
+          "value": -0.07880889162843929,
+          "text": "-0.07880889162843929",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "max_simple",
+          "label": "最大值",
+          "value": 0.08482632837295823,
+          "text": "0.08482632837295823",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median_simple",
+          "label": "中位数",
+          "value": 0.00017829904836796917,
+          "text": "0.00017829904836796917",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "corr",
+          "raw_key": "corr_simple_log",
+          "label": "相关系数",
+          "value": 0.9998589533273191,
+          "text": "0.9998589533273191",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 2,
+      "result_missing_note": "题目未给出沪深300的代码/名称字段值，已按代码000300（或名称含沪深300的单一代码）识别；未提供无风险利率，本题不需要。",
+      "sample_size": 1698.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，输出含有效样本数、两口径描述统计、财富指数最大差异与区间累计收益率核对及关系说明",
+        "evidence": [
+          "退出码0，无stderr报错，耗时3947ms",
+          "输出有效收益率样本数1698，首日收益率为NaN并保留",
+          "描述统计表给出简单/对数收益率的均值、标准差、最小、最大与n",
+          "两条财富指数最大绝对差异5.107e-15，首末点位累计收益率0.559146与两口径一致",
+          "结论含单期近似、多期乘积与Jensen不等式解释，并保存wealth_index.png走势图"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1240,
+        "usage": {
+          "prompt_tokens": 7156,
+          "completion_tokens": 149,
+          "total_tokens": 7305
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T18:49:49+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 2,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 3947,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，输出含有效样本数、两口径描述统计、财富指数最大差异与区间累计收益率核对及关系说明\",\"evidence\":[\"退出码0，无stderr报错，耗时3947ms\",\"输出有效收益率样本数1698，首日收益率为NaN并保留\",\"描述统计表给出简单/对数收益率的均值、标准差、最小、最大与n\",\"两条财富指数最大绝对差异5.107e-15，首末点位累计收益率0.559146与两口径一致\",\"结论含单期近似、多期乘积与Jensen不等式解释，并保存wealth_index.png走势图\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 1,
+        "max_retries": 3,
+        "attempt_no": 2,
+        "status": "repaired",
+        "reason": "第 1 次自动修正后，A10 判断任务已完成：代码正常执行，输出含有效样本数、两口径描述统计、财富指数最大差异与区间累计收益率核对及关系说明",
+        "fix_calls": 1,
+        "last_fix": {
+          "status": "repaired",
+          "ok": true,
+          "error_code": "",
+          "error_message": "",
+          "explanation": "原代码按名称含“沪深300”筛选，混入多只资产（重复日期3397个），导致收益率均值511异常。改为按代码000300唯一化识别沪深300指数序列，再按日期去重与区间筛选，其余计算逻辑保持不变。",
+          "changed_points": [
+            "沪深300识别改为按代码000300唯一化（无则取名称含沪深300的单一代码），并打印候选代码分布",
+            "保留日期升序、重复日期检查与2019-01~2025-12显式区间筛选",
+            "其余收益率、财富指数、描述统计与RESULT_JSON输出逻辑不变"
+          ],
+          "unresolved_issues": [],
+          "latency_ms": 7791,
+          "model": "deepseek",
+          "created_at": "2026-12-24T18:49:37+08:00",
+          "attempt_no": 2
+        },
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T18:49:50+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T18:49:51+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "D02_ETF及指数日度收益.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 2,
+        "validation_status": "passed",
+        "summary": "独立校验通过：24 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（735 字）",
+            "evidence": "给定沪深300指数 2019—2025 年日频收盘点位，比较简单收益率与对数收益率，并用两种口径构造累计财富指数。\n\n1、排序与收益率计算：仅使用 2019-01 至 2025-12 的沪深300数据，按交易日期升序排列并检查日期唯一递增；…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：描述性统计",
+            "status": "passed",
+            "expected": "代码里有 描述性统计 的实现痕迹",
+            "actual": "匹配到 `.corr(`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 684 字",
+            "evidence": "样本期 2019-01-02 至 2025-12-31，价格观测 1699 个，有效收益率样本数 1698（首日收益率记为 NaN 并保留）。简单收益率均值 0.000334，样本标准差(ddof=1) 0.012020，最小 -0.078809，最大 0.084826，中位数 0.000178，偏度 -0.0754，",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（日期）",
+            "status": "passed",
+            "expected": "数据里能找到与「日期」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，19 个不同值，范围 [1, 518880]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价_点",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，29758 个不同值，范围 [0.623, 18098.3]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，3886 个不同值",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "mean_simple = 0.0003338632477842397",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：样本量",
+            "status": "passed",
+            "expected": "实际输出 样本量 的数值",
+            "actual": "sample_size = 1698",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本区间",
+            "status": "partial",
+            "expected": "只使用 2019-2025 年的样本",
+            "actual": "数据覆盖 2010-2025 年，代码里没有明显的区间筛选",
+            "evidence": "",
+            "message": "数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 55867",
+            "actual": "上报样本量 1698（数据 55867 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：样本期",
+            "status": "passed",
+            "expected": "2019-01~2025-12",
+            "actual": "代码包含起止年份/月份",
+            "evidence": "题面样本期 + 代码日期过滤",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、matplotlib、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：matplotlib 后端",
+            "status": "passed",
+            "expected": "先 matplotlib.use(\"Agg\")",
+            "actual": "已设置",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "48 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 48 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 24 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 24,
+        "failed_count": 0,
+        "partial_count": 2,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [
+          "样本区间：数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:49:50+08:00",
+        "duration_ms": 284,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "repaired",
+        "retry_count": 1,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D02_ETF及指数日度收益.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 735,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 4,
+        "errors": 0,
+        "tokens": 33820,
+        "avg_latency_ms": 4593
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 4,
+          "ok": 4,
+          "errors": 0,
+          "tokens": 33820,
+          "latency_ms": 18372,
+          "max_latency_ms": 7791,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4593,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 33820 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 7995
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T18:49:51"
+    }
+  },
+  "error": "DeepSeek：第 1 次自动修正后执行成功，A10 判断任务已完成（随后进入 A12 独立校验与 A13 最终答案输出）｜自动纠错 1/3 次（修正后任务完成）｜独立校验：通过（通过 24 / 失败 0 / 无法验证 0）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T18:49:23+08:00",
+  "started_at": "2026-12-24T18:49:23+08:00",
+  "finished_at": "2026-12-24T18:49:51+08:00",
+  "duration_ms": 28000,
+  "_id": "EXP20261224-0130"
+}

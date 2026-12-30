@@ -1,0 +1,1059 @@
+{
+  "experiment_id": "EXP20261224-0177",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：相关性与投资组合\n数据时间范围：2018-06-11至2026-11-30（宁德时代上市日起的两只股票共同交易区间）\n所需字段：日期、股票代码、股票名称、收盘价\n方法：两资产组合；年化收益与波动；权重网格；最小方差权重\n完整题目：用招商银行与宁德时代构建两资产组合，计算权重变化对应的组合收益与风险，并识别最小方差组合。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 最小方差组合权重\n2. 最小方差组合的年化收益与波动\n3. 权重为0与1时的组合年化收益与波动\n4. 可行集与有效前沿结论\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_11d2c801",
+      "name": "Q052_招商银行与宁德时代日收盘价.csv",
+      "format": "csv",
+      "size": 203659,
+      "rows": 4944,
+      "cols": 4,
+      "columns": [
+        "日期",
+        "股票代码",
+        "股票名称",
+        "收盘价"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T19:00:42+08:00",
+          "ended_at": "2026-12-24T19:00:42+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q052_招商银行与宁德时代日收盘价.csv：4944 行 × 4 列",
+          "started_at": "2026-12-24T19:00:42+08:00",
+          "ended_at": "2026-12-24T19:00:42+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算｜路径：完整规划（7 步）｜方法：研究设计与结论素养｜默认参数 6 项｜数据质量：Q052_招商银行与宁德时代日收盘价.csv：4944×4，问题 自动0/需声明2/需停止0",
+          "started_at": "2026-12-24T19:00:42+08:00",
+          "ended_at": "2026-12-24T19:00:42+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：155 行，耗时 8410 ms，8537 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:00:42+08:00",
+          "ended_at": "2026-12-24T19:00:50+08:00",
+          "duration_ms": 8416
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，1382 ms，输出 42 行",
+          "started_at": "2026-12-24T19:00:50+08:00",
+          "ended_at": "2026-12-24T19:00:52+08:00",
+          "duration_ms": 1382
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+          "started_at": "2026-12-24T19:00:52+08:00",
+          "ended_at": "2026-12-24T19:00:53+08:00",
+          "duration_ms": 1132
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:00:53+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：18 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:00:53+08:00",
+          "ended_at": "2026-12-24T19:00:53+08:00",
+          "duration_ms": 17
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1212 字，指标 9 项）；A14 运行记录已保存（EXP20261224-0177，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:00:53+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取数据（容错编码） ============\nFILE = \"Q052_招商银行与宁德时代日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(FILE, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nprint(\"缺失值比例:\\n\", df.isna().mean())\nprint(\"重复(code+date)条数:\", df.duplicated(subset=[\"股票代码\", \"日期\"]).sum())\n\n# 按键去重并留痕\nn_before = len(df)\ndf = df.drop_duplicates(subset=[\"股票代码\", \"日期\"], keep=\"first\").copy()\nprint(f\"去重: {n_before} -> {len(df)}\")\n\n# 异常值检查（均值±3σ，不剔除，仅报告）\nmu, sd = df[\"收盘价\"].mean(), df[\"收盘价\"].std()\noutliers = df[(df[\"收盘价\"] - mu).abs() > 3 * sd]\nprint(f\"收盘价超出均值±3σ的观测数: {len(outliers)}（不剔除）\")\n\n# 时间连续性检查\ndates = np.sort(df[\"日期\"].dropna().unique())\ngaps = np.diff(dates).astype(\"timedelta64[D]\").astype(int)\nprint(f\"日期跨度: {dates.min()} ~ {dates.max()}, 唯一交易日数={len(dates)}, 间隔>10天的次数={int((gaps > 10).sum())}\")\n\n# ============ 3. 构造收益率（对数收益率） ============\ndf = df.sort_values([\"股票代码\", \"日期\"])\ndf[\"logp\"] = np.log(df[\"收盘价\"])\ndf[\"ret\"] = df.groupby(\"股票代码\")[\"logp\"].diff()\nn_ret_na = df[\"ret\"].isna().sum()\ndf = df.dropna(subset=[\"ret\"]).copy()\nprint(f\"收益率首行缺失剔除: {n_ret_na} 条，剩余 {len(df)} 条\")\n\n# 对齐两只股票\npivot = df.pivot(index=\"日期\", columns=\"股票名称\", values=\"ret\").dropna()\nprint(\"对齐后样本量:\", len(pivot), \"列:\", list(pivot.columns))\n\n# 识别两只股票名称\nnames = list(pivot.columns)\nprint(\"股票名称:\", names)\n# 招商银行 / 宁德时代\ncmb_col = [c for c in names if \"招商\" in c][0]\ncatl_col = [c for c in names if \"宁德\" in c][0]\nr_cmb = pivot[cmb_col].values\nr_catl = pivot[catl_col].values\n\n# ============ 4. 描述统计与相关矩阵 ============\ndesc = pd.DataFrame({\n    \"mean\": [r_cmb.mean(), r_catl.mean()],\n    \"median\": [np.median(r_cmb), np.median(r_catl)],\n    \"std\": [r_cmb.std(ddof=1), r_catl.std(ddof=1)],\n    \"min\": [r_cmb.min(), r_catl.min()],\n    \"max\": [r_cmb.max(), r_catl.max()],\n    \"skew\": [pd.Series(r_cmb).skew(), pd.Series(r_catl).skew()],\n    \"kurt\": [pd.Series(r_cmb).kurt(), pd.Series(r_catl).kurt()],\n}, index=[cmb_col, catl_col])\nprint(\"描述统计（日对数收益率）:\\n\", desc)\ncorr = np.corrcoef(r_cmb, r_catl)[0, 1]\nprint(f\"日收益率相关系数: {corr:.4f}\")\n\n# ============ 5. 年化参数 ============\n# 注意：题目要求年化但未说明收益频率，采用日频对数收益率，年化因子=252\nANNUAL_FACTOR = 252\nmu_cmb = r_cmb.mean() * ANNUAL_FACTOR\nmu_catl = r_catl.mean() * ANNUAL_FACTOR\nsig_cmb = r_cmb.std(ddof=1) * np.sqrt(ANNUAL_FACTOR)\nsig_catl = r_catl.std(ddof=1) * np.sqrt(ANNUAL_FACTOR)\ncov = np.cov(r_cmb, r_catl, ddof=1)[0, 1] * ANNUAL_FACTOR\nprint(f\"年化收益: {cmb_col}={mu_cmb:.4f}, {catl_col}={mu_catl:.4f}\")\nprint(f\"年化波动: {cmb_col}={sig_cmb:.4f}, {catl_col}={sig_catl:.4f}, 年化协方差={cov:.4f}\")\n\n# ============ 6. 权重网格与最小方差组合 ============\n# w = 招商银行权重, 1-w = 宁德时代权重\nw_grid = np.linspace(0, 1, 101)\nport_ret = w_grid * mu_cmb + (1 - w_grid) * mu_catl\nport_var = (w_grid**2) * sig_cmb**2 + ((1 - w_grid)**2) * sig_catl**2 + 2 * w_grid * (1 - w_grid) * cov\nport_vol = np.sqrt(port_var)\n\n# 解析最小方差权重\nw_mv = (sig_catl**2 - cov) / (sig_cmb**2 + sig_catl**2 - 2 * cov)\nw_mv_clipped = np.clip(w_mv, 0, 1)\nmv_ret = w_mv_clipped * mu_cmb + (1 - w_mv_clipped) * mu_catl\nmv_vol = np.sqrt(w_mv_clipped**2 * sig_cmb**2 + (1 - w_mv_clipped)**2 * sig_catl**2 + 2 * w_mv_clipped * (1 - w_mv_clipped) * cov)\nprint(f\"最小方差权重(招商银行): {w_mv:.4f}, 宁德时代: {1-w_mv:.4f}\")\nprint(f\"最小方差组合年化收益: {mv_ret:.4f}, 年化波动: {mv_vol:.4f}\")\n\n# 权重为0与1\nw0_ret, w0_vol = mu_catl, sig_catl   # w=0 全部宁德时代\nw1_ret, w1_vol = mu_cmb, sig_cmb     # w=1 全部招商银行\nprint(f\"w=0(全宁德时代): 年化收益={w0_ret:.4f}, 年化波动={w0_vol:.4f}\")\nprint(f\"w=1(全招商银行): 年化收益={w1_ret:.4f}, 年化波动={w1_vol:.4f}\")\n\n# 有效前沿：在给定收益下最小方差，取权重网格中波动最小的点\nidx_min = int(np.argmin(port_vol))\nprint(f\"网格最小波动点: w={w_grid[idx_min]:.2f}, 收益={port_ret[idx_min]:.4f}, 波动={port_vol[idx_min]:.4f}\")\n\n# 有效前沿：从最小方差组合到最高收益端（w=1 或 w=0 中收益更高者）\n# 有效前沿为最小方差组合右侧（更高收益）部分\neff_mask = w_grid >= w_mv_clipped\neff_ret = port_ret[eff_mask]\neff_vol = port_vol[eff_mask]\nprint(f\"有效前沿权重范围: [{w_mv_clipped:.4f}, 1.0000], 收益范围: [{eff_ret.min():.4f}, {eff_ret.max():.4f}], 波动范围: [{eff_vol.min():.4f}, {eff_vol.max():.4f}]\")\n\n# ============ 7. 输出 RESULT_JSON ============\nmetrics = {\n    \"sample_size\": int(len(pivot)),\n    \"sample_start\": str(pivot.index.min().date()),\n    \"sample_end\": str(pivot.index.max().date()),\n    \"annual_factor\": ANNUAL_FACTOR,\n    \"corr_daily\": round(float(corr), 4),\n    \"mean_daily_cmb\": round(float(r_cmb.mean()), 6),\n    \"mean_daily_catl\": round(float(r_catl.mean()), 6),\n    \"std_daily_cmb\": round(float(r_cmb.std(ddof=1)), 6),\n    \"std_daily_catl\": round(float(r_catl.std(ddof=1)), 6),\n    \"annual_return_cmb\": round(float(mu_cmb), 4),\n    \"annual_return_catl\": round(float(mu_catl), 4),\n    \"annual_vol_cmb\": round(float(sig_cmb), 4),\n    \"annual_vol_catl\": round(float(sig_catl), 4),\n    \"annual_cov\": round(float(cov), 4),\n    \"w_mv_cmb\": round(float(w_mv_clipped), 4),\n    \"w_mv_catl\": round(float(1 - w_mv_clipped), 4),\n    \"mv_annual_return\": round(float(mv_ret), 4),\n    \"mv_annual_vol\": round(float(mv_vol), 4),\n    \"w0_annual_return\": round(float(w0_ret), 4),\n    \"w0_annual_vol\": round(float(w0_vol), 4),\n    \"w1_annual_return\": round(float(w1_ret), 4),\n    \"w1_annual_vol\": round(float(w1_vol), 4),\n    \"grid_min_vol\": round(float(port_vol[idx_min]), 4),\n    \"grid_min_vol_w\": round(float(w_grid[idx_min]), 4),\n    \"eff_frontier_w_min\": round(float(w_mv_clipped), 4),\n    \"eff_frontier_ret_min\": round(float(eff_ret.min()), 4),\n    \"eff_frontier_ret_max\": round(float(eff_ret.max()), 4),\n    \"eff_frontier_vol_min\": round(float(eff_vol.min()), 4),\n    \"eff_frontier_vol_max\": round(float(eff_vol.max()), 4),\n}\n\nconclusion = (\n    f\"样本与口径：使用 {cmb_col} 与 {catl_col} 日收盘价，样本期 {pivot.index.min().date()} 至 {pivot.index.max().date()}，\"\n    f\"对齐后有效交易日 {len(pivot)} 个；收益率取日对数收益率，年化因子 252（题目未指定频率，采用日频年化口径）。\"\n    f\"数据处理：按 code+date 去重，收盘价超出均值±3σ 的观测 {len(outliers)} 个不剔除，未做缩尾；收益率首行缺失已剔除。\\n\"\n    f\"1. 最小方差组合权重：招商银行 {w_mv_clipped:.4f}，宁德时代 {1-w_mv_clipped:.4f}（解析解 w=(σ2²-σ12)/(σ1²+σ2²-2σ12)）。\\n\"\n    f\"2. 最小方差组合年化收益 {mv_ret:.4f}，年化波动 {mv_vol:.4f}。\\n\"\n    f\"3. 权重为0（全宁德时代）年化收益 {w0_ret:.4f}、年化波动 {w0_vol:.4f}；权重为1（全招商银行）年化收益 {w1_ret:.4f}、年化波动 {w1_vol:.4f}。\\n\"\n    f\"4. 可行集与有效前沿：两资产日收益率相关系数 {corr:.4f}，权重网格[0,1]上组合波动最小点 w={w_grid[idx_min]:.2f}、波动 {port_vol[idx_min]:.4f}；\"\n    f\"有效前沿为最小方差组合（w={w_mv_clipped:.4f}）至最高收益端（w=1）的权重区间，收益范围 {eff_ret.min():.4f}~{eff_ret.max():.4f}，波动范围 {eff_vol.min():.4f}~{eff_vol.max():.4f}。\"\n    f\"结论：最小方差组合位于两资产之间，分散化降低了组合波动；有效前沿上收益随波动单调上升，投资者按风险偏好选择前沿上的组合。\"\n)\n\nresult = {\n    \"task\": \"用招商银行与宁德时代日收盘价构建两资产组合，计算权重网格下的组合收益与风险并识别最小方差组合\",\n    \"sample_size\": int(len(pivot)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定年化频率，采用日频对数收益率、年化因子252；未指定缩尾，未做缩尾处理。\",\n}\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "读取成功，编码=utf-8\r\nshape: (4944, 4)\r\ncolumns: ['日期', '股票代码', '股票名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n股票代码        str\r\n股票名称        str\r\n收盘价     float64\r\ndtype: object\r\n           日期       股票代码  股票名称    收盘价\r\n0  2018-06-11  300750.SZ  宁德时代  18.50\r\n1  2018-06-12  300750.SZ  宁德时代  20.35\r\n2  2018-06-13  300750.SZ  宁德时代  22.38\r\n3  2018-06-14  300750.SZ  宁德时代  24.62\r\n4  2018-06-15  300750.SZ  宁德时代  27.08\r\n缺失值比例:\r\n 日期      0.0\r\n股票代码    0.0\r\n股票名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n重复(code+date)条数: 0\r\n去重: 4944 -> 4944\r\n收盘价超出均值±3σ的观测数: 24（不剔除）\r\n日期跨度: 2015-01-05T00:00:00.000000 ~ 2026-11-30T00:00:00.000000, 唯一交易日数=2888, 间隔>10天的次数=5\r\n收益率首行缺失剔除: 2 条，剩余 4942 条\r\n对齐后样本量: 2055 列: ['宁德时代', '招商银行']\r\n股票名称: ['宁德时代', '招商银行']\r\n描述统计（日对数收益率）:\r\n           mean    median       std       min       max      skew      kurt\r\n招商银行  0.000364 -0.000524  0.017061 -0.090368  0.095445  0.233002  2.871529\r\n宁德时代  0.001202 -0.000775  0.028978 -0.159160  0.171447  0.378069  2.834382\r\n日收益率相关系数: 0.2438\r\n年化收益: 招商银行=0.0916, 宁德时代=0.3029\r\n年化波动: 招商银行=0.2708, 宁德时代=0.4600, 年化协方差=0.0304\r\n最小方差权重(招商银行): 0.8083, 宁德时代: 0.1917\r\n最小方差组合年化收益: 0.1321, 年化波动: 0.2552\r\nw=0(全宁德时代): 年化收益=0.3029, 年化波动=0.4600\r\nw=1(全招商银行): 年化收益=0.0916, 年化波动=0.2708\r\n网格最小波动点: w=0.81, 收益=0.1318, 波动=0.2552\r\n有效前沿权重范围: [0.8083, 1.0000], 收益范围: [0.0916, 0.1318], 波动范围: [0.2552, 0.2708]\r\nRESULT_JSON: {\"task\": \"用招商银行与宁德时代日收盘价构建两资产组合，计算权重网格下的组合收益与风险并识别最小方差组合\", \"sample_size\": 2055, \"metrics\": {\"sample_size\": 2055, \"sample_start\": \"2018-06-12\", \"sample_end\": \"2026-11-30\", \"annual_factor\": 252, \"corr_daily\": 0.2438, \"mean_daily_cmb\": 0.000364, \"mean_daily_catl\": 0.001202, \"std_daily_cmb\": 0.017061, \"std_daily_catl\": 0.028978, \"annual_return_cmb\": 0.0916, \"annual_return_catl\": 0.3029, \"annual_vol_cmb\": 0.2708, \"annual_vol_catl\": 0.46, \"annual_cov\": 0.0304, \"w_mv_cmb\": 0.8083, \"w_mv_catl\": 0.1917, \"mv_annual_return\": 0.1321, \"mv_annual_vol\": 0.2552, \"w0_annual_return\": 0.3029, \"w0_annual_vol\": 0.46, \"w1_annual_return\": 0.0916, \"w1_annual_vol\": 0.2708, \"grid_min_vol\": 0.2552, \"grid_min_vol_w\": 0.81, \"eff_frontier_w_min\": 0.8083, \"eff_frontier_ret_min\": 0.0916, \"eff_frontier_ret_max\": 0.1318, \"eff_frontier_vol_min\": 0.2552, \"eff_frontier_vol_max\": 0.2708}, \"conclusion\": \"样本与口径：使用 招商银行 与 宁德时代 日收盘价，样本期 2018-06-12 至 2026-11-30，对齐后有效交易日 2055 个；收益率取日对数收益率，年化因子 252（题目未指定频率，采用日频年化口径）。数据处理：按 code+date 去重，收盘价超出均值±3σ 的观测 24 个不剔除，未做缩尾；收益率首行缺失已剔除。\\n1. 最小方差组合权重：招商银行 0.8083，宁德时代 0.1917（解析解 w=(σ2²-σ12)/(σ1²+σ2²-2σ12)）。\\n2. 最小方差组合年化收益 0.1321，年化波动 0.2552。\\n3. 权重为0（全宁德时代）年化收益 0.3029、年化波动 0.4600；权重为1（全招商银行）年化收益 0.0916、年化波动 0.2708。\\n4. 可行集与有效前沿：两资产日收益率相关系数 0.2438，权重网格[0,1]上组合波动最小点 w=0.81、波动 0.2552；有效前沿为最小方差组合（w=0.8083）至最高收益端（w=1）的权重区间，收益范围 0.0916~0.1318，波动范围 0.2552~0.2708。结论：最小方差组合位于两资产之间，分散化降低了组合波动；有效前沿上收益随波动单调上升，投资者按风险偏好选择前沿上的组合。\", \"missing\": \"题目未指定年化频率，采用日频对数收益率、年化因子252；未指定缩尾，未做缩尾处理。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 8410,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:00:50+08:00",
+          "stdout_bytes": 4249,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q052_招商银行与宁德时代日收盘价.csv"
+          ],
+          "generate_duration_ms": 8410,
+          "exec_duration_ms": 1382,
+          "total_duration_ms": 10924,
+          "executed_at": "2026-12-24T19:00:52+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "54 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 54 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+            "evidence": [
+              "退出码0，无stderr报错，RESULT_JSON完整输出",
+              "输出最小方差权重：招商银行0.8083、宁德时代0.1917",
+              "输出最小方差组合年化收益0.1321、年化波动0.2552",
+              "输出w=0与w=1的年化收益与波动（0.3029/0.4600、0.0916/0.2708）",
+              "输出权重网格最小波动点及有效前沿权重、收益、波动范围结论"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1132,
+            "usage": {
+              "prompt_tokens": 7379,
+              "completion_tokens": 143,
+              "total_tokens": 7522
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:00:52+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 1382,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON完整输出\",\"输出最小方差权重：招商银行0.8083、宁德时代0.1917\",\"输出最小方差组合年化收益0.1321、年化波动0.2552\",\"输出w=0与w=1的年化收益与波动（0.3029/0.4600、0.0916/0.2708）\",\"输出权重网格最小波动点及有效前沿权重、收益、波动范围结论\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+          "decide_duration_ms": 1132,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:00:53+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：18 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:00:53+08:00",
+            "attempt_index": 1,
+            "passed_count": 18,
+            "failed_count": 0,
+            "partial_count": 0,
+            "unverifiable_count": 3
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：18 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（324 字）",
+            "evidence": "所属模块：相关性与投资组合\n数据时间范围：2018-06-11至2026-11-30（宁德时代上市日起的两只股票共同交易区间）\n所需字段：日期、股票代码、股票名称、收盘价\n方法：两资产组合；年化收益与波动；权重网格；最小方差权重\n完整题目：…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 547 字",
+            "evidence": "样本与口径：使用 招商银行 与 宁德时代 日收盘价，样本期 2018-06-12 至 2026-11-30，对齐后有效交易日 2055 个；收益率取日对数收益率，年化因子 252（题目未指定频率，采用日频年化口径）。数据处理：按 code+date 去重，收盘价超出均值±3σ 的观测 24 个不剔除，未做缩尾；收益率首",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "题目歧义：题目里没有识别出明确的模型或统计指标，只能做执行",
+            "status": "unverifiable",
+            "expected": "题目要求可以唯一确定",
+            "actual": "题目里没有识别出明确的模型或统计指标，只能做执行/数据一致性检查",
+            "evidence": "",
+            "message": "按现有题目无法唯一判定，需要人工确认",
+            "fatal": false
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：stock（组合收益）",
+            "status": "passed",
+            "expected": "数据里能找到与「组合收益」对应的列",
+            "actual": "匹配到列 收盘价（float64）",
+            "evidence": "文件 Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（str）",
+            "evidence": "文件 Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4944/4944 个非空，3452 个不同值，范围 [8.66, 458.34]",
+            "evidence": "文件 Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4944/4944 个非空，2888 个不同值",
+            "evidence": "文件 Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "题目是否点名指标",
+            "status": "unverifiable",
+            "expected": "题目里明确要求输出某些统计指标",
+            "actual": "题目没有点名具体指标，A12 不擅自补充要求",
+            "evidence": "",
+            "message": "没有显式指标要求，只能检查执行结果与数据一致性",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 4944",
+            "actual": "上报样本量 2055（数据 4944 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "54 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 54 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 27 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 18,
+        "failed_count": 0,
+        "partial_count": 0,
+        "unverifiable_count": 3,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "题目歧义：题目里没有识别出明确的模型或统计指标，只能做执行：按现有题目无法唯一判定，需要人工确认",
+          "题目是否点名指标：没有显式指标要求，只能检查执行结果与数据一致性",
+          "题目没有点名具体统计指标，A12 仅核对了执行状态、数据与代码一致性"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:00:53+08:00",
+        "duration_ms": 17,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q052_招商银行与宁德时代日收盘价.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 10924,
+      "retries": 0,
+      "started_at": "2026-12-24T19:00:42+08:00",
+      "finished_at": "2026-12-24T19:00:52+08:00",
+      "final_answer": "样本与口径：使用 招商银行 与 宁德时代 日收盘价，样本期 2018-06-12 至 2026-11-30，对齐后有效交易日 2055 个；收益率取日对数收益率，年化因子 252（题目未指定频率，采用日频年化口径）。数据处理：按 code+date 去重，收盘价超出均值±3σ 的观测 24 个不剔除，未做缩尾；收益率首行缺失已剔除。\n1. 最小方差组合权重：招商银行 0.8083，宁德时代 0.1917（解析解 w=(σ2²-σ12)/(σ1²+σ2²-2σ12)）。\n2. 最小方差组合年化收益 0.1321，年化波动 0.2552。\n3. 权重为0（全宁德时代）年化收益 0.3029、年化波动 0.4600；权重为1（全招商银行）年化收益 0.0916、年化波动 0.2708。\n4. 可行集与有效前沿：两资产日收益率相关系数 0.2438，权重网格[0,1]上组合波动最小点 w=0.81、波动 0.2552；有效前沿为最小方差组合（w=0.8083）至最高收益端（w=1）的权重区间，收益范围 0.0916~0.1318，波动范围 0.2552~0.2708。结论：最小方差组合位于两资产之间，分散化降低了组合波动；有效前沿上收益随波动单调上升，投资者按风险偏好选择前沿上的组合。\n\n关键指标（结构化结果）：\nsample_size：2055\nsample_start：2018-06-12\nsample_end：2026-11-30\nannual_factor：252\ncorr_daily：0.2438\nmean_daily_cmb：0.000364\nmean_daily_catl：0.001202\nstd_daily_cmb：0.017061\nstd_daily_catl：0.028978\nannual_return_cmb：0.0916\nannual_return_catl：0.3029\nannual_vol_cmb：0.2708\nannual_vol_catl：0.46\nannual_cov：0.0304\nw_mv_cmb：0.8083\nw_mv_catl：0.1917\nmv_annual_return：0.1321\nmv_annual_vol：0.2552\nw0_annual_return：0.3029\nw0_annual_vol：0.46\nw1_annual_return：0.0916\nw1_annual_vol：0.2708\ngrid_min_vol：0.2552\ngrid_min_vol_w：0.81\neff_frontier_w_min：0.8083\neff_frontier_ret_min：0.0916\neff_frontier_ret_max：0.1318\neff_frontier_vol_min：0.2552\neff_frontier_vol_max：0.2708",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 2055.0,
+          "text": "2055",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "corr",
+          "raw_key": "corr_daily",
+          "label": "相关系数",
+          "value": 0.2438,
+          "text": "0.2438",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean_daily_cmb",
+          "label": "均值",
+          "value": 0.000364,
+          "text": "0.000364",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std_daily_cmb",
+          "label": "标准差",
+          "value": 0.017061,
+          "text": "0.017061",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "annual_return",
+          "raw_key": "annual_return_cmb",
+          "label": "年化收益率",
+          "value": 0.0916,
+          "text": "0.0916",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "annual_vol",
+          "raw_key": "annual_vol_cmb",
+          "label": "年化波动率",
+          "value": 0.2708,
+          "text": "0.2708",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "eff_frontier_ret_max",
+          "label": "最大值",
+          "value": 0.1318,
+          "text": "0.1318",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median",
+          "label": "中位数",
+          "value": -0.000524,
+          "text": "-0.000524",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        },
+        {
+          "key": "min",
+          "raw_key": "min",
+          "label": "最小值",
+          "value": -0.090368,
+          "text": "-0.090368",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定年化频率，采用日频对数收益率、年化因子252；未指定缩尾，未做缩尾处理。",
+      "sample_size": 2055.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+        "evidence": [
+          "退出码0，无stderr报错，RESULT_JSON完整输出",
+          "输出最小方差权重：招商银行0.8083、宁德时代0.1917",
+          "输出最小方差组合年化收益0.1321、年化波动0.2552",
+          "输出w=0与w=1的年化收益与波动（0.3029/0.4600、0.0916/0.2708）",
+          "输出权重网格最小波动点及有效前沿权重、收益、波动范围结论"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1132,
+        "usage": {
+          "prompt_tokens": 7379,
+          "completion_tokens": 143,
+          "total_tokens": 7522
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:00:52+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 1382,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON完整输出\",\"输出最小方差权重：招商银行0.8083、宁德时代0.1917\",\"输出最小方差组合年化收益0.1321、年化波动0.2552\",\"输出w=0与w=1的年化收益与波动（0.3029/0.4600、0.0916/0.2708）\",\"输出权重网格最小波动点及有效前沿权重、收益、波动范围结论\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:00:53+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:00:53+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q052_招商银行与宁德时代日收盘价.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：18 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（324 字）",
+            "evidence": "所属模块：相关性与投资组合\n数据时间范围：2018-06-11至2026-11-30（宁德时代上市日起的两只股票共同交易区间）\n所需字段：日期、股票代码、股票名称、收盘价\n方法：两资产组合；年化收益与波动；权重网格；最小方差权重\n完整题目：…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 547 字",
+            "evidence": "样本与口径：使用 招商银行 与 宁德时代 日收盘价，样本期 2018-06-12 至 2026-11-30，对齐后有效交易日 2055 个；收益率取日对数收益率，年化因子 252（题目未指定频率，采用日频年化口径）。数据处理：按 code+date 去重，收盘价超出均值±3σ 的观测 24 个不剔除，未做缩尾；收益率首",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "题目歧义：题目里没有识别出明确的模型或统计指标，只能做执行",
+            "status": "unverifiable",
+            "expected": "题目要求可以唯一确定",
+            "actual": "题目里没有识别出明确的模型或统计指标，只能做执行/数据一致性检查",
+            "evidence": "",
+            "message": "按现有题目无法唯一判定，需要人工确认",
+            "fatal": false
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：stock（组合收益）",
+            "status": "passed",
+            "expected": "数据里能找到与「组合收益」对应的列",
+            "actual": "匹配到列 收盘价（float64）",
+            "evidence": "文件 Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（str）",
+            "evidence": "文件 Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4944/4944 个非空，3452 个不同值，范围 [8.66, 458.34]",
+            "evidence": "文件 Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4944/4944 个非空，2888 个不同值",
+            "evidence": "文件 Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "题目是否点名指标",
+            "status": "unverifiable",
+            "expected": "题目里明确要求输出某些统计指标",
+            "actual": "题目没有点名具体指标，A12 不擅自补充要求",
+            "evidence": "",
+            "message": "没有显式指标要求，只能检查执行结果与数据一致性",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q052_招商银行与宁德时代日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 4944",
+            "actual": "上报样本量 2055（数据 4944 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "54 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 54 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 27 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 18,
+        "failed_count": 0,
+        "partial_count": 0,
+        "unverifiable_count": 3,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "题目歧义：题目里没有识别出明确的模型或统计指标，只能做执行：按现有题目无法唯一判定，需要人工确认",
+          "题目是否点名指标：没有显式指标要求，只能检查执行结果与数据一致性",
+          "题目没有点名具体统计指标，A12 仅核对了执行状态、数据与代码一致性"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:00:53+08:00",
+        "duration_ms": 17,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q052_招商银行与宁德时代日收盘价.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 324,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 16059,
+        "avg_latency_ms": 4771
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 16059,
+          "latency_ms": 9542,
+          "max_latency_ms": 8410,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4771,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 16059 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 1382
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:00:53"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 18 / 失败 0 / 无法验证 3）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:00:41+08:00",
+  "started_at": "2026-12-24T19:00:42+08:00",
+  "finished_at": "2026-12-24T19:00:53+08:00",
+  "duration_ms": 11000,
+  "_id": "EXP20261224-0177"
+}

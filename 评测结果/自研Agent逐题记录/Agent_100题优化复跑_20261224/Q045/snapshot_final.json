@@ -1,0 +1,1184 @@
+{
+  "experiment_id": "EXP20261224-0170",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：收益率与风险度量\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、指数代码、指数名称、收盘价\n方法：历史模拟法；经验分位数线性插值；VaR 以正数表示损失；静态回测\n完整题目：用历史模拟法计算沪深300指数95%与99%置信水平的单日VaR，并统计样本内突破次数与突破率。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 95% 单日 VaR\n2. 99% 单日 VaR\n3. 95% 突破次数与突破率\n4. 99% 突破次数与突破率\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_b5e142d9",
+      "name": "Q045_沪深300指数日收盘价.csv",
+      "format": "csv",
+      "size": 118333,
+      "rows": 2893,
+      "cols": 4,
+      "columns": [
+        "日期",
+        "指数代码",
+        "指数名称",
+        "收盘价"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T18:59:47+08:00",
+          "ended_at": "2026-12-24T18:59:47+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q045_沪深300指数日收盘价.csv：2893 行 × 4 列",
+          "started_at": "2026-12-24T18:59:47+08:00",
+          "ended_at": "2026-12-24T18:59:47+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T6 模型估计、T8 风险指标、T9 综合任务｜路径：完整规划（7 步）｜方法：统计基础与描述统计｜默认参数 6 项｜数据质量：Q045_沪深300指数日收盘价.csv：2893×4，问题 自动0/需声明2/需停止0",
+          "started_at": "2026-12-24T18:59:47+08:00",
+          "ended_at": "2026-12-24T18:59:47+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：125 行，耗时 5247 ms，7529 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T18:59:47+08:00",
+          "ended_at": "2026-12-24T18:59:53+08:00",
+          "duration_ms": 5264
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，1201 ms，输出 36 行",
+          "started_at": "2026-12-24T18:59:53+08:00",
+          "ended_at": "2026-12-24T18:59:54+08:00",
+          "duration_ms": 1201
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，四个评分点数值均已产出并给出结论",
+          "started_at": "2026-12-24T18:59:54+08:00",
+          "ended_at": "2026-12-24T18:59:55+08:00",
+          "duration_ms": 923
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:59:55+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：21 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T18:59:55+08:00",
+          "ended_at": "2026-12-24T18:59:55+08:00",
+          "duration_ms": 20
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（949 字，指标 3 项）；A14 运行记录已保存（EXP20261224-0170，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:59:55+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取数据（容错编码） ============\nfname = \"Q045_沪深300指数日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head())\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nn_bad_date = int(df[\"日期\"].isna().sum())\nn_bad_price = int(df[\"收盘价\"].isna().sum())\nprint(f\"日期解析失败数：{n_bad_date}，收盘价解析失败数：{n_bad_price}\")\n\n# 按键去重（指数代码+日期），保留第一条\nbefore = len(df)\ndf = df.drop_duplicates(subset=[\"指数代码\", \"日期\"], keep=\"first\")\nprint(f\"去重：{before} -> {len(df)}，删除 {before - len(df)} 条\")\n\n# 缺失处理：整行删除（价格缺失无法构造收益率）\nbefore = len(df)\ndf = df.dropna(subset=[\"日期\", \"收盘价\"])\nprint(f\"缺失整行删除：{before} -> {len(df)}，删除 {before - len(df)} 条\")\n\n# 按日期升序\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\n# 重复日期检查\ndup_dates = int(df[\"日期\"].duplicated().sum())\nprint(f\"重复日期数：{dup_dates}\")\n\n# 交易日缺口检查（间隔 > 10 自然日视为明显缺口）\ngaps = df[\"日期\"].diff().dt.days\nn_gaps = int((gaps > 10).sum())\nprint(f\"间隔>10天的缺口数：{n_gaps}（不补齐，保持原始交易日序列）\")\n\n# 异常值：均值±3σ（仅说明，不剔除）\nmu_p, sd_p = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nn_out = int(((df[\"收盘价\"] - mu_p).abs() > 3 * sd_p).sum())\nprint(f\"收盘价超出均值±3σ的观测数：{n_out}（不剔除、不缩尾）\")\n\n# ============ 3. 收益率构造 ============\ndf[\"log_ret\"] = np.log(df[\"收盘价\"]) - np.log(df[\"收盘价\"].shift(1))\nret = df[\"log_ret\"].dropna().reset_index(drop=True)\nprint(f\"对数收益率样本量：{len(ret)}\")\n\n# ============ 4. 描述统计 ============\ndesc = {\n    \"mean\": float(ret.mean()),\n    \"median\": float(ret.median()),\n    \"std\": float(ret.std(ddof=1)),\n    \"min\": float(ret.min()),\n    \"max\": float(ret.max()),\n    \"skew\": float(ret.skew()),\n    \"kurt\": float(ret.kurt()),\n}\nprint(\"收益率描述统计（对数收益率，小数）：\", desc)\n\n# ============ 5. 历史模拟法 VaR（经验分位数线性插值） ============\n# VaR 以正数表示损失：VaR_alpha = -quantile(ret, 1-alpha)\nq95 = float(np.quantile(ret.values, 0.05, method=\"linear\"))\nq99 = float(np.quantile(ret.values, 0.01, method=\"linear\"))\nvar95 = -q95\nvar99 = -q99\nprint(f\"5%分位数={q95:.6f}，1%分位数={q99:.6f}\")\nprint(f\"95%单日VaR={var95:.6f}（小数），{var95*100:.4f}%\")\nprint(f\"99%单日VaR={var99:.6f}（小数），{var99*100:.4f}%\")\n\n# ============ 6. 静态回测（样本内突破） ============\nn = len(ret)\nbreach95 = int((ret < -var95).sum())\nbreach99 = int((ret < -var99).sum())\nrate95 = breach95 / n\nrate99 = breach99 / n\nprint(f\"95%突破次数={breach95}，突破率={rate95:.6f}（{rate95*100:.4f}%）\")\nprint(f\"99%突破次数={breach99}，突破率={rate99:.6f}（{rate99*100:.4f}%）\")\n\n# ============ 7. 结果输出 ============\nmetrics = {\n    \"sample_size\": int(n),\n    \"sample_start\": str(df[\"日期\"].iloc[0].date()),\n    \"sample_end\": str(df[\"日期\"].iloc[-1].date()),\n    \"n_stocks\": int(df[\"指数代码\"].nunique()),\n    \"ret_mean\": desc[\"mean\"],\n    \"ret_median\": desc[\"median\"],\n    \"ret_std\": desc[\"std\"],\n    \"ret_min\": desc[\"min\"],\n    \"ret_max\": desc[\"max\"],\n    \"ret_skew\": desc[\"skew\"],\n    \"ret_kurt\": desc[\"kurt\"],\n    \"quantile_5pct\": q95,\n    \"quantile_1pct\": q99,\n    \"var_95\": var95,\n    \"var_99\": var99,\n    \"var_95_pct\": var95 * 100,\n    \"var_99_pct\": var99 * 100,\n    \"breach_count_95\": breach95,\n    \"breach_rate_95\": rate95,\n    \"breach_count_99\": breach99,\n    \"breach_rate_99\": rate99,\n    \"n_gaps\": n_gaps,\n    \"n_outliers_3sigma\": n_out,\n}\n\nconclusion = (\n    f\"样本：沪深300指数日收盘价，{metrics['sample_start']} 至 {metrics['sample_end']}，\"\n    f\"有效对数收益率样本量 {n} 个交易日；收益率 r_t = ln(P_t) - ln(P_t-1)，单位：小数（1=100%）。\\n\"\n    f\"方法：历史模拟法，经验分位数线性插值（np.quantile, method='linear'），VaR 以正数表示损失，静态样本内回测。\\n\"\n    f\"95% 单日 VaR：{var95:.6f}（即 {var95*100:.4f}%），对应收益率 5% 分位数 {q95:.6f}。\\n\"\n    f\"99% 单日 VaR：{var99:.6f}（即 {var99*100:.4f}%），对应收益率 1% 分位数 {q99:.6f}。\\n\"\n    f\"95% 突破次数与突破率：突破 {breach95} 次，突破率 {rate95:.6f}（{rate95*100:.4f}%），理论期望 5%。\\n\"\n    f\"99% 突破次数与突破率：突破 {breach99} 次，突破率 {rate99:.6f}（{rate99*100:.4f}%），理论期望 1%。\\n\"\n    f\"数据处理说明：按指数代码+日期去重；价格缺失整行删除；日期升序；\"\n    f\"存在 {n_gaps} 处间隔>10天的交易日缺口，未补齐；收盘价有 {n_out} 个观测超出均值±3σ，未剔除、未缩尾；\"\n    f\"标准差口径为样本标准差 ddof=1。\"\n)\n\nresult = {\n    \"task\": \"用历史模拟法计算沪深300指数95%与99%置信水平单日VaR，并统计样本内突破次数与突破率\",\n    \"sample_size\": int(n),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平以外的其他参数；VaR 分位数采用线性插值，回测为静态样本内回测（无滚动窗口）。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "读取成功，编码：utf-8\r\nshape: (2893, 4)\r\ncolumns: ['日期', '指数代码', '指数名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 日期      0.0\r\n指数代码    0.0\r\n指数名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n前5行:\r\n            日期       指数代码   指数名称       收盘价\r\n0  2015-01-05  000300.SH  沪深300  3641.541\r\n1  2015-01-06  000300.SH  沪深300  3641.059\r\n2  2015-01-07  000300.SH  沪深300  3643.790\r\n3  2015-01-08  000300.SH  沪深300  3559.259\r\n4  2015-01-09  000300.SH  沪深300  3546.723\r\n日期解析失败数：0，收盘价解析失败数：0\r\n去重：2893 -> 2893，删除 0 条\r\n缺失整行删除：2893 -> 2893，删除 0 条\r\n重复日期数：0\r\n间隔>10天的缺口数：4（不补齐，保持原始交易日序列）\r\n收盘价超出均值±3σ的观测数：3（不剔除、不缩尾）\r\n对数收益率样本量：2892\r\n收益率描述统计（对数收益率，小数）： {'mean': 4.220812535109481e-05, 'median': 0.0002410119025908486, 'std': 0.013566270237610643, 'min': -0.09154203700552976, 'max': 0.08141990816478462, 'skew': -0.7385073678447908, 'kurt': 6.819191739982753}\r\n5%分位数=-0.019796，1%分位数=-0.043685\r\n95%单日VaR=0.019796（小数），1.9796%\r\n99%单日VaR=0.043685（小数），4.3685%\r\n95%突破次数=145，突破率=0.050138（5.0138%）\r\n99%突破次数=29，突破率=0.010028（1.0028%）\r\nRESULT_JSON: {\"task\": \"用历史模拟法计算沪深300指数95%与99%置信水平单日VaR，并统计样本内突破次数与突破率\", \"sample_size\": 2892, \"metrics\": {\"sample_size\": 2892, \"sample_start\": \"2015-01-05\", \"sample_end\": \"2026-11-30\", \"n_stocks\": 1, \"ret_mean\": 4.220812535109481e-05, \"ret_median\": 0.0002410119025908486, \"ret_std\": 0.013566270237610643, \"ret_min\": -0.09154203700552976, \"ret_max\": 0.08141990816478462, \"ret_skew\": -0.7385073678447908, \"ret_kurt\": 6.819191739982753, \"quantile_5pct\": -0.019795987347249612, \"quantile_1pct\": -0.04368490962865096, \"var_95\": 0.019795987347249612, \"var_99\": 0.04368490962865096, \"var_95_pct\": 1.9795987347249613, \"var_99_pct\": 4.368490962865096, \"breach_count_95\": 145, \"breach_rate_95\": 0.05013831258644537, \"breach_count_99\": 29, \"breach_rate_99\": 0.010027662517289074, \"n_gaps\": 4, \"n_outliers_3sigma\": 3}, \"conclusion\": \"样本：沪深300指数日收盘价，2015-01-05 至 2026-11-30，有效对数收益率样本量 2892 个交易日；收益率 r_t = ln(P_t) - ln(P_t-1)，单位：小数（1=100%）。\\n方法：历史模拟法，经验分位数线性插值（np.quantile, method='linear'），VaR 以正数表示损失，静态样本内回测。\\n95% 单日 VaR：0.019796（即 1.9796%），对应收益率 5% 分位数 -0.019796。\\n99% 单日 VaR：0.043685（即 4.3685%），对应收益率 1% 分位数 -0.043685。\\n95% 突破次数与突破率：突破 145 次，突破率 0.050138（5.0138%），理论期望 5%。\\n99% 突破次数与突破率：突破 29 次，突破率 0.010028（1.0028%），理论期望 1%。\\n数据处理说明：按指数代码+日期去重；价格缺失整行删除；日期升序；存在 4 处间隔>10天的交易日缺口，未补齐；收盘价有 3 个观测超出均值±3σ，未剔除、未缩尾；标准差口径为样本标准差 ddof=1。\", \"missing\": \"题目未指定显著性水平以外的其他参数；VaR 分位数采用线性插值，回测为静态样本内回测（无滚动窗口）。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 5247,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T18:59:53+08:00",
+          "stdout_bytes": 3538,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q045_沪深300指数日收盘价.csv"
+          ],
+          "generate_duration_ms": 5247,
+          "exec_duration_ms": 1201,
+          "total_duration_ms": 7371,
+          "executed_at": "2026-12-24T18:59:54+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "42 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 42 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，四个评分点数值均已产出并给出结论",
+            "evidence": [
+              "退出码0，无stderr报错",
+              "输出95%单日VaR=0.019796（1.9796%）",
+              "输出99%单日VaR=0.043685（4.3685%）",
+              "输出95%突破145次、突破率5.0138%；99%突破29次、突破率1.0028%",
+              "RESULT_JSON含样本量2892、分位数、VaR与突破统计及结论说明"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 923,
+            "usage": {
+              "prompt_tokens": 5937,
+              "completion_tokens": 133,
+              "total_tokens": 6070
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:59:54+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 1201,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点数值均已产出并给出结论\",\"evidence\":[\"退出码0，无stderr报错\",\"输出95%单日VaR=0.019796（1.9796%）\",\"输出99%单日VaR=0.043685（4.3685%）\",\"输出95%突破145次、突破率5.0138%；99%突破29次、突破率1.0028%\",\"RESULT_JSON含样本量2892、分位数、VaR与突破统计及结论说明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点数值均已产出并给出结论",
+          "decide_duration_ms": 923,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T18:59:55+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：21 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T18:59:55+08:00",
+            "attempt_index": 1,
+            "passed_count": 21,
+            "failed_count": 0,
+            "partial_count": 6,
+            "unverifiable_count": 3
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：21 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（312 字）",
+            "evidence": "所属模块：收益率与风险度量\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、指数代码、指数名称、收盘价\n方法：历史模拟法；经验分位数线性插值；VaR 以正数表示损失；静态回测\n完整题目：用历史模拟法计算沪深…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 490 字",
+            "evidence": "样本：沪深300指数日收盘价，2015-01-05 至 2026-11-30，有效对数收益率样本量 2892 个交易日；收益率 r_t = ln(P_t) - ln(P_t-1)，单位：小数（1=100%）。\n方法：历史模拟法，经验分位数线性插值（np.quantile, method='linear'），VaR 以正",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "题目歧义：题目里没有识别出明确的模型或统计指标，只能做执行",
+            "status": "unverifiable",
+            "expected": "题目要求可以唯一确定",
+            "actual": "题目里没有识别出明确的模型或统计指标，只能做执行/数据一致性检查",
+            "evidence": "",
+            "message": "按现有题目无法唯一判定，需要人工确认",
+            "fatal": false
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q045_沪深300指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：指数代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2893/2893 个非空，1 个不同值",
+            "evidence": "文件 Q045_沪深300指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2893/2893 个非空，2889 个不同值，范围 [2853.76, 5807.72]",
+            "evidence": "文件 Q045_沪深300指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2893/2893 个非空，2893 个不同值",
+            "evidence": "文件 Q045_沪深300指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "题目是否点名指标",
+            "status": "unverifiable",
+            "expected": "题目里明确要求输出某些统计指标",
+            "actual": "题目没有点名具体指标，A12 不擅自补充要求",
+            "evidence": "",
+            "message": "没有显式指标要求，只能检查执行结果与数据一致性",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q045_沪深300指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 2893",
+            "actual": "上报样本量 2892（数据 2893 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "42 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 42 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "没有可核对的数值指标",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "未体现估计方法",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "未体现估计方法",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "未发现回归表要素",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "未发现诊断输出",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "没有可核对的数值指标",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "已给合理性/回测说明",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 21,
+        "failed_count": 0,
+        "partial_count": 6,
+        "unverifiable_count": 3,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "题目歧义：题目里没有识别出明确的模型或统计指标，只能做执行：按现有题目无法唯一判定，需要人工确认",
+          "题目是否点名指标：没有显式指标要求，只能检查执行结果与数据一致性",
+          "规则核对：输出要素：数值结果：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：模型设定：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：估计方法：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：回归表（课程格式）：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：诊断结果：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：指标数值：必需要素未完整给出，按第九章不得宣布完成",
+          "题目没有点名具体统计指标，A12 仅核对了执行状态、数据与代码一致性"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:59:55+08:00",
+        "duration_ms": 20,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q045_沪深300指数日收盘价.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 7371,
+      "retries": 0,
+      "started_at": "2026-12-24T18:59:47+08:00",
+      "finished_at": "2026-12-24T18:59:54+08:00",
+      "final_answer": "样本：沪深300指数日收盘价，2015-01-05 至 2026-11-30，有效对数收益率样本量 2892 个交易日；收益率 r_t = ln(P_t) - ln(P_t-1)，单位：小数（1=100%）。\n方法：历史模拟法，经验分位数线性插值（np.quantile, method='linear'），VaR 以正数表示损失，静态样本内回测。\n95% 单日 VaR：0.019796（即 1.9796%），对应收益率 5% 分位数 -0.019796。\n99% 单日 VaR：0.043685（即 4.3685%），对应收益率 1% 分位数 -0.043685。\n95% 突破次数与突破率：突破 145 次，突破率 0.050138（5.0138%），理论期望 5%。\n99% 突破次数与突破率：突破 29 次，突破率 0.010028（1.0028%），理论期望 1%。\n数据处理说明：按指数代码+日期去重；价格缺失整行删除；日期升序；存在 4 处间隔>10天的交易日缺口，未补齐；收盘价有 3 个观测超出均值±3σ，未剔除、未缩尾；标准差口径为样本标准差 ddof=1。\n\n关键指标（结构化结果）：\nsample_size：2892\nsample_start：2015-01-05\nsample_end：2026-11-30\nn_stocks：1\nret_mean：4.22081e-05\nret_median：0.000241012\nret_std：0.0135663\nret_min：-0.091542\nret_max：0.0814199\nret_skew：-0.738507\nret_kurt：6.81919\nquantile_5pct：-0.019796\nquantile_1pct：-0.0436849\nvar_95：0.019796\nvar_99：0.0436849\nvar_95_pct：1.9796\nvar_99_pct：4.36849\nbreach_count_95：145\nbreach_rate_95：0.0501383\nbreach_count_99：29\nbreach_rate_99：0.0100277\nn_gaps：4\nn_outliers_3sigma：3",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 2892.0,
+          "text": "2892",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "ret_max",
+          "label": "最大值",
+          "value": 0.08141990816478462,
+          "text": "0.08141990816478462",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "quantile",
+          "raw_key": "quantile_5pct",
+          "label": "分位数",
+          "value": -0.019795987347249612,
+          "text": "-0.019795987347249612",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定显著性水平以外的其他参数；VaR 分位数采用线性插值，回测为静态样本内回测（无滚动窗口）。",
+      "sample_size": 2892.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，四个评分点数值均已产出并给出结论",
+        "evidence": [
+          "退出码0，无stderr报错",
+          "输出95%单日VaR=0.019796（1.9796%）",
+          "输出99%单日VaR=0.043685（4.3685%）",
+          "输出95%突破145次、突破率5.0138%；99%突破29次、突破率1.0028%",
+          "RESULT_JSON含样本量2892、分位数、VaR与突破统计及结论说明"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 923,
+        "usage": {
+          "prompt_tokens": 5937,
+          "completion_tokens": 133,
+          "total_tokens": 6070
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T18:59:54+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 1201,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点数值均已产出并给出结论\",\"evidence\":[\"退出码0，无stderr报错\",\"输出95%单日VaR=0.019796（1.9796%）\",\"输出99%单日VaR=0.043685（4.3685%）\",\"输出95%突破145次、突破率5.0138%；99%突破29次、突破率1.0028%\",\"RESULT_JSON含样本量2892、分位数、VaR与突破统计及结论说明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T18:59:55+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T18:59:55+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q045_沪深300指数日收盘价.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：21 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（312 字）",
+            "evidence": "所属模块：收益率与风险度量\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、指数代码、指数名称、收盘价\n方法：历史模拟法；经验分位数线性插值；VaR 以正数表示损失；静态回测\n完整题目：用历史模拟法计算沪深…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 490 字",
+            "evidence": "样本：沪深300指数日收盘价，2015-01-05 至 2026-11-30，有效对数收益率样本量 2892 个交易日；收益率 r_t = ln(P_t) - ln(P_t-1)，单位：小数（1=100%）。\n方法：历史模拟法，经验分位数线性插值（np.quantile, method='linear'），VaR 以正",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "题目歧义：题目里没有识别出明确的模型或统计指标，只能做执行",
+            "status": "unverifiable",
+            "expected": "题目要求可以唯一确定",
+            "actual": "题目里没有识别出明确的模型或统计指标，只能做执行/数据一致性检查",
+            "evidence": "",
+            "message": "按现有题目无法唯一判定，需要人工确认",
+            "fatal": false
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q045_沪深300指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：指数代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2893/2893 个非空，1 个不同值",
+            "evidence": "文件 Q045_沪深300指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2893/2893 个非空，2889 个不同值，范围 [2853.76, 5807.72]",
+            "evidence": "文件 Q045_沪深300指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2893/2893 个非空，2893 个不同值",
+            "evidence": "文件 Q045_沪深300指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "题目是否点名指标",
+            "status": "unverifiable",
+            "expected": "题目里明确要求输出某些统计指标",
+            "actual": "题目没有点名具体指标，A12 不擅自补充要求",
+            "evidence": "",
+            "message": "没有显式指标要求，只能检查执行结果与数据一致性",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q045_沪深300指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 2893",
+            "actual": "上报样本量 2892（数据 2893 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "42 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 42 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "没有可核对的数值指标",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "未体现估计方法",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "未体现估计方法",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "未发现回归表要素",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "未发现诊断输出",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "没有可核对的数值指标",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "已给合理性/回测说明",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 21,
+        "failed_count": 0,
+        "partial_count": 6,
+        "unverifiable_count": 3,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "题目歧义：题目里没有识别出明确的模型或统计指标，只能做执行：按现有题目无法唯一判定，需要人工确认",
+          "题目是否点名指标：没有显式指标要求，只能检查执行结果与数据一致性",
+          "规则核对：输出要素：数值结果：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：模型设定：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：估计方法：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：回归表（课程格式）：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：诊断结果：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：指标数值：必需要素未完整给出，按第九章不得宣布完成",
+          "题目没有点名具体统计指标，A12 仅核对了执行状态、数据与代码一致性"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:59:55+08:00",
+        "duration_ms": 20,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q045_沪深300指数日收盘价.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "随机性：固定随机种子并在代码中显式写出（规则 7.2）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 312,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 13599,
+        "avg_latency_ms": 3085
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 13599,
+          "latency_ms": 6170,
+          "max_latency_ms": 5247,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 3085,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 13599 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 1201
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T18:59:55"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 21 / 失败 0 / 无法验证 3）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T18:59:47+08:00",
+  "started_at": "2026-12-24T18:59:47+08:00",
+  "finished_at": "2026-12-24T18:59:55+08:00",
+  "duration_ms": 8000,
+  "_id": "EXP20261224-0170"
+}

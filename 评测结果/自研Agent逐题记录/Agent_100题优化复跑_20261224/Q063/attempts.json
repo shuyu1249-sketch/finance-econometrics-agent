@@ -1,0 +1,182 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.stats.diagnostic import het_breuschpagan\nfrom statsmodels.stats.outliers_influence import variance_inflation_factor\n\n# ---------------- 1. 读取数据（容错编码） ----------------\nfname = \"Q063_30只股票月度截面行情.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"无法读取数据文件\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(\"dtype:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------------- 2. 数据质量检查 ----------------\ndf[\"月份\"] = df[\"月份\"].astype(str).str.strip()\ndf[\"股票代码\"] = df[\"股票代码\"].astype(str).str.strip()\n\n# 重复键检查（股票代码+月份）\ndup_n = df.duplicated(subset=[\"股票代码\", \"月份\"]).sum()\nprint(\"重复键(股票代码+月份)条数:\", dup_n)\nif dup_n > 0:\n    df = df.drop_duplicates(subset=[\"股票代码\", \"月份\"], keep=\"first\")\n    print(\"已按键去重，剩余:\", df.shape)\n\n# 数值列缺失\nnum_cols = [\"收盘价\", \"流通股本_股\", \"成交额_元\"]\nfor c in num_cols:\n    df[c] = pd.to_numeric(df[c], errors=\"coerce\")\nmiss_before = df[num_cols].isna().sum().to_dict()\nprint(\"数值列缺失:\", miss_before)\ndf = df.dropna(subset=num_cols)\nprint(\"删除缺失行后 shape:\", df.shape)\n\n# 极端值说明（不剔除）\nfor c in num_cols:\n    m, s = df[c].mean(), df[c].std()\n    n_out = int(((df[c] - m).abs() > 3 * s).sum())\n    print(f\"{c} 超出均值±3σ 观测数: {n_out}（不剔除）\")\n\n# ---------------- 3. 样本期过滤与变量构造 ----------------\ndf[\"月份_dt\"] = pd.to_datetime(df[\"月份\"], format=\"%Y-%m\", errors=\"coerce\")\ndf = df[(df[\"月份_dt\"] >= pd.Timestamp(\"2024-01-01\")) & (df[\"月份_dt\"] <= pd.Timestamp(\"2026-11-01\"))]\ndf = df.sort_values([\"月份_dt\", \"股票代码\"]).reset_index(drop=True)\n\ndf[\"流通市值\"] = df[\"收盘价\"] * df[\"流通股本_股\"]\ndf[\"ln_turnover\"] = np.log(df[\"成交额_元\"])\ndf[\"ln_mv\"] = np.log(df[\"流通市值\"])\n\ndf = df.replace([np.inf, -np.inf], np.nan).dropna(subset=[\"ln_turnover\", \"ln_mv\"])\n\nsample_size = int(len(df))\nn_stocks = int(df[\"股票代码\"].nunique())\nsample_start = df[\"月份\"].min()\nsample_end = df[\"月份\"].max()\nprint(\"样本期:\", sample_start, \"~\", sample_end, \"样本量:\", sample_size, \"股票数:\", n_stocks)\n\n# ---------------- 4. 描述统计与相关矩阵 ----------------\ndesc = df[[\"ln_turnover\", \"ln_mv\"]].describe().T\ndesc[\"skew\"] = df[[\"ln_turnover\", \"ln_mv\"]].skew()\ndesc[\"kurt\"] = df[[\"ln_turnover\", \"ln_mv\"]].kurt()\nprint(\"\\n描述统计:\\n\", desc)\ncorr = df[[\"ln_turnover\", \"ln_mv\"]].corr()\nprint(\"\\n相关矩阵:\\n\", corr)\n\n# ---------------- 5. 混合截面 OLS（含常数项） ----------------\ny = df[\"ln_turnover\"]\nX = sm.add_constant(df[[\"ln_mv\"]])\nols = sm.OLS(y, X).fit()\nols_hc1 = sm.OLS(y, X).fit(cov_type=\"HC1\")\n\nprint(\"\\n=== OLS 经典标准误 ===\")\nprint(ols.summary())\nprint(\"\\n=== OLS HC1 稳健标准误 ===\")\nprint(ols_hc1.summary())\n\n# VIF\nvif_ln_mv = float(variance_inflation_factor(X.values, list(X.columns).index(\"ln_mv\")))\nprint(\"VIF(ln_mv):\", vif_ln_mv)\n\n# ---------------- 6. Breusch-Pagan 异方差检验 ----------------\nbp_stat, bp_p, bp_f, bp_fp = het_breuschpagan(ols.resid, X)\nprint(f\"Breusch-Pagan: LM={bp_stat:.4f}, p={bp_p:.4f}, F={bp_f:.4f}, F_p={bp_fp:.4f}\")\n\n# ---------------- 7. 结果汇总 ----------------\nalpha = float(ols.params[\"const\"])\nbeta = float(ols.params[\"ln_mv\"])\nse_beta_classic = float(ols.bse[\"ln_mv\"])\nse_beta_hc1 = float(ols_hc1.bse[\"ln_mv\"])\nt_beta_classic = float(ols.tvalues[\"ln_mv\"])\nt_beta_hc1 = float(ols_hc1.tvalues[\"ln_mv\"])\np_beta_classic = float(ols.pvalues[\"ln_mv\"])\np_beta_hc1 = float(ols_hc1.pvalues[\"ln_mv\"])\nse_alpha_classic = float(ols.bse[\"const\"])\nse_alpha_hc1 = float(ols_hc1.bse[\"const\"])\nr2 = float(ols.rsquared)\nadj_r2 = float(ols.rsquared_adj)\nf_stat = float(ols.fvalue)\nf_p = float(ols.f_pvalue)\n\nhetero = \"存在异方差\" if bp_p < 0.05 else \"未拒绝同方差原假设\"\n\nconclusion = (\n    f\"模型设定：ln(成交额_元) = α + β·ln(流通市值) + ε，混合截面 OLS，样本期 {sample_start}~{sample_end}，\"\n    f\"样本量 {sample_size}，股票数 {n_stocks}，含常数项，标准误同时报告经典与 HC1 稳健两种。\\n\"\n    f\"斜率系数：β = {beta:.3f}（ln 流通市值每上升 1%，成交额约上升 {beta:.3f}%），α = {alpha:.3f}。\\n\"\n    f\"普通标准误：se(β) = {se_beta_classic:.4f}，t = {t_beta_classic:.2f}，p = {p_beta_classic:.4f}；\"\n    f\"se(α) = {se_alpha_classic:.4f}。\\n\"\n    f\"HC1 稳健标准误：se(β) = {se_beta_hc1:.4f}，t = {t_beta_hc1:.2f}，p = {p_beta_hc1:.4f}；\"\n    f\"se(α) = {se_alpha_hc1:.4f}。\\n\"\n    f\"Breusch-Pagan 检验：H0 为同方差，H1 为异方差，LM = {bp_stat:.4f}，p = {bp_p:.4f}（显著性水平 5%）。\\n\"\n    f\"异方差结论：{hetero}；因此应以 HC1 稳健标准误作为推断依据，稳健标准误相对普通标准误的比值为 \"\n    f\"{se_beta_hc1 / se_beta_classic:.3f}。\\n\"\n    f\"拟合优度：R² = {r2:.4f}，调整 R² = {adj_r2:.4f}，F = {f_stat:.2f}（p = {f_p:.4f}），VIF(ln_mv) = {vif_ln_mv:.4f}。\"\n)\n\nresult = {\n    \"task\": \"以自然对数成交额为被解释变量、自然对数流通市值为解释变量，用2024-01~2026-11月度截面数据做混合OLS，BP检验异方差并比较经典与HC1稳健标准误\",\n    \"sample_size\": sample_size,\n    \"sample_start\": sample_start,\n    \"sample_end\": sample_end,\n    \"n_stocks\": n_stocks,\n    \"metrics\": {\n        \"alpha\": alpha,\n        \"beta_ln_mv\": beta,\n        \"se_beta_ln_mv_classic\": se_beta_classic,\n        \"se_beta_ln_mv_hc1\": se_beta_hc1,\n        \"t_beta_ln_mv_classic\": t_beta_classic,\n        \"t_beta_ln_mv_hc1\": t_beta_hc1,\n        \"p_beta_ln_mv_classic\": p_beta_classic,\n        \"p_beta_ln_mv_hc1\": p_beta_hc1,\n        \"se_alpha_classic\": se_alpha_classic,\n        \"se_alpha_hc1\": se_alpha_hc1,\n        \"r2\": r2,\n        \"adj_r2\": adj_r2,\n        \"f_stat\": f_stat,\n        \"f_p\": f_p,\n        \"bp_stat\": float(bp_stat),\n        \"bp_p\": float(bp_p),\n        \"bp_f\": float(bp_f),\n        \"bp_f_p\": float(bp_fp),\n        \"vif_ln_mv\": vif_ln_mv,\n        \"corr_ln_turnover_ln_mv\": float(corr.loc[\"ln_turnover\", \"ln_mv\"]),\n        \"mean_ln_turnover\": float(df[\"ln_turnover\"].mean()),\n        \"std_ln_turnover\": float(df[\"ln_turnover\"].std()),\n        \"mean_ln_mv\": float(df[\"ln_mv\"].mean()),\n        \"std_ln_mv\": float(df[\"ln_mv\"].std()),\n        \"se_ratio_hc1_classic\": se_beta_hc1 / se_beta_classic,\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，按默认 5% 执行；未做缩尾（极端值仅说明不剔除）；成交额与流通市值单位分别为元与元，取自然对数后为无量纲。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "原始 shape: (1050, 6)\r\n列名: ['月份', '股票代码', '股票名称', '收盘价', '流通股本_股', '成交额_元']\r\ndtype:\r\n 月份            str\r\n股票代码          str\r\n股票名称          str\r\n收盘价       float64\r\n流通股本_股    float64\r\n成交额_元     float64\r\ndtype: object\r\n缺失比例:\r\n 月份        0.0\r\n股票代码      0.0\r\n股票名称      0.0\r\n收盘价       0.0\r\n流通股本_股    0.0\r\n成交额_元     0.0\r\ndtype: float64\r\n        月份       股票代码  股票名称    收盘价        流通股本_股         成交额_元\r\n0  2024-01  000002.SZ   万科A   9.60  9.716936e+09  1.784991e+10\r\n1  2024-01  000333.SZ  美的集团  50.13  6.895387e+09  3.385281e+10\r\n2  2024-01  000538.SZ  云南白药  40.16  1.785295e+09  6.372434e+09\r\n3  2024-01  000651.SZ  格力电器  28.97  5.583150e+09  2.915804e+10\r\n4  2024-01  000725.SZ  京东方A   3.50  3.676069e+10  2.524619e+10\r\n重复键(股票代码+月份)条数: 0\r\n数值列缺失: {'收盘价': 0, '流通股本_股': 0, '成交额_元': 0}\r\n删除缺失行后 shape: (1050, 6)\r\n收盘价 超出均值±3σ 观测数: 35（不剔除）\r\n流通股本_股 超出均值±3σ 观测数: 70（不剔除）\r\n成交额_元 超出均值±3σ 观测数: 24（不剔除）\r\n样本期: 2024-01 ~ 2026-11 样本量: 1050 股票数: 30\r\n\r\n描述统计:\r\n               count       mean       std  ...        max      skew      kurt\r\nln_turnover  1050.0  24.276601  0.809000  ...  26.947840  0.043979  0.043348\r\nln_mv        1050.0  26.456188  0.988294  ...  28.529143  0.262927 -0.806201\r\n\r\n[2 rows x 10 columns]\r\n\r\n相关矩阵:\r\n              ln_turnover     ln_mv\r\nln_turnover     1.000000  0.580998\r\nln_mv           0.580998  1.000000\r\n\r\n=== OLS 经典标准误 ===\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:            ln_turnover   R-squared:                       0.338\r\nModel:                            OLS   Adj. R-squared:                  0.337\r\nMethod:                 Least Squares   F-statistic:                     534.0\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):           8.09e-96\r\nTime:                        19:02:35   Log-Likelihood:                -1050.6\r\nNo. Observations:                1050   AIC:                             2105.\r\nDf Residuals:                    1048   BIC:                             2115.\r\nDf Model:                           1                                         \r\nCovariance Type:            nonrobust                                         \r\n==============================================================================\r\n                 coef    std err          t      P>|t|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst         11.6942      0.545     21.463      0.000      10.625      12.763\r\nln_mv          0.4756      0.021     23.109      0.000       0.435       0.516\r\n==============================================================================\r\nOmnibus:                       21.024   Durbin-Watson:                   1.883\r\nProb(Omnibus):                  0.000   Jarque-Bera (JB):               21.797\r\nSkew:                           0.336   Prob(JB):                     1.85e-05\r\nKurtosis:                       3.218   Cond. No.                         711.\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.\r\n\r\n=== OLS HC1 稳健标准误 ===\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:            ln_turnover   R-squared:                       0.338\r\nModel:                            OLS   Adj. R-squared:                  0.337\r\nMethod:                 Least Squares   F-statistic:                     523.9\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):           2.39e-94\r\nTime:                        19:02:35   Log-Likelihood:                -1050.6\r\nNo. Observations:                1050   AIC:                             2105.\r\nDf Residuals:                    1048   BIC:                             2115.\r\nDf Model:                           1                                         \r\nCovariance Type:                  HC1                                         \r\n==============================================================================\r\n                 coef    std err          z      P>|z|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst         11.6942      0.551     21.241      0.000      10.615      12.773\r\nln_mv          0.4756      0.021     22.888      0.000       0.435       0.516\r\n==============================================================================\r\nOmnibus:                       21.024   Durbin-Watson:                   1.883\r\nProb(Omnibus):                  0.000   Jarque-Bera (JB):               21.797\r\nSkew:                           0.336   Prob(JB):                     1.85e-05\r\nKurtosis:                       3.218   Cond. No.                         711.\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors are heteroscedasticity robust (HC1)\r\nVIF(ln_mv): 1.0\r\nBreusch-Pagan: LM=0.2221, p=0.6375, F=0.2217, F_p=0.6379\r\nRESULT_JSON: {\"task\": \"以自然对数成交额为被解释变量、自然对数流通市值为解释变量，用2024-01~2026-11月度截面数据做混合OLS，BP检验异方差并比较经典与HC1稳健标准误\", \"sample_size\": 1050, \"sample_start\": \"2024-01\", \"sample_end\": \"2026-11\", \"n_stocks\": 30, \"metrics\": {\"alpha\": 11.694187537685075, \"beta_ln_mv\": 0.4755943365462914, \"se_beta_ln_mv_classic\": 0.020580457918396383, \"se_beta_ln_mv_hc1\": 0.020779290600417444, \"t_beta_ln_mv_classic\": 23.10902597172869, \"t_beta_ln_mv_hc1\": 22.88790053962367, \"p_beta_ln_mv_classic\": 8.088995666024753e-96, \"p_beta_ln_mv_hc1\": 6.132334885848787e-116, \"se_alpha_classic\": 0.5448598658139506, \"se_alpha_hc1\": 0.5505522152087802, \"r2\": 0.3375587483004828, \"adj_r2\": 0.3369266478694719, \"f_stat\": 534.0270813620344, \"f_p\": 8.088995666016227e-96, \"bp_stat\": 0.22206719220372317, \"bp_p\": 0.6374693157236655, \"bp_f\": 0.22169109309335455, \"bp_f_p\": 0.6378523836359371, \"vif_ln_mv\": 1.0, \"corr_ln_turnover_ln_mv\": 0.5809980622174966, \"mean_ln_turnover\": 24.276600601450095, \"std_ln_turnover\": 0.8089996312924408, \"mean_ln_mv\": 26.45618775685377, \"std_ln_mv\": 0.9882943971302403, \"se_ratio_hc1_classic\": 1.0096612370244362}, \"conclusion\": \"模型设定：ln(成交额_元) = α + β·ln(流通市值) + ε，混合截面 OLS，样本期 2024-01~2026-11，样本量 1050，股票数 30，含常数项，标准误同时报告经典与 HC1 稳健两种。\\n斜率系数：β = 0.476（ln 流通市值每上升 1%，成交额约上升 0.476%），α = 11.694。\\n普通标准误：se(β) = 0.0206，t = 23.11，p = 0.0000；se(α) = 0.5449。\\nHC1 稳健标准误：se(β) = 0.0208，t = 22.89，p = 0.0000；se(α) = 0.5506。\\nBreusch-Pagan 检验：H0 为同方差，H1 为异方差，LM = 0.2221，p = 0.6375（显著性水平 5%）。\\n异方差结论：未拒绝同方差原假设；因此应以 HC1 稳健标准误作为推断依据，稳健标准误相对普通标准误的比值为 1.010。\\n拟合优度：R² = 0.3376，调整 R² = 0.3369，F = 534.03（p = 0.0000），VIF(ln_mv) = 1.0000。\", \"missing\": \"题目未指定显著性水平，按默认 5% 执行；未做缩尾（极端值仅说明不剔除）；成交额与流通市值单位分别为元与元，取自然对数后为无量纲。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 6167,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:02:29+08:00",
+    "stdout_bytes": 7861,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q063_30只股票月度截面行情.csv"
+    ],
+    "generate_duration_ms": 6167,
+    "exec_duration_ms": 5699,
+    "total_duration_ms": 12900,
+    "executed_at": "2026-12-24T19:02:35+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "52 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 52 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，stderr为空，样本量1050、股票数30、样本期2024-01~2026-11",
+        "输出斜率系数β=0.476、α=11.694",
+        "输出普通标准误se(β)=0.0206与HC1稳健标准误se(β)=0.0208及对应t、p值",
+        "输出Breusch-Pagan LM=0.2221、p=0.6375",
+        "结论给出异方差判断：未拒绝同方差原假设，并说明以HC1为推断依据"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1034,
+      "usage": {
+        "prompt_tokens": 7091,
+        "completion_tokens": 153,
+        "total_tokens": 7244
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:02:35+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 5699,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，样本量1050、股票数30、样本期2024-01~2026-11\",\"输出斜率系数β=0.476、α=11.694\",\"输出普通标准误se(β)=0.0206与HC1稳健标准误se(β)=0.0208及对应t、p值\",\"输出Breusch-Pagan LM=0.2221、p=0.6375\",\"结论给出异方差判断：未拒绝同方差原假设，并说明以HC1为推断依据\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 1034,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:02:36+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [
+          {
+            "start_year": 2024,
+            "start_month": 1,
+            "end_year": 2026,
+            "end_month": 11,
+            "text": "2024-01~2026-11"
+          }
+        ],
+        "n_stocks": 30,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 2,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:02:36+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：31 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:02:36+08:00",
+      "attempt_index": 1,
+      "passed_count": 31,
+      "failed_count": 0,
+      "partial_count": 1,
+      "unverifiable_count": 1
+    }
+  }
+]

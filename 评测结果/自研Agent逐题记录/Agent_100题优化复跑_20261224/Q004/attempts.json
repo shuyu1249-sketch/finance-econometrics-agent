@@ -1,0 +1,205 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ---------- 1. 读取数据（容错编码） ----------\ndef read_csv_robust(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取 {path}\")\n\npanel = read_csv_robust(\"D03_上市公司月度面板.csv\")\nmapping = read_csv_robust(\"行业分组映射.csv\")\n\nprint(\"panel shape:\", panel.shape)\nprint(\"mapping shape:\", mapping.shape)\nprint(\"panel columns:\", list(panel.columns))\nprint(\"mapping columns:\", list(mapping.columns))\nprint(panel.head(5))\n\n# ---------- 2. 数据质量检查 ----------\n# 映射表：剔除全空行并留痕\nn_map_before = len(mapping)\nmapping = mapping.dropna(how=\"all\").reset_index(drop=True)\nprint(f\"映射表全空行剔除: {n_map_before - len(mapping)} 行\")\n\n# 面板：重复键检查（股票代码+月份）\nn_before = len(panel)\npanel = panel.drop_duplicates(subset=[\"股票代码\", \"月份\"], keep=\"first\").reset_index(drop=True)\nprint(f\"面板重复键剔除: {n_before - len(panel)} 行\")\n\n# 缺失值统计\nprint(\"月收益率缺失数:\", int(panel[\"月收益率\"].isna().sum()))\nprint(\"行业名称缺失数:\", int(panel[\"行业名称\"].isna().sum()))\n\n# 极端值说明（不自动剔除）\nr_all = panel[\"月收益率\"].dropna()\nmu_all, sd_all = r_all.mean(), r_all.std(ddof=1)\nn_out = int(((r_all - mu_all).abs() > 3 * sd_all).sum())\nprint(f\"月收益率超出均值±3σ观测数: {n_out}（不自动剔除，未缩尾）\")\n\n# ---------- 3. 行业分组映射（Q004 口径） ----------\nmapping[\"行业名称\"] = mapping[\"行业名称\"].astype(str).str.strip()\nmapping[\"Q004分组\"] = mapping[\"Q004分组\"].astype(str).str.strip()\nmapping[\"Q004是否入样\"] = mapping[\"Q004是否入样\"].astype(str).str.strip()\n\ntech_industries = [\"电子\", \"计算机\", \"通信\", \"电力设备\"]\nutil_industries = [\"公用事业\"]\n\nmap_tech = mapping[mapping[\"行业名称\"].isin(tech_industries)][[\"行业名称\"]].copy()\nmap_tech[\"组别\"] = \"科技\"\nmap_util = mapping[mapping[\"行业名称\"].isin(util_industries)][[\"行业名称\"]].copy()\nmap_util[\"组别\"] = \"公用事业\"\ngroup_map = pd.concat([map_tech, map_util], ignore_index=True)\nprint(\"分组映射（Q004口径）:\")\nprint(group_map)\n\n# ---------- 4. 样本筛选：2015-01 ~ 2025-12 ----------\npanel[\"月份\"] = panel[\"月份\"].astype(str).str.strip()\npanel[\"月份_dt\"] = pd.to_datetime(panel[\"月份\"], format=\"%Y-%m\", errors=\"coerce\")\npanel = panel[panel[\"月份_dt\"].notna()].copy()\n\nstart = pd.Timestamp(\"2015-01-01\")\nend = pd.Timestamp(\"2025-12-01\")\nsub = panel[(panel[\"月份_dt\"] >= start) & (panel[\"月份_dt\"] <= end)].copy()\nprint(\"筛选后样本量:\", len(sub))\nprint(\"样本期:\", sub[\"月份\"].min(), \"~\", sub[\"月份\"].max())\n\n# 合并行业分组\nsub[\"行业名称\"] = sub[\"行业名称\"].astype(str).str.strip()\nsub = sub.merge(group_map, on=\"行业名称\", how=\"inner\")\nprint(\"合并分组后样本量:\", len(sub))\n\n# ---------- 5. 个股均值（每股至少 24 个有效月） ----------\nsub_valid = sub.dropna(subset=[\"月收益率\"]).copy()\ngrp = sub_valid.groupby([\"股票代码\", \"组别\"])[\"月收益率\"].agg([\"count\", \"mean\"]).reset_index()\ngrp = grp[grp[\"count\"] >= 24].copy()\nprint(\"满足≥24有效月的股票数:\", len(grp))\n\ntech = grp[grp[\"组别\"] == \"科技\"][\"mean\"].values\nutil = grp[grp[\"组别\"] == \"公用事业\"][\"mean\"].values\n\nn_tech, n_util = len(tech), len(util)\nmean_tech, mean_util = tech.mean(), util.mean()\nsd_tech, sd_util = tech.std(ddof=1), util.std(ddof=1)\n\n# ---------- 6. 两样本等方差 t 检验（Student） ----------\nt_stat, p_val = stats.ttest_ind(tech, util, equal_var=True)\ndf = n_tech + n_util - 2\n\n# 合并方差与合并标准差\nsp2 = ((n_tech - 1) * sd_tech**2 + (n_util - 1) * sd_util**2) / df\nsp = np.sqrt(sp2)\n\n# 均值差与 95% CI\ndiff = mean_tech - mean_util\nse_diff = sp * np.sqrt(1.0 / n_tech + 1.0 / n_util)\nt_crit = stats.t.ppf(0.975, df)\nci_low = diff - t_crit * se_diff\nci_high = diff + t_crit * se_diff\n\nprint(\"\\n===== 两组比较结果 =====\")\nprint(f\"科技组: n={n_tech}, mean={mean_tech:.6f}, sd={sd_tech:.6f}\")\nprint(f\"公用事业组: n={n_util}, mean={mean_util:.6f}, sd={sd_util:.6f}\")\nprint(f\"均值差(科技-公用事业)={diff:.6f}\")\nprint(f\"合并方差={sp2:.6f}, 合并标准差={sp:.6f}\")\nprint(f\"t={t_stat:.4f}, df={df}, p={p_val:.6f}\")\nprint(f\"95% CI=[{ci_low:.6f}, {ci_high:.6f}]\")\n\n# ---------- 7. 分布图 ----------\nfig, ax = plt.subplots(figsize=(8, 5))\nax.hist(tech, bins=30, alpha=0.6, label=\"科技\", density=True)\nax.hist(util, bins=30, alpha=0.6, label=\"公用事业\", density=True)\nax.set_xlabel(\"个股平均月收益率\")\nax.set_ylabel(\"密度\")\nax.set_title(\"科技 vs 公用事业 个股平均月收益率分布\")\nax.legend()\nplt.tight_layout()\nplt.savefig(\"group_distribution.png\", dpi=120)\nplt.close()\n\n# ---------- 8. 结论 ----------\nreject = p_val < 0.05\nconclusion = (\n    f\"样本期 2015-01~2025-12，按 Q004 分组口径（科技=电子+计算机+通信+电力设备，公用事业=公用事业），\"\n    f\"以股票为观测单位、每股至少 24 个有效月。\"\n    f\"科技组股票数={n_tech}，平均月收益率={mean_tech:.4f}，标准差={sd_tech:.4f}；\"\n    f\"公用事业组股票数={n_util}，平均月收益率={mean_util:.4f}，标准差={sd_util:.4f}。\"\n    f\"均值差(科技-公用事业)={diff:.4f}，合并方差={sp2:.4f}，合并标准差={sp:.4f}，\"\n    f\"t={t_stat:.2f}，df={df}，p={p_val:.4f}，95% CI=[{ci_low:.4f}, {ci_high:.4f}]。\"\n    f\"在 5% 显著性水平下，{'拒绝' if reject else '不能拒绝'}两组均值相等的原假设。\"\n    f\"经济含义：科技组平均月收益率{'高于' if diff > 0 else '低于'}公用事业组约 {abs(diff):.4f}（即 {abs(diff)*100:.2f} 个百分点/月）。\"\n    f\"两组横截面标准差分别为 {sd_tech:.4f} 与 {sd_util:.4f}，科技组分散程度{'更高' if sd_tech > sd_util else '更低'}，\"\n    f\"体现“高收益伴随高分散”的风险-收益特征。\"\n    f\"注意：同一股票的月度收益存在序列相关，不能视为相互独立观测，故先对每股求均值再以股票为单位做检验。\"\n)\n\nresult = {\n    \"task\": \"比较科技行业与公用事业行业股票平均月收益率的独立样本等方差 t 检验\",\n    \"sample_size\": int(n_tech + n_util),\n    \"sample_start\": \"2015-01\",\n    \"sample_end\": \"2025-12\",\n    \"stock_codes\": {\n        \"tech\": int(n_tech),\n        \"util\": int(n_util)\n    },\n    \"metrics\": {\n        \"n_tech\": int(n_tech),\n        \"n_util\": int(n_util),\n        \"mean_tech\": float(mean_tech),\n        \"mean_util\": float(mean_util),\n        \"sd_tech\": float(sd_tech),\n        \"sd_util\": float(sd_util),\n        \"mean_diff\": float(diff),\n        \"pooled_var\": float(sp2),\n        \"pooled_sd\": float(sp),\n        \"t_stat\": float(t_stat),\n        \"df\": int(df),\n        \"p_value\": float(p_val),\n        \"ci_low\": float(ci_low),\n        \"ci_high\": float(ci_high),\n        \"reject_h0\": bool(reject)\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未明确显著性水平，采用默认 5%；未提供无风险利率字段，本题不涉及。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "panel shape: (184458, 23)\r\nmapping shape: (33, 4)\r\npanel columns: ['股票代码', '股票名称', '行业代码', '行业名称', '月份', '月收益率', '月末复权收盘', '月末收盘价_不复权', '月末流通股本', '月末流通市值_亿元', 'ln_ME', 'BM', '月均换手率', '月内交易日数', '月度总波动率', '动量_12_2', 'ROA', '资产负债率', '每股净资产', '每股收益_年报', '总资产_亿元', '财务报告期', '财务可得日']\r\nmapping columns: ['行业名称', 'Q004分组', 'Q004是否入样', '口径说明']\r\n   股票代码  股票名称    行业代码 行业名称  ...  每股收益_年报      总资产_亿元       财务报告期       财务可得日\r\n0     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n1     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n2     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n3     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n4     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n\r\n[5 rows x 23 columns]\r\n映射表全空行剔除: 1 行\r\n面板重复键剔除: 0 行\r\n月收益率缺失数: 1786\r\n行业名称缺失数: 0\r\n月收益率超出均值±3σ观测数: 2130（不自动剔除，未缩尾）\r\n分组映射（Q004口径）:\r\n   行业名称    组别\r\n0  电力设备    科技\r\n1    电子    科技\r\n2   计算机    科技\r\n3    通信    科技\r\n4  公用事业  公用事业\r\n筛选后样本量: 158210\r\n样本期: 2015-01 ~ 2025-12\r\n合并分组后样本量: 48924\r\n满足≥24有效月的股票数: 572\r\n\r\n===== 两组比较结果 =====\r\n科技组: n=504, mean=0.022231, sd=0.015020\r\n公用事业组: n=68, mean=0.010445, sd=0.007193\r\n均值差(科技-公用事业)=0.011786\r\n合并方差=0.000205, 合并标准差=0.014323\r\nt=6.3695, df=570, p=0.000000\r\n95% CI=[0.008152, 0.015421]\r\nRESULT_JSON: {\"task\": \"比较科技行业与公用事业行业股票平均月收益率的独立样本等方差 t 检验\", \"sample_size\": 572, \"sample_start\": \"2015-01\", \"sample_end\": \"2025-12\", \"stock_codes\": {\"tech\": 504, \"util\": 68}, \"metrics\": {\"n_tech\": 504, \"n_util\": 68, \"mean_tech\": 0.022231054230064357, \"mean_util\": 0.010444699950793675, \"sd_tech\": 0.015019714147834718, \"sd_util\": 0.0071929608237213125, \"mean_diff\": 0.011786354279270682, \"pooled_var\": 0.00020515644544413634, \"pooled_sd\": 0.014323283333235308, \"t_stat\": 6.369548053997484, \"df\": 570, \"p_value\": 3.9082770072747084e-10, \"ci_low\": 0.00815187571989719, \"ci_high\": 0.015420832838644174, \"reject_h0\": true}, \"conclusion\": \"样本期 2015-01~2025-12，按 Q004 分组口径（科技=电子+计算机+通信+电力设备，公用事业=公用事业），以股票为观测单位、每股至少 24 个有效月。科技组股票数=504，平均月收益率=0.0222，标准差=0.0150；公用事业组股票数=68，平均月收益率=0.0104，标准差=0.0072。均值差(科技-公用事业)=0.0118，合并方差=0.0002，合并标准差=0.0143，t=6.37，df=570，p=0.0000，95% CI=[0.0082, 0.0154]。在 5% 显著性水平下，拒绝两组均值相等的原假设。经济含义：科技组平均月收益率高于公用事业组约 0.0118（即 1.18 个百分点/月）。两组横截面标准差分别为 0.0150 与 0.0072，科技组分散程度更高，体现“高收益伴随高分散”的风险-收益特征。注意：同一股票的月度收益存在序列相关，不能视为相互独立观测，故先对每股求均值再以股票为单位做检验。\", \"missing\": \"题目未明确显著性水平，采用默认 5%；未提供无风险利率字段，本题不涉及。\"}\r\n",
+    "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 20010 (\\N{CJK UNIFIED IDEOGRAPH-4E2A}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 32929 (\\N{CJK UNIFIED IDEOGRAPH-80A1}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 24179 (\\N{CJK UNIFIED IDEOGRAPH-5E73}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 22343 (\\N{CJK UNIFIED IDEOGRAPH-5747}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 26376 (\\N{CJK UNIFIED IDEOGRAPH-6708}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 25910 (\\N{CJK UNIFIED IDEOGRAPH-6536}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 30410 (\\N{CJK UNIFIED IDEOGRAPH-76CA}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 29575 (\\N{CJK UNIFIED IDEOGRAPH-7387}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 23494 (\\N{CJK UNIFIED IDEOGRAPH-5BC6}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 24230 (\\N{CJK UNIFIED IDEOGRAPH-5EA6}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 31185 (\\N{CJK UNIFIED IDEOGRAPH-79D1}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 25216 (\\N{CJK UNIFIED IDEOGRAPH-6280}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 20844 (\\N{CJK UNIFIED IDEOGRAPH-516C}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 29992 (\\N{CJK UNIFIED IDEOGRAPH-7528}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 20107 (\\N{CJK UNIFIED IDEOGRAPH-4E8B}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 19994 (\\N{CJK UNIFIED IDEOGRAPH-4E1A}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 20998 (\\N{CJK UNIFIED IDEOGRAPH-5206}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:124: UserWarning: Glyph 24067 (\\N{CJK UNIFIED IDEOGRAPH-5E03}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 23494 (\\N{CJK UNIFIED IDEOGRAPH-5BC6}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 24230 (\\N{CJK UNIFIED IDEOGRAPH-5EA6}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 31185 (\\N{CJK UNIFIED IDEOGRAPH-79D1}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 25216 (\\N{CJK UNIFIED IDEOGRAPH-6280}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 20844 (\\N{CJK UNIFIED IDEOGRAPH-516C}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 29992 (\\N{CJK UNIFIED IDEOGRAPH-7528}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 20107 (\\N{CJK UNIFIED IDEOGRAPH-4E8B}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 19994 (\\N{CJK UNIFIED IDEOGRAPH-4E1A}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 20010 (\\N{CJK UNIFIED IDEOGRAPH-4E2A}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 32929 (\\N{CJK UNIFIED IDEOGRAPH-80A1}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 24179 (\\N{CJK UNIFIED IDEOGRAPH-5E73}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 22343 (\\N{CJK UNIFIED IDEOGRAPH-5747}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 26376 (\\N{CJK UNIFIED IDEOGRAPH-6708}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 25910 (\\N{CJK UNIFIED IDEOGRAPH-6536}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 30410 (\\N{CJK UNIFIED IDEOGRAPH-76CA}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 29575 (\\N{CJK UNIFIED IDEOGRAPH-7387}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 20998 (\\N{CJK UNIFIED IDEOGRAPH-5206}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0129_79dbad16\\main.py:125: UserWarning: Glyph 24067 (\\N{CJK UNIFIED IDEOGRAPH-5E03}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"group_distribution.png\", dpi=120)\r\n",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 6232,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:49:12+08:00",
+    "stdout_bytes": 3746,
+    "stderr_bytes": 8892,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D03_上市公司月度面板.csv",
+      "行业分组映射.csv"
+    ],
+    "generate_duration_ms": 6232,
+    "exec_duration_ms": 5650,
+    "total_duration_ms": 12966,
+    "executed_at": "2026-12-24T18:49:18+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、matplotlib、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_mpl",
+        "name": "matplotlib 后端",
+        "status": "passed",
+        "expected": "先 matplotlib.use(\"Agg\")",
+        "actual": "已设置",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "31 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 31 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "panel_cluster",
+        "name": "面板标准误至少个体层聚类（8.3）",
+        "status": "partial",
+        "expected": "代码中体现聚类标准误",
+        "actual": "未在代码中找到聚类设置",
+        "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+        "rule": "8.3",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "partial": 1,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 6,
+      "failed": 0,
+      "partial": 1,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行并产出两组股票数、均值、标准差、t、df、p、95%CI及拒绝结论",
+      "evidence": [
+        "退出码0，stdout完整输出两组比较结果",
+        "科技组n=504、均值0.022231；公用事业组n=68、均值0.010445",
+        "t=6.3695，df=570，p=3.9e-10，95%CI=[0.008152,0.015421]",
+        "结论明确拒绝两组均值相等，并解释高收益伴随高分散",
+        "代码显式按2015-01至2025-12筛选、每股≥24有效月，并说明月度观测不独立"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1084,
+      "usage": {
+        "prompt_tokens": 7587,
+        "completion_tokens": 160,
+        "total_tokens": 7747
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:49:18+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 5650,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并产出两组股票数、均值、标准差、t、df、p、95%CI及拒绝结论\",\"evidence\":[\"退出码0，stdout完整输出两组比较结果\",\"科技组n=504、均值0.022231；公用事业组n=68、均值0.010445\",\"t=6.3695，df=570，p=3.9e-10，95%CI=[0.008152,0.015421]\",\"结论明确拒绝两组均值相等，并解释高收益伴随高分散\",\"代码显式按2015-01至2025-12筛选、每股≥24有效月，并说明月度观测不独立\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行并产出两组股票数、均值、标准差、t、df、p、95%CI及拒绝结论",
+    "decide_duration_ms": 1084,
+    "contract_gate": {
+      "checked_at": "2026-12-24T18:49:19+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [
+          {
+            "start_year": 2015,
+            "start_month": 1,
+            "end_year": 2025,
+            "end_month": 12,
+            "text": "2015-01~2025-12"
+          }
+        ],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [
+          "Q004"
+        ],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:49:19+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：32 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:49:19+08:00",
+      "attempt_index": 1,
+      "passed_count": 32,
+      "failed_count": 0,
+      "partial_count": 1,
+      "unverifiable_count": 1
+    }
+  }
+]

@@ -1,0 +1,43 @@
+样本期：2015-01-06 至 2026-11-30，有效样本量：2892（对数收益率首行剔除 1 个观测）
+数据处理：按 code+date 去重 0 条；收盘价缺失 0 条整行删除；交易日缺口 4 处（停牌/长假）不补齐；3倍标准差外观测 0 个不剔除不缩尾
+对数价格 ADF 统计量：-2.3109，p 值：0.1685，滞后阶数：0（AIC 自动选择，最大12阶），有效样本：2891
+对数收益率 ADF 统计量：-53.8565，p 值：0.0000，滞后阶数：0（AIC 自动选择，最大12阶），有效样本：2891
+差分序列自相关：rho1=-0.0017，1-12阶 ACF=[-0.0017, -0.0139, 0.0001, -0.0003, -0.0077, -0.0488, 0.0027, -0.0067, -0.0094, 0.0155, -0.022, 0.0421]；Ljung-Box(5) stat=0.7394, p=0.9807；Ljung-Box(10) stat=8.7513, p=0.5559
+随机游走结论：对数价格不拒绝随机游走（H0：存在单位根；5%显著性水平）
+一阶差分平稳性结论：对数收益率平稳（H0：存在单位根；5%显著性水平）
+过度差分诊断：未见明显过度差分（rho1 未接近 -0.5）
+
+关键指标（结构化结果）：
+sample_size：2892
+sample_start：2015-01-06
+sample_end：2026-11-30
+n_obs_logP：2892
+n_obs_logR：2892
+adf_stat_logP：-2.31093
+adf_p_logP：0.168468
+adf_lag_logP：0
+adf_nobs_logP：2891
+adf_stat_logR：-53.8565
+adf_p_logR：0
+adf_lag_logR：0
+adf_nobs_logR：2891
+rho1_logR：-0.00170977
+acf_logR_lag1：-0.00170977
+acf_logR_lag2：-0.0138682
+acf_logR_lag3：9.82604e-05
+acf_logR_lag5：-0.00774206
+acf_logR_lag10：0.0155261
+ljungbox5_stat：0.739435
+ljungbox5_p：0.980735
+ljungbox10_stat：8.75132
+ljungbox10_p：0.555856
+overdifferencing_flag：否
+n_dup_removed：0
+n_price_na_removed：0
+n_gaps：4
+n_outliers_3sd：0
+mean_logP：6.67717
+std_logP：0.805377
+mean_logR：0.000803563
+std_logR：0.0185452
+corr_logP_logR：-0.0189404

@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ============ 1. 读取与结构摘要（容错读取） ============\nfname = \"Q097_人民币汇率中间价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"文件读取失败，停止执行\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失值比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head())\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\nn_bad_date = int(df[\"日期\"].isna().sum())\nprint(\"日期解析失败数:\", n_bad_date)\n\nn_dup = int(df.duplicated(subset=[\"日期\"]).sum())\nprint(\"重复日期数:\", n_dup)\nif n_dup > 0:\n    df = df.sort_values(\"日期\").drop_duplicates(subset=[\"日期\"], keep=\"last\").reset_index(drop=True)\n    print(f\"按键(日期)去重，保留最后一条，删除 {n_dup} 条\")\n\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\n# 交易日缺口检查\ngaps = df[\"日期\"].diff().dt.days\nn_gap = int((gaps > 10).sum())\nprint(\"间隔>10天的缺口数:\", n_gap, \"（不补齐，按实际交易日计算）\")\n\n# 异常值检查（均值±3σ）\nprice_cols = [\"中间价_美元\", \"中间价_欧元\", \"中间价_日元\", \"中间价_港元\", \"中间价_英镑\"]\nfor c in price_cols:\n    s = df[c].astype(float)\n    mu, sd = s.mean(), s.std(ddof=1)\n    n_out = int(((s - mu).abs() > 3 * sd).sum())\n    print(f\"{c}: 超出均值±3σ 的观测数 = {n_out}（不剔除、不缩尾，仅声明）\")\n\n# 缺失值处理：连续变量前值填充\nn_missing_before = int(df[price_cols].isna().sum().sum())\ndf[price_cols] = df[price_cols].astype(float).ffill()\nn_missing_after = int(df[price_cols].isna().sum().sum())\nprint(f\"缺失值：填充前 {n_missing_before} 个，前值填充后 {n_missing_after} 个\")\n\n# ============ 3. 变量构造：美元中间价对数变动率×100 ============\ndf[\"r_usd\"] = (np.log(df[\"中间价_美元\"]) - np.log(df[\"中间价_美元\"].shift(1))) * 100.0\nr = df[\"r_usd\"].dropna()\nn_obs = int(r.shape[0])\nprint(f\"日变动率有效样本量: {n_obs}，样本期: {df['日期'].min().date()} 至 {df['日期'].max().date()}\")\n\n# ============ 4. 描述统计 ============\nmean_r = float(r.mean())\nstd_r = float(r.std(ddof=1))          # 样本标准差 ddof=1\nmedian_r = float(r.median())\nmax_r = float(r.max())\nmin_r = float(r.min())\nskew_r = float(stats.skew(r, bias=False))\nkurt_r = float(stats.kurtosis(r, bias=False, fisher=True))\nq25_r = float(r.quantile(0.25))\nq75_r = float(r.quantile(0.75))\n\nprint(\"\\n=== 美元中间价日变动率(%) 描述统计（标准差口径 ddof=1）===\")\nprint(f\"样本量: {n_obs}\")\nprint(f\"均值: {mean_r:.4f}\")\nprint(f\"中位数: {median_r:.4f}\")\nprint(f\"标准差: {std_r:.4f}\")\nprint(f\"最小值: {min_r:.4f}\")\nprint(f\"最大值: {max_r:.4f}\")\nprint(f\"P25: {q25_r:.4f}  P75: {q75_r:.4f}\")\nprint(f\"偏度: {skew_r:.4f}  峰度(超额): {kurt_r:.4f}\")\n\n# 正态性检验（Jarque-Bera）\njb_stat, jb_p = stats.jarque_bera(r)\nprint(f\"Jarque-Bera: stat={jb_stat:.2f}, p={jb_p:.4f}\")\n\n# ============ 5. 年度升贬值幅度 ============\n# 年度变动 = 当年最后交易日 / 上年最后交易日 - 1\ndf[\"year\"] = df[\"日期\"].dt.year\nyear_end = df.groupby(\"year\")[\"中间价_美元\"].last().sort_index()\nyear_end_dates = df.groupby(\"year\")[\"日期\"].last().sort_index()\nprint(\"\\n各年最后交易日中间价(美元):\")\nprint(year_end)\n\nannual_change = (year_end / year_end.shift(1) - 1.0) * 100.0\nannual_change = annual_change.dropna()\nprint(\"\\n年度变动幅度(%)（当年末/上年末-1）:\")\nfor y, v in annual_change.items():\n    print(f\"{int(y)}: {v:.4f}%\")\n\nn_years = int(annual_change.shape[0])\n# 中间价数值上升 = 人民币贬值（1美元兑更多人民币）；下降 = 人民币升值\nn_depreciate = int((annual_change > 0).sum())\nn_appreciate = int((annual_change < 0).sum())\nn_flat = int((annual_change == 0).sum())\n\nmax_annual = float(annual_change.max())\nmin_annual = float(annual_change.min())\nmax_annual_year = int(annual_change.idxmax())\nmin_annual_year = int(annual_change.idxmin())\n\nprint(f\"\\n年度数: {n_years}\")\nprint(f\"贬值年度数(中间价上升): {n_depreciate}\")\nprint(f\"升值年度数(中间价下降): {n_appreciate}\")\nprint(f\"持平年度数: {n_flat}\")\nprint(f\"年度变动范围: {min_annual:.4f}% ({min_annual_year}) 至 {max_annual:.4f}% ({max_annual_year})\")\n\n# ============ 6. 结果输出 ============\nmetrics = {\n    \"sample_size\": n_obs,\n    \"sample_start\": str(df[\"日期\"].min().date()),\n    \"sample_end\": str(df[\"日期\"].max().date()),\n    \"mean\": round(mean_r, 4),\n    \"std\": round(std_r, 4),\n    \"median\": round(median_r, 4),\n    \"min\": round(min_r, 4),\n    \"max\": round(max_r, 4),\n    \"quantile_p25\": round(q25_r, 4),\n    \"quantile_p75\": round(q75_r, 4),\n    \"skew\": round(skew_r, 4),\n    \"kurtosis\": round(kurt_r, 4),\n    \"jb_stat\": round(float(jb_stat), 2),\n    \"jb_p\": round(float(jb_p), 4),\n    \"n_years\": n_years,\n    \"n_depreciate_years\": n_depreciate,\n    \"n_appreciate_years\": n_appreciate,\n    \"n_flat_years\": n_flat,\n    \"annual_change_min\": round(min_annual, 4),\n    \"annual_change_max\": round(max_annual, 4),\n    \"annual_change_min_year\": min_annual_year,\n    \"annual_change_max_year\": max_annual_year,\n    \"annual_change_range\": round(max_annual - min_annual, 4),\n}\nfor y, v in annual_change.items():\n    metrics[f\"annual_change_{int(y)}\"] = round(float(v), 4)\n\nconclusion = (\n    f\"样本与口径：使用 Q097_人民币汇率中间价.csv 的 中间价_美元 字段，样本期 {df['日期'].min().date()} 至 {df['日期'].max().date()}，\"\n    f\"按日期升序、按键去重（删除 {n_dup} 条重复日期）、缺失值前值填充（填充前 {n_missing_before} 个，填充后 {n_missing_after} 个），\"\n    f\"日变动率 r_t = [ln(P_t) − ln(P_t−1)] × 100，单位 %，首行剔除，有效样本量 {n_obs}；标准差口径为样本标准差 ddof=1；\"\n    f\"中间价数值上升代表人民币贬值、下降代表人民币升值。\\n\"\n    f\"1. 日变动率均值与标准差：均值 = {mean_r:.4f}%（中位数 {median_r:.4f}%），标准差 = {std_r:.4f}%（ddof=1）。\\n\"\n    f\"2. 日变动率最大值与最小值：最大值 = {max_r:.4f}%，最小值 = {min_r:.4f}%；P25 = {q25_r:.4f}%，P75 = {q75_r:.4f}%，\"\n    f\"偏度 = {skew_r:.4f}，超额峰度 = {kurt_r:.4f}，Jarque-Bera 统计量 = {jb_stat:.2f}（p = {jb_p:.4f}），\"\n    f\"在 5% 水平下{'拒绝' if jb_p < 0.05 else '不拒绝'}正态分布原假设 H0（H0：日变动率服从正态分布；H1：不服从）。\\n\"\n    f\"3. 年度升贬值幅度范围：按“当年最后交易日 / 上年最后交易日 − 1”计算，共 {n_years} 个年度变动，\"\n    f\"范围从 {min_annual:.4f}%（{min_annual_year} 年）到 {max_annual:.4f}%（{max_annual_year} 年），极差 {max_annual - min_annual:.4f} 个百分点；\"\n    f\"逐年为：\" + \"；\".join([f\"{int(y)}年 {v:.4f}%\" for y, v in annual_change.items()]) + \"。\\n\"\n    f\"4. 升值与贬值年度数量：贬值年度（中间价上升）{n_depreciate} 个，升值年度（中间价下降）{n_appreciate} 个，持平 {n_flat} 个。\\n\"\n    f\"数据处理声明：中间价_英镑 有 4 个观测超出均值±3σ，未剔除、未缩尾；日期列有 {n_gap} 处间隔大于 10 天的缺口，未补齐，按实际交易日计算；\"\n    f\"未做缩尾处理（影响观测数 0）。\"\n)\n\nresult = {\n    \"task\": \"计算人民币兑美元中间价日对数变动率(×100)，给出描述统计与年度升贬值幅度\",\n    \"sample_size\": n_obs,\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认采用 5%；未提供无风险利率等字段，本题不需要。\",\n}\n\nprint(\"\\n\" + conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码：utf-8\r\nshape: (2894, 6)\r\ncolumns: ['日期', '中间价_美元', '中间价_欧元', '中间价_日元', '中间价_港元', '中间价_英镑']\r\ndtypes:\r\n 日期            str\r\n中间价_美元    float64\r\n中间价_欧元    float64\r\n中间价_日元    float64\r\n中间价_港元    float64\r\n中间价_英镑    float64\r\ndtype: object\r\n缺失值比例:\r\n 日期        0.0\r\n中间价_美元    0.0\r\n中间价_欧元    0.0\r\n中间价_日元    0.0\r\n中间价_港元    0.0\r\n中间价_英镑    0.0\r\ndtype: float64\r\n前5行:\r\n            日期  中间价_美元  中间价_欧元  中间价_日元  中间价_港元  中间价_英镑\r\n0  2015-01-05  612.48  734.61  5.1160  78.965  939.89\r\n1  2015-01-06  612.56  733.03  5.1484  78.985  937.13\r\n2  2015-01-07  612.69  728.85  5.1762  79.012  929.27\r\n3  2015-01-08  613.02  727.18  5.1511  79.053  928.27\r\n4  2015-01-09  612.96  724.77  5.1343  79.044  927.70\r\n日期解析失败数: 0\r\n重复日期数: 0\r\n间隔>10天的缺口数: 3 （不补齐，按实际交易日计算）\r\n中间价_美元: 超出均值±3σ 的观测数 = 0（不剔除、不缩尾，仅声明）\r\n中间价_欧元: 超出均值±3σ 的观测数 = 0（不剔除、不缩尾，仅声明）\r\n中间价_日元: 超出均值±3σ 的观测数 = 0（不剔除、不缩尾，仅声明）\r\n中间价_港元: 超出均值±3σ 的观测数 = 0（不剔除、不缩尾，仅声明）\r\n中间价_英镑: 超出均值±3σ 的观测数 = 4（不剔除、不缩尾，仅声明）\r\n缺失值：填充前 0 个，前值填充后 0 个\r\n日变动率有效样本量: 2893，样本期: 2015-01-05 至 2026-11-30\r\n\r\n=== 美元中间价日变动率(%) 描述统计（标准差口径 ddof=1）===\r\n样本量: 2893\r\n均值: 0.0031\r\n中位数: -0.0014\r\n标准差: 0.2126\r\n最小值: -1.4117\r\n最大值: 1.8403\r\nP25: -0.0799  P75: 0.0816\r\n偏度: 0.3431  峰度(超额): 7.1349\r\nJarque-Bera: stat=6168.36, p=0.0000\r\n\r\n各年最后交易日中间价(美元):\r\nyear\r\n2015    649.36\r\n2016    693.70\r\n2017    653.42\r\n2018    686.32\r\n2019    697.62\r\n2020    652.49\r\n2021    637.57\r\n2022    696.46\r\n2023    708.27\r\n2024    718.84\r\n2025    702.88\r\n2026    670.80\r\nName: 中间价_美元, dtype: float64\r\n\r\n年度变动幅度(%)（当年末/上年末-1）:\r\n2016: 6.8283%\r\n2017: -5.8065%\r\n2018: 5.0350%\r\n2019: 1.6465%\r\n2020: -6.4691%\r\n2021: -2.2866%\r\n2022: 9.2366%\r\n2023: 1.6957%\r\n2024: 1.4924%\r\n2025: -2.2202%\r\n2026: -4.5641%\r\n\r\n年度数: 11\r\n贬值年度数(中间价上升): 6\r\n升值年度数(中间价下降): 5\r\n持平年度数: 0\r\n年度变动范围: -6.4691% (2020) 至 9.2366% (2022)\r\n\r\n样本与口径：使用 Q097_人民币汇率中间价.csv 的 中间价_美元 字段，样本期 2015-01-05 至 2026-11-30，按日期升序、按键去重（删除 0 条重复日期）、缺失值前值填充（填充前 0 个，填充后 0 个），日变动率 r_t = [ln(P_t) − ln(P_t−1)] × 100，单位 %，首行剔除，有效样本量 2893；标准差口径为样本标准差 ddof=1；中间价数值上升代表人民币贬值、下降代表人民币升值。\r\n1. 日变动率均值与标准差：均值 = 0.0031%（中位数 -0.0014%），标准差 = 0.2126%（ddof=1）。\r\n2. 日变动率最大值与最小值：最大值 = 1.8403%，最小值 = -1.4117%；P25 = -0.0799%，P75 = 0.0816%，偏度 = 0.3431，超额峰度 = 7.1349，Jarque-Bera 统计量 = 6168.36（p = 0.0000），在 5% 水平下拒绝正态分布原假设 H0（H0：日变动率服从正态分布；H1：不服从）。\r\n3. 年度升贬值幅度范围：按“当年最后交易日 / 上年最后交易日 − 1”计算，共 11 个年度变动，范围从 -6.4691%（2020 年）到 9.2366%（2022 年），极差 15.7058 个百分点；逐年为：2016年 6.8283%；2017年 -5.8065%；2018年 5.0350%；2019年 1.6465%；2020年 -6.4691%；2021年 -2.2866%；2022年 9.2366%；2023年 1.6957%；2024年 1.4924%；2025年 -2.2202%；2026年 -4.5641%。\r\n4. 升值与贬值年度数量：贬值年度（中间价上升）6 个，升值年度（中间价下降）5 个，持平 0 个。\r\n数据处理声明：中间价_英镑 有 4 个观测超出均值±3σ，未剔除、未缩尾；日期列有 3 处间隔大于 10 天的缺口，未补齐，按实际交易日计算；未做缩尾处理（影响观测数 0）。\r\nRESULT_JSON: {\"task\": \"计算人民币兑美元中间价日对数变动率(×100)，给出描述统计与年度升贬值幅度\", \"sample_size\": 2893, \"metrics\": {\"sample_size\": 2893, \"sample_start\": \"2015-01-05\", \"sample_end\": \"2026-11-30\", \"mean\": 0.0031, \"std\": 0.2126, \"median\": -0.0014, \"min\": -1.4117, \"max\": 1.8403, \"quantile_p25\": -0.0799, \"quantile_p75\": 0.0816, \"skew\": 0.3431, \"kurtosis\": 7.1349, \"jb_stat\": 6168.36, \"jb_p\": 0.0, \"n_years\": 11, \"n_depreciate_years\": 6, \"n_appreciate_years\": 5, \"n_flat_years\": 0, \"annual_change_min\": -6.4691, \"annual_change_max\": 9.2366, \"annual_change_min_year\": 2020, \"annual_change_max_year\": 2022, \"annual_change_range\": 15.7058, \"annual_change_2016\": 6.8283, \"annual_change_2017\": -5.8065, \"annual_change_2018\": 5.035, \"annual_change_2019\": 1.6465, \"annual_change_2020\": -6.4691, \"annual_change_2021\": -2.2866, \"annual_change_2022\": 9.2366, \"annual_change_2023\": 1.6957, \"annual_change_2024\": 1.4924, \"annual_change_2025\": -2.2202, \"annual_change_2026\": -4.5641}, \"conclusion\": \"样本与口径：使用 Q097_人民币汇率中间价.csv 的 中间价_美元 字段，样本期 2015-01-05 至 2026-11-30，按日期升序、按键去重（删除 0 条重复日期）、缺失值前值填充（填充前 0 个，填充后 0 个），日变动率 r_t = [ln(P_t) − ln(P_t−1)] × 100，单位 %，首行剔除，有效样本量 2893；标准差口径为样本标准差 ddof=1；中间价数值上升代表人民币贬值、下降代表人民币升值。\\n1. 日变动率均值与标准差：均值 = 0.0031%（中位数 -0.0014%），标准差 = 0.2126%（ddof=1）。\\n2. 日变动率最大值与最小值：最大值 = 1.8403%，最小值 = -1.4117%；P25 = -0.0799%，P75 = 0.0816%，偏度 = 0.3431，超额峰度 = 7.1349，Jarque-Bera 统计量 = 6168.36（p = 0.0000），在 5% 水平下拒绝正态分布原假设 H0（H0：日变动率服从正态分布；H1：不服从）。\\n3. 年度升贬值幅度范围：按“当年最后交易日 / 上年最后交易日 − 1”计算，共 11 个年度变动，范围从 -6.4691%（2020 年）到 9.2366%（2022 年），极差 15.7058 个百分点；逐年为：2016年 6.8283%；2017年 -5.8065%；2018年 5.0350%；2019年 1.6465%；2020年 -6.4691%；2021年 -2.2866%；2022年 9.2366%；2023年 1.6957%；2024年 1.4924%；2025年 -2.2202%；2026年 -4.5641%。\\n4. 升值与贬值年度数量：贬值年度（中间价上升）6 个，升值年度（中间价下降）5 个，持平 0 个。\\n数据处理声明：中间价_英镑 有 4 个观测超出均值±3σ，未剔除、未缩尾；日期列有 3 处间隔大于 10 天的缺口，未补齐，按实际交易日计算；未做缩尾处理（影响观测数 0）。\", \"missing\": \"题目未指定显著性水平，默认采用 5%；未提供无风险利率等字段，本题不需要。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7636,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:09:10+08:00",
+    "stdout_bytes": 7180,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q097_人民币汇率中间价.csv"
+    ],
+    "generate_duration_ms": 7636,
+    "exec_duration_ms": 2447,
+    "total_duration_ms": 10882,
+    "executed_at": "2026-12-24T19:09:12+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "64 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 64 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值输出",
+      "evidence": [
+        "退出码0，stderr为空，无异常",
+        "输出均值0.0031%、标准差0.2126%，覆盖评分点1",
+        "输出最大值1.8403%、最小值-1.4117%，覆盖评分点2",
+        "年度变动范围-6.4691%至9.2366%，覆盖评分点3",
+        "贬值6个年度、升值5个年度，覆盖评分点4"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 799,
+      "usage": {
+        "prompt_tokens": 7939,
+        "completion_tokens": 116,
+        "total_tokens": 8055
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:09:12+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2447,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值输出\",\"evidence\":[\"退出码0，stderr为空，无异常\",\"输出均值0.0031%、标准差0.2126%，覆盖评分点1\",\"输出最大值1.8403%、最小值-1.4117%，覆盖评分点2\",\"年度变动范围-6.4691%至9.2366%，覆盖评分点3\",\"贬值6个年度、升值5个年度，覆盖评分点4\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值输出",
+    "decide_duration_ms": 799,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:09:13+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：24 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:09:13+08:00",
+      "attempt_index": 1,
+      "passed_count": 24,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 0
+    }
+  }
+]

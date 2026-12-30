@@ -1,0 +1,25 @@
+{
+  "failed": [],
+  "partial": [
+    {
+      "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "代码中体现聚类标准误",
+      "actual": "未在代码中找到聚类设置",
+      "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+      "fatal": false
+    }
+  ],
+  "unverifiable": [
+    {
+      "name": "方法识别",
+      "category": "requirement",
+      "status": "unverifiable",
+      "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+      "actual": "题目没有点明具体方法，A12 不擅自假定",
+      "message": "方法要求无法确认，只能检查数据与指标",
+      "fatal": false
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ---------- 1. 读取数据（容错编码） ----------\npath = \"Q099_CPI与PPI月度数据.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"无法读取数据文件\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(\"dtype:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 时间列处理与样本期过滤 ----------\ndf[\"月份\"] = pd.to_datetime(df[\"月份\"].astype(str), format=\"%Y-%m\", errors=\"coerce\")\nn_bad_date = int(df[\"月份\"].isna().sum())\ndf = df.dropna(subset=[\"月份\"]).sort_values(\"月份\").reset_index(drop=True)\n\n# 重复月份检查\nn_dup = int(df[\"月份\"].duplicated().sum())\nif n_dup > 0:\n    df = df.drop_duplicates(subset=[\"月份\"], keep=\"first\").reset_index(drop=True)\n\n# 显式样本期过滤：2015-01 ~ 2026-11\nstart, end = pd.Timestamp(\"2015-01-01\"), pd.Timestamp(\"2026-11-01\")\ndf = df[(df[\"月份\"] >= start) & (df[\"月份\"] <= end)].reset_index(drop=True)\n\n# 时间连续性检查\nfull_idx = pd.date_range(start, end, freq=\"MS\")\nmissing_months = sorted(set(full_idx) - set(df[\"月份\"]))\nprint(\"缺失月份数:\", len(missing_months))\n\n# 缺失值处理：整行删除（本题无缺失，仅留痕）\nn_before = len(df)\ndf = df.dropna(subset=[\"CPI当月同比\", \"PPI当月同比\"]).reset_index(drop=True)\nn_dropped_na = n_before - len(df)\n\ncpi = df[\"CPI当月同比\"].astype(float)\nppi = df[\"PPI当月同比\"].astype(float)\n\n# ---------- 3. 描述统计（样本标准差 ddof=1） ----------\ndef desc(s):\n    return {\n        \"mean\": float(s.mean()),\n        \"median\": float(s.median()),\n        \"std\": float(s.std(ddof=1)),\n        \"min\": float(s.min()),\n        \"max\": float(s.max()),\n        \"skew\": float(s.skew()),\n        \"kurt\": float(s.kurt()),\n    }\n\nd_cpi, d_ppi = desc(cpi), desc(ppi)\nprint(\"CPI 描述统计:\", d_cpi)\nprint(\"PPI 描述统计:\", d_ppi)\n\n# 异常值（均值±3σ）说明，不剔除\nout_cpi = int(((cpi - cpi.mean()).abs() > 3 * cpi.std(ddof=1)).sum())\nout_ppi = int(((ppi - ppi.mean()).abs() > 3 * ppi.std(ddof=1)).sum())\nprint(\"CPI 超3σ观测数:\", out_cpi, \" PPI 超3σ观测数:\", out_ppi)\n\n# ---------- 4. 同期 Pearson 相关 ----------\nr0, p0 = stats.pearsonr(cpi, ppi)\nprint(f\"同期 Pearson r = {r0:.4f}, p = {p0:.4f}\")\n\n# ---------- 5. 滞后相关：PPI 领先 CPI k 个月 ----------\n# 定义：corr(CPI_t, PPI_{t-k})，k=1..6\nlag_results = {}\nfor k in range(1, 7):\n    x = ppi.shift(k)          # PPI_{t-k}\n    tmp = pd.DataFrame({\"cpi\": cpi, \"ppi_lag\": x}).dropna()\n    if len(tmp) < 3:\n        lag_results[k] = {\"r\": np.nan, \"p\": np.nan, \"n\": len(tmp)}\n        continue\n    rk, pk = stats.pearsonr(tmp[\"cpi\"], tmp[\"ppi_lag\"])\n    lag_results[k] = {\"r\": float(rk), \"p\": float(pk), \"n\": int(len(tmp))}\n    print(f\"PPI领先{k}个月: r = {rk:.4f}, p = {pk:.4f}, n = {len(tmp)}\")\n\n# 最佳领先阶数（按 |r| 最大）\nvalid = {k: v for k, v in lag_results.items() if not np.isnan(v[\"r\"])}\nbest_k = max(valid, key=lambda k: abs(valid[k][\"r\"]))\nbest_r = valid[best_k][\"r\"]\nbest_p = valid[best_k][\"p\"]\n\n# ---------- 6. 汇总输出 ----------\nmetrics = {\n    \"sample_size\": int(len(df)),\n    \"sample_start\": str(df[\"月份\"].min().date()),\n    \"sample_end\": str(df[\"月份\"].max().date()),\n    \"mean_cpi\": d_cpi[\"mean\"],\n    \"mean_ppi\": d_ppi[\"mean\"],\n    \"median_cpi\": d_cpi[\"median\"],\n    \"median_ppi\": d_ppi[\"median\"],\n    \"std_cpi\": d_cpi[\"std\"],\n    \"std_ppi\": d_ppi[\"std\"],\n    \"min_cpi\": d_cpi[\"min\"],\n    \"max_cpi\": d_cpi[\"max\"],\n    \"min_ppi\": d_ppi[\"min\"],\n    \"max_ppi\": d_ppi[\"max\"],\n    \"skew_cpi\": d_cpi[\"skew\"],\n    \"skew_ppi\": d_ppi[\"skew\"],\n    \"kurt_cpi\": d_cpi[\"kurt\"],\n    \"kurt_ppi\": d_ppi[\"kurt\"],\n    \"corr_contemporaneous\": float(r0),\n    \"p_contemporaneous\": float(p0),\n    \"best_lag\": int(best_k),\n    \"best_lag_corr\": float(best_r),\n    \"best_lag_p\": float(best_p),\n}\nfor k in range(1, 7):\n    metrics[f\"corr_lag{k}\"] = lag_results[k][\"r\"]\n    metrics[f\"p_lag{k}\"] = lag_results[k][\"p\"]\n    metrics[f\"n_lag{k}\"] = lag_results[k][\"n\"]\n\nconclusion = (\n    f\"样本期：{metrics['sample_start']}~{metrics['sample_end']}，有效样本量 {metrics['sample_size']} 个月（单位：同比%，样本标准差 ddof=1）。\\n\"\n    f\"1. CPI 与 PPI 的均值：CPI 均值 {d_cpi['mean']:.4f}%（中位数 {d_cpi['median']:.4f}%，标准差 {d_cpi['std']:.4f}，最小 {d_cpi['min']:.4f}，最大 {d_cpi['max']:.4f}）；\"\n    f\"PPI 均值 {d_ppi['mean']:.4f}%（中位数 {d_ppi['median']:.4f}%，标准差 {d_ppi['std']:.4f}，最小 {d_ppi['min']:.4f}，最大 {d_ppi['max']:.4f}）。\\n\"\n    f\"2. 同期相关系数：Pearson r = {r0:.4f}，p = {p0:.4f}（H0: ρ=0，α=0.05），\"\n    f\"{'显著正相关' if (p0 < 0.05 and r0 > 0) else ('显著负相关' if (p0 < 0.05 and r0 < 0) else '不显著')}。\\n\"\n    f\"3. 领先1至6个月相关系数（PPI 领先 CPI k 个月，corr(CPI_t, PPI_{{t-k}})）：\"\n    + \"；\".join([f\"k={k}: r={lag_results[k]['r']:.4f}, p={lag_results[k]['p']:.4f}, n={lag_results[k]['n']}\" for k in range(1, 7)])\n    + \"。\\n\"\n    f\"4. 最佳领先阶数：按 |r| 最大选取，PPI 领先 CPI {best_k} 个月，r = {best_r:.4f}，p = {best_p:.4f}，\"\n    f\"{'在5%水平显著' if best_p < 0.05 else '在5%水平不显著'}；\"\n    f\"结论：PPI 同比增速对 CPI 同比增速{'存在' if best_p < 0.05 else '未发现'}统计上显著的领先关系（相关关系，非因果）。\"\n)\n\nresult = {\n    \"task\": \"计算2015-01~2026-11 CPI与PPI同比增速的描述统计、同期Pearson相关及PPI领先1-6个月的滞后相关，并确定最佳领先阶数\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，采用默认5%；未指定标准差口径，采用样本标准差ddof=1；CPI有2个观测超出均值±3σ，未剔除亦未缩尾（仅说明）。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "原始 shape: (143, 3)\r\n列名: ['月份', 'CPI当月同比', 'PPI当月同比']\r\ndtype:\r\n 月份             str\r\nCPI当月同比    float64\r\nPPI当月同比    float64\r\ndtype: object\r\n缺失比例:\r\n 月份         0.0\r\nCPI当月同比    0.0\r\nPPI当月同比    0.0\r\ndtype: float64\r\n        月份  CPI当月同比  PPI当月同比\r\n0  2015-01      0.8  -4.3202\r\n1  2015-02      1.4  -4.7976\r\n2  2015-03      1.4  -4.5603\r\n3  2015-04      1.5  -4.5725\r\n4  2015-05      1.2  -4.6070\r\n缺失月份数: 0\r\nCPI 描述统计: {'mean': 1.4034657666433565, 'median': 1.5, 'std': 1.1625813420618964, 'min': -0.8, 'max': 5.4, 'skew': 0.6665482603356704, 'kurt': 0.9976259194452061}\r\nPPI 描述统计: {'mean': 0.7027412587412587, 'median': -0.8, 'std': 4.535205984534657, 'min': -5.945, 'max': 13.5, 'skew': 0.6652831709747553, 'kurt': -0.4408308655495627}\r\nCPI 超3σ观测数: 2  PPI 超3σ观测数: 0\r\n同期 Pearson r = 0.1354, p = 0.1069\r\nPPI领先1个月: r = 0.1641, p = 0.0510, n = 142\r\nPPI领先2个月: r = 0.1803, p = 0.0324, n = 141\r\nPPI领先3个月: r = 0.1986, p = 0.0187, n = 140\r\nPPI领先4个月: r = 0.2329, p = 0.0058, n = 139\r\nPPI领先5个月: r = 0.2718, p = 0.0013, n = 138\r\nPPI领先6个月: r = 0.3062, p = 0.0003, n = 137\r\nRESULT_JSON: {\"task\": \"计算2015-01~2026-11 CPI与PPI同比增速的描述统计、同期Pearson相关及PPI领先1-6个月的滞后相关，并确定最佳领先阶数\", \"sample_size\": 143, \"metrics\": {\"sample_size\": 143, \"sample_start\": \"2015-01-01\", \"sample_end\": \"2026-11-01\", \"mean_cpi\": 1.4034657666433565, \"mean_ppi\": 0.7027412587412587, \"median_cpi\": 1.5, \"median_ppi\": -0.8, \"std_cpi\": 1.1625813420618964, \"std_ppi\": 4.535205984534657, \"min_cpi\": -0.8, \"max_cpi\": 5.4, \"min_ppi\": -5.945, \"max_ppi\": 13.5, \"skew_cpi\": 0.6665482603356704, \"skew_ppi\": 0.6652831709747553, \"kurt_cpi\": 0.9976259194452061, \"kurt_ppi\": -0.4408308655495627, \"corr_contemporaneous\": 0.1353912834576341, \"p_contemporaneous\": 0.10690378605807711, \"best_lag\": 6, \"best_lag_corr\": 0.30617770826428853, \"best_lag_p\": 0.0002740508398463791, \"corr_lag1\": 0.1641125584841596, \"p_lag1\": 0.050986333732350175, \"n_lag1\": 142, \"corr_lag2\": 0.18032299105984265, \"p_lag2\": 0.03237667447046309, \"n_lag2\": 141, \"corr_lag3\": 0.19857098773486692, \"p_lag3\": 0.01867629240480572, \"n_lag3\": 140, \"corr_lag4\": 0.2328702990392484, \"p_lag4\": 0.005802452801223242, \"n_lag4\": 139, \"corr_lag5\": 0.271794260177632, \"p_lag5\": 0.001260844992148774, \"n_lag5\": 138, \"corr_lag6\": 0.30617770826428853, \"p_lag6\": 0.0002740508398463791, \"n_lag6\": 137}, \"conclusion\": \"样本期：2015-01-01~2026-11-01，有效样本量 143 个月（单位：同比%，样本标准差 ddof=1）。\\n1. CPI 与 PPI 的均值：CPI 均值 1.4035%（中位数 1.5000%，标准差 1.1626，最小 -0.8000，最大 5.4000）；PPI 均值 0.7027%（中位数 -0.8000%，标准差 4.5352，最小 -5.9450，最大 13.5000）。\\n2. 同期相关系数：Pearson r = 0.1354，p = 0.1069（H0: ρ=0，α=0.05），不显著。\\n3. 领先1至6个月相关系数（PPI 领先 CPI k 个月，corr(CPI_t, PPI_{t-k})）：k=1: r=0.1641, p=0.0510, n=142；k=2: r=0.1803, p=0.0324, n=141；k=3: r=0.1986, p=0.0187, n=140；k=4: r=0.2329, p=0.0058, n=139；k=5: r=0.2718, p=0.0013, n=138；k=6: r=0.3062, p=0.0003, n=137。\\n4. 最佳领先阶数：按 |r| 最大选取，PPI 领先 CPI 6 个月，r = 0.3062，p = 0.0003，在5%水平显著；结论：PPI 同比增速对 CPI 同比增速存在统计上显著的领先关系（相关关系，非因果）。\", \"missing\": \"题目未指定显著性水平，采用默认5%；未指定标准差口径，采用样本标准差ddof=1；CPI有2个观测超出均值±3σ，未剔除亦未缩尾（仅说明）。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 5515,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:09:20+08:00",
+    "stdout_bytes": 3718,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q099_CPI与PPI月度数据.csv"
+    ],
+    "generate_duration_ms": 5515,
+    "exec_duration_ms": 2813,
+    "total_duration_ms": 9241,
+    "executed_at": "2026-12-24T19:09:22+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "76 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 76 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点（均值、同期相关、领先1-6月相关、最佳阶数及结论）均已产出。",
+      "evidence": [
+        "退出码0，stderr为空，无异常",
+        "输出CPI均值1.4035%、PPI均值0.7027%，覆盖评分点1",
+        "同期Pearson r=0.1354, p=0.1069，覆盖评分点2",
+        "领先1至6个月相关系数及p值、n均逐项打印，覆盖评分点3",
+        "最佳领先阶数6个月，r=0.3062, p=0.0003并给出显著领先结论，覆盖评分点4"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 913,
+      "usage": {
+        "prompt_tokens": 6824,
+        "completion_tokens": 167,
+        "total_tokens": 6991
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:09:22+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2813,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\": \"completed\", \"reason\": \"代码正常执行，四个评分点（均值、同期相关、领先1-6月相关、最佳阶数及结论）均已产出。\", \"evidence\": [\"退出码0，stderr为空，无异常\", \"输出CPI均值1.4035%、PPI均值0.7027%，覆盖评分点1\", \"同期Pearson r=0.1354, p=0.1069，覆盖评分点2\", \"领先1至6个月相关系数及p值、n均逐项打印，覆盖评分点3\", \"最佳领先阶数6个月，r=0.3062, p=0.0003并给出显著领先结论，覆盖评分点4\"], \"missing_requirements\": [], \"confidence\": \"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点（均值、同期相关、领先1-6月相关、最佳阶数及结论）均已产出。",
+    "decide_duration_ms": 913,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:09:23+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [
+          {
+            "start_year": 2015,
+            "start_month": 1,
+            "end_year": 2026,
+            "end_month": 11,
+            "text": "2015-01~2026-11"
+          }
+        ],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:09:23+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：27 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:09:23+08:00",
+      "attempt_index": 1,
+      "passed_count": 27,
+      "failed_count": 0,
+      "partial_count": 4,
+      "unverifiable_count": 1
+    }
+  }
+]

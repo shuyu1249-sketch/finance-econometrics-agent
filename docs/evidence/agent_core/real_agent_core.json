@@ -1,0 +1,135 @@
+{
+  "model": "deepseek",
+  "kind": "real_online_model",
+  "checks": [
+    {
+      "name": "R0 任务在真实模型下正常结束",
+      "ok": true,
+      "detail": "partial"
+    },
+    {
+      "name": "R1 长题目触发分块",
+      "ok": true,
+      "detail": "chunks=7 chars=5426"
+    },
+    {
+      "name": "R1 记录含结构化摘要与来源",
+      "ok": true,
+      "detail": "['研究目标', '任务要求', '变量定义', '数据口径', '分析方法', '模型约束', '重要数值/公式', '用户特别说明']"
+    },
+    {
+      "name": "R2 未因信息不足被打断",
+      "ok": true,
+      "detail": "defaults"
+    },
+    {
+      "name": "R2 默认口径已声明",
+      "ok": true,
+      "detail": "['极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）']"
+    },
+    {
+      "name": "R3 真实模型调用有 token 与耗时记录",
+      "ok": true,
+      "detail": "{\"calls\": 2, \"errors\": 0, \"tokens\": 19227, \"avg_latency_ms\": 8231}"
+    },
+    {
+      "name": "R3 按模型汇总成功率",
+      "ok": true,
+      "detail": "[{'model_id': 'deepseek', 'calls': 2, 'ok': 2, 'errors': 0, 'tokens': 19227, 'latency_ms': 16462, 'max_latency_ms': 14530, 'last_status': 'ok', 'last_error': ''"
+    },
+    {
+      "name": "R3 执行器状态被记录",
+      "ok": true,
+      "detail": "{\"enabled\": true, \"mode\": \"local\", \"infra_attempts\": 0, \"exec_ms\": 3329}"
+    },
+    {
+      "name": "R4 真实执行了 Python 代码",
+      "ok": true,
+      "detail": "attempts=1"
+    },
+    {
+      "name": "R4 A12 对真实结果给出结论",
+      "ok": true,
+      "detail": "partial"
+    },
+    {
+      "name": "R5 导出含 agent_core 且不含密钥",
+      "ok": true,
+      "detail": "ok"
+    }
+  ],
+  "experiment_id": "EXP20261223-0001",
+  "status": "partial",
+  "attempts": 1,
+  "validation": {
+    "status": "partial",
+    "summary": "独立校验部分通过：47 项通过，3 项部分通过，0 项无法验证（存在未完全满足或缺少证据的要求）"
+  },
+  "agent_core": {
+    "context": {
+      "enabled": true,
+      "chunk_count": 7,
+      "total_chars": 5426,
+      "summary_fields": [
+        "研究目标",
+        "任务要求",
+        "变量定义",
+        "数据口径",
+        "分析方法",
+        "模型约束",
+        "重要数值/公式",
+        "用户特别说明"
+      ]
+    },
+    "clarify": {
+      "level": "defaults",
+      "defaults": [
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ]
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 19227,
+        "avg_latency_ms": 8231
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 19227,
+          "latency_ms": 16462,
+          "max_latency_ms": 14530,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 8231,
+          "success_rate": 1.0
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 3329
+      },
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 19227 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        },
+        {
+          "code": "long_context",
+          "level": "info",
+          "message": "题目原文 5426 字符，已分块 7 块并按阶段检索",
+          "action": "仅向模型发送相关片段，保留原文来源可回查"
+        }
+      ]
+    }
+  }
+}

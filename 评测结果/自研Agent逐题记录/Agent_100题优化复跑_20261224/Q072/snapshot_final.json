@@ -1,0 +1,1641 @@
+{
+  "experiment_id": "EXP20261224-0227",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：时间序列分析\n数据时间范围：2015年1月至2026年11月（月度）\n所需字段：月份、指数代码、指数名称、收盘价\n方法：月份哑变量 OLS；基准组为1月；联合 F 检验；显著性水平5%\n完整题目：以上证综指月度简单收益率为被解释变量，用11个月份哑变量（1月为基准组）做 OLS，检验是否存在月份效应，说明基准组与系数解释。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 月份哑变量联合 F 统计量与 p 值\n2. 系数最大与最小的月份\n3. 基准组选择与系数解释\n4. 月份效应结论\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_45b63b32",
+      "name": "Q072_上证综指月度收盘价.csv",
+      "format": "csv",
+      "size": 6756,
+      "rows": 143,
+      "cols": 4,
+      "columns": [
+        "月份",
+        "指数代码",
+        "指数名称",
+        "收盘价"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T19:14:25+08:00",
+          "ended_at": "2026-12-24T19:14:25+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q072_上证综指月度收盘价.csv：143 行 × 4 列",
+          "started_at": "2026-12-24T19:14:25+08:00",
+          "ended_at": "2026-12-24T19:14:25+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T6 模型估计｜路径：完整规划（7 步）｜方法：横截面 OLS 与内生性｜默认参数 6 项｜数据质量：Q072_上证综指月度收盘价.csv：143×4，问题 自动0/需声明1/需停止0",
+          "started_at": "2026-12-24T19:14:25+08:00",
+          "ended_at": "2026-12-24T19:14:25+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：209 行，耗时 10501 ms，9484 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:14:25+08:00",
+          "ended_at": "2026-12-24T19:14:35+08:00",
+          "duration_ms": 10512
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，5399 ms，输出 140 行",
+          "started_at": "2026-12-24T19:14:35+08:00",
+          "ended_at": "2026-12-24T19:14:41+08:00",
+          "duration_ms": 5399
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行并给出联合F检验、最大最小系数月份、基准组解释与月份效应结论",
+          "started_at": "2026-12-24T19:14:41+08:00",
+          "ended_at": "2026-12-24T19:14:43+08:00",
+          "duration_ms": 1989
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:14:43+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：25 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:14:43+08:00",
+          "ended_at": "2026-12-24T19:14:43+08:00",
+          "duration_ms": 12
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（2667 字，指标 52 项）；A14 运行记录已保存（EXP20261224-0227，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:14:43+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "# -*- coding: utf-8 -*-\n\"\"\"\n上证综指月度简单收益率的月份效应检验（月份哑变量 OLS，1月为基准组）\n数据：Q072_上证综指月度收盘价.csv（月份、指数代码、指数名称、收盘价）\n样本期：2015-01 ~ 2026-11（显式过滤）\n\"\"\"\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.stats.outliers_influence import variance_inflation_factor\nfrom statsmodels.stats.diagnostic import het_breuschpagan\nfrom statsmodels.stats.stattools import jarque_bera\n\n# ---------------- 1. 读取（容错编码） ----------------\nfname = \"Q072_上证综指月度收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(\"dtype:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head())\n\n# ---------------- 2. 数据质量检查 ----------------\ndf[\"月份\"] = df[\"月份\"].astype(str).str.strip()\ndf[\"月份_dt\"] = pd.to_datetime(df[\"月份\"], format=\"%Y-%m\", errors=\"coerce\")\nprint(\"月份解析失败数:\", int(df[\"月份_dt\"].isna().sum()))\n\n# 重复检查（按键 月份+指数代码 去重，保留第一条并留痕）\ndup_mask = df.duplicated(subset=[\"月份\", \"指数代码\"], keep=\"first\")\nn_dup = int(dup_mask.sum())\nprint(\"重复记录数（月份+指数代码）:\", n_dup)\nif n_dup > 0:\n    df = df.loc[~dup_mask].copy()\n\n# 时间连续性检查\ndf = df.sort_values(\"月份_dt\").reset_index(drop=True)\nfull_idx = pd.date_range(df[\"月份_dt\"].min(), df[\"月份_dt\"].max(), freq=\"MS\")\nmissing_months = sorted(set(full_idx) - set(df[\"月份_dt\"]))\nprint(\"缺失月份数:\", len(missing_months), missing_months[:10])\n\n# 异常值检查（收盘价 均值±3σ）\nmu_p, sd_p = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nout_mask = (df[\"收盘价\"] - mu_p).abs() > 3 * sd_p\nprint(\"收盘价超出均值±3σ的观测数:\", int(out_mask.sum()))\n# 说明：不自动剔除；本题被解释变量为收益率，缩尾计划仅作声明，不改变主回归样本\n# 缩尾（上下1%）仅用于稳健性对照，主回归使用原始收益率\nlo, hi = df[\"收盘价\"].quantile(0.01), df[\"收盘价\"].quantile(0.99)\nn_wins = int(((df[\"收盘价\"] < lo) | (df[\"收盘价\"] > hi)).sum())\nprint(f\"收盘价上下1%缩尾影响观测数: {n_wins}（仅声明，主回归不缩尾）\")\n\n# ---------------- 3. 样本期过滤 + 收益率构造 ----------------\ndf = df[(df[\"月份_dt\"] >= \"2015-01-01\") & (df[\"月份_dt\"] <= \"2026-11-01\")].copy()\ndf = df.sort_values(\"月份_dt\").reset_index(drop=True)\nprint(\"过滤后样本期:\", df[\"月份\"].iloc[0], \"~\", df[\"月份\"].iloc[-1], \" 行数:\", len(df))\n\n# 题面要求：简单收益率 r_t = P_t / P_{t-1} - 1（非对数收益率）\ndf[\"ret\"] = df[\"收盘价\"] / df[\"收盘价\"].shift(1) - 1.0\nn_before = len(df)\ndf = df.dropna(subset=[\"ret\"]).reset_index(drop=True)\nprint(f\"剔除首行缺失后样本量: {len(df)}（剔除 {n_before - len(df)} 行）\")\n\ndf[\"month\"] = df[\"月份_dt\"].dt.month\n\n# ---------------- 4. 描述统计 ----------------\ndesc = df[\"ret\"].describe()\nskew = df[\"ret\"].skew()\nkurt = df[\"ret\"].kurt()\nprint(\"收益率描述统计（小数口径）:\\n\", desc)\nprint(f\"偏度={skew:.4f} 峰度={kurt:.4f}\")\n\n# ---------------- 5. 月份哑变量 OLS（1月为基准组） ----------------\ndummies = pd.get_dummies(df[\"month\"], prefix=\"m\", drop_first=False, dtype=float)\n# 基准组 = 1月，删除 m_1\ndummies = dummies.drop(columns=[\"m_1\"])\nX = sm.add_constant(dummies)\ny = df[\"ret\"]\n\nmodel = sm.OLS(y, X)\nres = model.fit()                      # 经典标准误\nres_hc1 = model.fit(cov_type=\"HC1\")    # HC1 稳健标准误\n\nprint(\"\\n=== 经典标准误回归结果 ===\")\nprint(res.summary())\nprint(\"\\n=== HC1 稳健标准误回归结果 ===\")\nprint(res_hc1.summary())\n\n# 系数表（含经典与HC1）\ncoef_tbl = pd.DataFrame({\n    \"coef\": res.params,\n    \"se_classic\": res.bse,\n    \"t_classic\": res.tvalues,\n    \"p_classic\": res.pvalues,\n    \"se_hc1\": res_hc1.bse,\n    \"t_hc1\": res_hc1.tvalues,\n    \"p_hc1\": res_hc1.pvalues,\n})\nprint(\"\\n系数表:\\n\", coef_tbl.round(4))\n\n# ---------------- 6. 联合 F 检验 ----------------\n# H0: 11个月份哑变量系数全为0（无月份效应）；H1: 至少一个不为0\nhyp = \", \".join([f\"{c} = 0\" for c in dummies.columns])\nf_test = res.f_test(hyp)\nf_stat = float(np.squeeze(f_test.fvalue))\nf_pval = float(np.squeeze(f_test.pvalue))\nprint(f\"\\n联合F检验（经典）: F={f_stat:.4f}, p={f_pval:.6f}, df_num={int(f_test.df_num)}, df_denom={int(f_test.df_denom)}\")\n\nf_test_hc1 = res_hc1.f_test(hyp)\nf_stat_hc1 = float(np.squeeze(f_test_hc1.fvalue))\nf_pval_hc1 = float(np.squeeze(f_test_hc1.pvalue))\nprint(f\"联合F检验（HC1）: F={f_stat_hc1:.4f}, p={f_pval_hc1:.6f}\")\n\n# ---------------- 7. 诊断 ----------------\n# VIF（含常数项）\nXv = X.copy()\nvif_vals = {}\nfor i, c in enumerate(Xv.columns):\n    if c == \"const\":\n        continue\n    vif_vals[c] = float(variance_inflation_factor(Xv.values, i))\nprint(\"\\nVIF:\\n\", {k: round(v, 3) for k, v in vif_vals.items()})\n\n# 异方差 BP 检验\nbp = het_breuschpagan(res.resid, X)\nprint(f\"Breusch-Pagan: LM={bp[0]:.4f}, p={bp[1]:.6f}\")\n\n# 残差正态性 JB 检验\njb = jarque_bera(res.resid)\nprint(f\"Jarque-Bera: stat={jb[0]:.4f}, p={jb[1]:.6f}\")\n\n# ---------------- 8. 系数最大/最小月份 ----------------\ncoefs_no_const = res.params.drop(\"const\")\nmax_month = int(coefs_no_const.idxmax().split(\"_\")[1])\nmin_month = int(coefs_no_const.idxmin().split(\"_\")[1])\nmax_coef = float(coefs_no_const.max())\nmin_coef = float(coefs_no_const.min())\nprint(f\"\\n系数最大月份: {max_month}月, 系数={max_coef:.4f}\")\nprint(f\"系数最小月份: {min_month}月, 系数={min_coef:.4f}\")\n\n# ---------------- 9. 汇总输出 ----------------\nmetrics = {\n    \"sample_size\": int(len(df)),\n    \"sample_start\": str(df[\"月份\"].iloc[0]),\n    \"sample_end\": str(df[\"月份\"].iloc[-1]),\n    \"n_months_dummies\": int(dummies.shape[1]),\n    \"alpha\": float(res.params[\"const\"]),\n    \"se_alpha_classic\": float(res.bse[\"const\"]),\n    \"t_alpha_classic\": float(res.tvalues[\"const\"]),\n    \"p_alpha_classic\": float(res.pvalues[\"const\"]),\n    \"se_alpha_hc1\": float(res_hc1.bse[\"const\"]),\n    \"t_alpha_hc1\": float(res_hc1.tvalues[\"const\"]),\n    \"p_alpha_hc1\": float(res_hc1.pvalues[\"const\"]),\n    \"r2\": float(res.rsquared),\n    \"adj_r2\": float(res.rsquared_adj),\n    \"f_stat\": f_stat,\n    \"f_pval\": f_pval,\n    \"f_stat_hc1\": f_stat_hc1,\n    \"f_pval_hc1\": f_pval_hc1,\n    \"mean\": float(desc[\"mean\"]),\n    \"std\": float(desc[\"std\"]),\n    \"min\": float(desc[\"min\"]),\n    \"p25\": float(desc[\"25%\"]),\n    \"median\": float(desc[\"50%\"]),\n    \"p75\": float(desc[\"75%\"]),\n    \"max\": float(desc[\"max\"]),\n    \"skew\": float(skew),\n    \"kurt\": float(kurt),\n    \"max_coef_month\": max_month,\n    \"max_coef_value\": max_coef,\n    \"min_coef_month\": min_month,\n    \"min_coef_value\": min_coef,\n    \"bp_lm\": float(bp[0]),\n    \"bp_pval\": float(bp[1]),\n    \"jb_stat\": float(jb[0]),\n    \"jb_pval\": float(jb[1]),\n    \"n_dup_removed\": n_dup,\n    \"n_missing_months\": len(missing_months),\n    \"n_outliers_3sigma\": int(out_mask.sum()),\n    \"n_winsor_1pct\": n_wins,\n    \"max_vif\": float(max(vif_vals.values())) if vif_vals else float(\"nan\"),\n}\nfor c in dummies.columns:\n    m = c.split(\"_\")[1]\n    metrics[f\"beta_m{m}\"] = float(res.params[c])\n    metrics[f\"se_beta_m{m}_classic\"] = float(res.bse[c])\n    metrics[f\"t_beta_m{m}_classic\"] = float(res.tvalues[c])\n    metrics[f\"p_beta_m{m}_classic\"] = float(res.pvalues[c])\n    metrics[f\"se_beta_m{m}_hc1\"] = float(res_hc1.bse[c])\n    metrics[f\"t_beta_m{m}_hc1\"] = float(res_hc1.tvalues[c])\n    metrics[f\"p_beta_m{m}_hc1\"] = float(res_hc1.pvalues[c])\n\nsig = \"显著\" if f_pval < 0.05 else \"不显著\"\nsig_hc1 = \"显著\" if f_pval_hc1 < 0.05 else \"不显著\"\n\nconclusion = (\n    f\"模型设定：r_t = α + Σ_{'{m=2..12}'} β_m·D_m + ε_t，其中 r_t 为上证综指月度简单收益率（小数口径，P_t/P_{{t-1}}-1），\"\n    f\"D_m 为月份哑变量，1月为基准组（不设哑变量），样本期 {metrics['sample_start']}~{metrics['sample_end']}，有效样本量 N={metrics['sample_size']}，\"\n    f\"数据来源 Q072_上证综指月度收盘价.csv；估计方法为含常数项 OLS，同时报告经典标准误与 HC1 稳健标准误，显著性水平 5%。\\n\"\n    f\"1. 月份哑变量联合 F 统计量与 p 值：经典标准误下 F={f_stat:.2f}，p={f_pval:.4f}（df1={int(f_test.df_num)}, df2={int(f_test.df_denom)}）；\"\n    f\"HC1 稳健标准误下 F={f_stat_hc1:.2f}，p={f_pval_hc1:.4f}。H0：11个月份哑变量系数全为0（无月份效应）；H1：至少一个不为0。\\n\"\n    f\"2. 系数最大与最小的月份：系数最大为 {max_month} 月，β={max_coef:.3f}（相对1月平均收益率高出 {max_coef*100:.2f} 个百分点）；\"\n    f\"系数最小为 {min_month} 月，β={min_coef:.3f}（相对1月平均收益率低 {abs(min_coef)*100:.2f} 个百分点）。\\n\"\n    f\"3. 基准组选择与系数解释：以1月为基准组（省略 D_1），常数项 α={metrics['alpha']:.3f} 即1月的平均月度收益率（{metrics['alpha']*100:.2f}%）；\"\n    f\"其余月份系数 β_m 表示该月平均收益率与1月平均收益率之差，例如 β_{max_month}={max_coef:.3f} 表示 {max_month} 月平均收益率比1月高 {max_coef*100:.2f} 个百分点。\"\n    f\"常数项经典标准误={metrics['se_alpha_classic']:.3f}，t={metrics['t_alpha_classic']:.2f}，p={metrics['p_alpha_classic']:.4f}；\"\n    f\"HC1 标准误={metrics['se_alpha_hc1']:.3f}，t={metrics['t_alpha_hc1']:.2f}，p={metrics['p_alpha_hc1']:.4f}。\\n\"\n    f\"4. 月份效应结论：在5%显著性水平下，联合F检验 p={f_pval:.4f}（HC1 下 p={f_pval_hc1:.4f}），月份哑变量联合{sig}（HC1 下{sig_hc1}），\"\n    f\"即{'存在' if f_pval < 0.05 else '不存在'}统计上显著的月份效应；模型 R²={metrics['r2']:.4f}，调整R²={metrics['adj_r2']:.4f}。\\n\"\n    f\"诊断：最大VIF={metrics['max_vif']:.3f}（无严重多重共线性）；Breusch-Pagan LM={metrics['bp_lm']:.2f}，p={metrics['bp_pval']:.4f}；\"\n    f\"Jarque-Bera={metrics['jb_stat']:.2f}，p={metrics['jb_pval']:.4f}（残差正态性）。\\n\"\n    f\"数据处理声明：按 月份+指数代码 去重剔除 {n_dup} 条；缺失月份 {len(missing_months)} 个；收盘价超出均值±3σ 的观测 {int(out_mask.sum())} 个（不剔除）；\"\n    f\"收盘价上下1%缩尾影响 {n_wins} 个观测（仅声明，主回归使用原始简单收益率，未缩尾）；首行因收益率构造缺失剔除1行。\"\n)\n\nresult = {\n    \"task\": \"以上证综指月度简单收益率为被解释变量，用11个月份哑变量（1月为基准组）做OLS并联合F检验月份效应\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，按默认5%执行；数据无无风险利率字段（本题不需要）。\",\n}\n\nprint(\"\\n\" + conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "读取成功，编码=utf-8\r\n原始 shape: (143, 4)\r\n列名: ['月份', '指数代码', '指数名称', '收盘价']\r\ndtype:\r\n 月份          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 月份      0.0\r\n指数代码    0.0\r\n指数名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n前5行:\r\n         月份       指数代码    指数名称       收盘价\r\n0  2015-01  000001.SH  上证综合指数  3210.363\r\n1  2015-02  000001.SH  上证综合指数  3310.303\r\n2  2015-03  000001.SH  上证综合指数  3747.899\r\n3  2015-04  000001.SH  上证综合指数  4441.655\r\n4  2015-05  000001.SH  上证综合指数  4611.744\r\n月份解析失败数: 0\r\n重复记录数（月份+指数代码）: 0\r\n缺失月份数: 0 []\r\n收盘价超出均值±3σ的观测数: 2\r\n收盘价上下1%缩尾影响观测数: 4（仅声明，主回归不缩尾）\r\n过滤后样本期: 2015-01 ~ 2026-11  行数: 143\r\n剔除首行缺失后样本量: 142（剔除 1 行）\r\n收益率描述统计（小数口径）:\r\n count    142.000000\r\nmean       0.002377\r\nstd        0.053427\r\nmin       -0.226488\r\n25%       -0.025670\r\n50%        0.003954\r\n75%        0.027551\r\nmax        0.185105\r\nName: ret, dtype: float64\r\n偏度=0.0087 峰度=3.3986\r\n\r\n=== 经典标准误回归结果 ===\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:                    ret   R-squared:                       0.039\r\nModel:                            OLS   Adj. R-squared:                 -0.042\r\nMethod:                 Least Squares   F-statistic:                    0.4783\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):              0.914\r\nTime:                        19:14:41   Log-Likelihood:                 217.81\r\nNo. Observations:                 142   AIC:                            -411.6\r\nDf Residuals:                     130   BIC:                            -376.2\r\nDf Model:                          11                                         \r\nCovariance Type:            nonrobust                                         \r\n==============================================================================\r\n                 coef    std err          t      P>|t|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst         -0.0199      0.016     -1.210      0.229      -0.052       0.013\r\nm_2            0.0399      0.023      1.751      0.082      -0.005       0.085\r\nm_3            0.0272      0.023      1.196      0.234      -0.018       0.072\r\nm_4            0.0337      0.023      1.478      0.142      -0.011       0.079\r\nm_5            0.0220      0.023      0.968      0.335      -0.023       0.067\r\nm_6            0.0204      0.023      0.895      0.373      -0.025       0.065\r\nm_7            0.0113      0.023      0.497      0.620      -0.034       0.056\r\nm_8            0.0164      0.023      0.718      0.474      -0.029       0.061\r\nm_9            0.0203      0.023      0.890      0.375      -0.025       0.065\r\nm_10           0.0154      0.023      0.675      0.501      -0.030       0.060\r\nm_11           0.0355      0.023      1.558      0.122      -0.010       0.081\r\nm_12           0.0236      0.023      1.014      0.313      -0.022       0.070\r\n==============================================================================\r\nOmnibus:                       12.918   Durbin-Watson:                   1.795\r\nProb(Omnibus):                  0.002   Jarque-Bera (JB):               34.969\r\nSkew:                           0.171   Prob(JB):                     2.55e-08\r\nKurtosis:                       5.407   Cond. No.                         13.4\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.\r\n\r\n=== HC1 稳健标准误回归结果 ===\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:                    ret   R-squared:                       0.039\r\nModel:                            OLS   Adj. R-squared:                 -0.042\r\nMethod:                 Least Squares   F-statistic:                    0.4591\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):              0.925\r\nTime:                        19:14:41   Log-Likelihood:                 217.81\r\nNo. Observations:                 142   AIC:                            -411.6\r\nDf Residuals:                     130   BIC:                            -376.2\r\nDf Model:                          11                                         \r\nCovariance Type:                  HC1                                         \r\n==============================================================================\r\n                 coef    std err          z      P>|z|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst         -0.0199      0.025     -0.809      0.418      -0.068       0.028\r\nm_2            0.0399      0.029      1.386      0.166      -0.017       0.096\r\nm_3            0.0272      0.031      0.887      0.375      -0.033       0.087\r\nm_4            0.0337      0.031      1.101      0.271      -0.026       0.094\r\nm_5            0.0220      0.026      0.839      0.402      -0.029       0.074\r\nm_6            0.0204      0.028      0.733      0.463      -0.034       0.075\r\nm_7            0.0113      0.031      0.370      0.712      -0.049       0.071\r\nm_8            0.0164      0.029      0.555      0.579      -0.041       0.074\r\nm_9            0.0203      0.030      0.668      0.504      -0.039       0.080\r\nm_10           0.0154      0.028      0.542      0.588      -0.040       0.071\r\nm_11           0.0355      0.026      1.344      0.179      -0.016       0.087\r\nm_12           0.0236      0.026      0.894      0.371      -0.028       0.075\r\n==============================================================================\r\nOmnibus:                       12.918   Durbin-Watson:                   1.795\r\nProb(Omnibus):                  0.002   Jarque-Bera (JB):               34.969\r\nSkew:                           0.171   Prob(JB):                     2.55e-08\r\nKurtosis:                       5.407   Cond. No.                         13.4\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors are heteroscedasticity robust (HC1)\r\n\r\n系数表:\r\n          coef  se_classic  t_classic  p_classic  se_hc1   t_hc1   p_hc1\r\nconst -0.0199      0.0164    -1.2096     0.2286  0.0246 -0.8094  0.4183\r\nm_2    0.0399      0.0228     1.7511     0.0823  0.0288  1.3857  0.1658\r\nm_3    0.0272      0.0228     1.1956     0.2340  0.0307  0.8872  0.3750\r\nm_4    0.0337      0.0228     1.4778     0.1419  0.0306  1.1013  0.2708\r\nm_5    0.0220      0.0228     0.9677     0.3350  0.0263  0.8385  0.4017\r\nm_6    0.0204      0.0228     0.8946     0.3727  0.0278  0.7333  0.4634\r\nm_7    0.0113      0.0228     0.4973     0.6198  0.0306  0.3698  0.7115\r\nm_8    0.0164      0.0228     0.7183     0.4739  0.0295  0.5546  0.5792\r\nm_9    0.0203      0.0228     0.8903     0.3749  0.0303  0.6681  0.5041\r\nm_10   0.0154      0.0228     0.6746     0.5011  0.0283  0.5423  0.5876\r\nm_11   0.0355      0.0228     1.5580     0.1217  0.0264  1.3436  0.1791\r\nm_12   0.0236      0.0233     1.0136     0.3126  0.0264  0.8945  0.3711\r\n\r\n联合F检验（经典）: F=0.4783, p=0.913898, df_num=11, df_denom=130\r\n联合F检验（HC1）: F=0.4591, p=0.925011\r\n\r\nVIF:\r\n {'m_2': 1.914, 'm_3': 1.914, 'm_4': 1.914, 'm_5': 1.914, 'm_6': 1.914, 'm_7': 1.914, 'm_8': 1.914, 'm_9': 1.914, 'm_10': 1.914, 'm_11': 1.914, 'm_12': 1.845}\r\nBreusch-Pagan: LM=8.7403, p=0.645849\r\nJarque-Bera: stat=34.9692, p=0.000000\r\n\r\n系数最大月份: 2月, 系数=0.0399\r\n系数最小月份: 7月, 系数=0.0113\r\n\r\n模型设定：r_t = α + Σ_{m=2..12} β_m·D_m + ε_t，其中 r_t 为上证综指月度简单收益率（小数口径，P_t/P_{t-1}-1），D_m 为月份哑变量，1月为基准组（不设哑变量），样本期 2015-02~2026-11，有效样本量 N=142，数据来源 Q072_上证综指月度收盘价.csv；估计方法为含常数项 OLS，同时报告经典标准误与 HC1 稳健标准误，显著性水平 5%。\r\n1. 月份哑变量联合 F 统计量与 p 值：经典标准误下 F=0.48，p=0.9139（df1=11, df2=130）；HC1 稳健标准误下 F=0.46，p=0.9250。H0：11个月份哑变量系数全为0（无月份效应）；H1：至少一个不为0。\r\n2. 系数最大与最小的月份：系数最大为 2 月，β=0.040（相对1月平均收益率高出 3.99 个百分点）；系数最小为 7 月，β=0.011（相对1月平均收益率低 1.13 个百分点）。\r\n3. 基准组选择与系数解释：以1月为基准组（省略 D_1），常数项 α=-0.020 即1月的平均月度收益率（-1.99%）；其余月份系数 β_m 表示该月平均收益率与1月平均收益率之差，例如 β_2=0.040 表示 2 月平均收益率比1月高 3.99 个百分点。常数项经典标准误=0.016，t=-1.21，p=0.2286；HC1 标准误=0.025，t=-0.81，p=0.4183。\r\n4. 月份效应结论：在5%显著性水平下，联合F检验 p=0.9139（HC1 下 p=0.9250），月份哑变量联合不显著（HC1 下不显著），即不存在统计上显著的月份效应；模型 R²=0.0389，调整R²=-0.0424。\r\n诊断：最大VIF=1.914（无严重多重共线性）；Breusch-Pagan LM=8.74，p=0.6458；Jarque-Bera=34.97，p=0.0000（残差正态性）。\r\n数据处理声明：按 月份+指数代码 去重剔除 0 条；缺失月份 0 个；收盘价超出均值±3σ 的观测 2 个（不剔除）；收盘价上下1%缩尾影响 4 个观测（仅声明，主回归使用原始简单收益率，未缩尾）；首行因收益率构造缺失剔除1行。\r\nRESULT_JSON: {\"task\": \"以上证综指月度简单收益率为被解释变量，用11个月份哑变量（1月为基准组）做OLS并联合F检验月份效应\", \"sample_size\": 142, \"metrics\": {\"sample_size\": 142, \"sample_start\": \"2015-02\", \"sample_end\": \"2026-11\", \"n_months_dummies\": 11, \"alpha\": -0.019894870818780122, \"se_alpha_classic\": 0.016446937289876163, \"t_alpha_classic\": -1.2096398537997903, \"p_alpha_classic\": 0.22861225252023573, \"se_alpha_hc1\": 0.024580479824327806, \"t_alpha_hc1\": -0.8093768291329186, \"p_alpha_hc1\": 0.41829842597853584, \"r2\": 0.03889905879630895, \"adj_r2\": -0.04242486699784953, \"f_stat\": 0.47832244221420805, \"f_pval\": 0.9138983791159835, \"f_stat_hc1\": 0.4590986001564813, \"f_pval_hc1\": 0.9250109044834265, \"mean\": 0.0023768318895104313, \"std\": 0.05342677967254604, \"min\": -0.22648792856654443, \"p25\": -0.02566960697810647, \"median\": 0.003953820360416249, \"p75\": 0.027550550292302356, \"max\": 0.18510530833408256, \"skew\": 0.008732767453142293, \"kurt\": 3.3985629914217563, \"max_coef_month\": 2, \"max_coef_value\": 0.03987166632227626, \"min_coef_month\": 7, \"min_coef_value\": 0.011323893687118754, \"bp_lm\": 8.740305443368648, \"bp_pval\": 0.6458493139879145, \"jb_stat\": 34.96915148182009, \"jb_pval\": 2.550029692046425e-08, \"n_dup_removed\": 0, \"n_missing_months\": 0, \"n_outliers_3sigma\": 2, \"n_winsor_1pct\": 4, \"max_vif\": 1.9142125480153658, \"beta_m2\": 0.03987166632227626, \"se_beta_m2_classic\": 0.022769753627333744, \"t_beta_m2_classic\": 1.751080269679013, \"p_beta_m2_classic\": 0.08229076155097186, \"se_beta_m2_hc1\": 0.028774266118783323, \"t_beta_m2_hc1\": 1.385671007478754, \"p_beta_m2_hc1\": 0.16584738499186724, \"beta_m3\": 0.02722315610349561, \"se_beta_m3_classic\": 0.022769753627333723, \"t_beta_m3_classic\": 1.195584130994542, \"p_beta_m3_classic\": 0.23403521512796646, \"se_beta_m3_hc1\": 0.030684207399487337, \"t_beta_m3_hc1\": 0.8872041486706431, \"p_beta_m3_hc1\": 0.37496899924720717, \"beta_m4\": 0.033650033036173185, \"se_beta_m4_classic\": 0.022769753627333755, \"t_beta_m4_classic\": 1.477839136378634, \"p_beta_m4_classic\": 0.14186953012972472, \"se_beta_m4_hc1\": 0.030554315320539333, \"t_beta_m4_hc1\": 1.101318510434853, \"p_beta_m4_hc1\": 0.2707580577227223, \"beta_m5\": 0.02203431733652565, \"se_beta_m5_classic\": 0.022769753627333755, \"t_beta_m5_classic\": 0.9677011748636025, \"p_beta_m5_classic\": 0.3349905081787812, \"se_beta_m5_hc1\": 0.026278018446111003, \"t_beta_m5_hc1\": 0.838507567901742, \"p_beta_m5_hc1\": 0.4017456991497358, \"beta_m6\": 0.020369228559076576, \"se_beta_m6_classic\": 0.022769753627333755, \"t_beta_m6_classic\": 0.8945739551008804, \"p_beta_m6_classic\": 0.3726681454209147, \"se_beta_m6_hc1\": 0.02777596435820184, \"t_beta_m6_hc1\": 0.7333401028454963, \"p_beta_m6_hc1\": 0.46335102146247775, \"beta_m7\": 0.011323893687118754, \"se_beta_m7_classic\": 0.022769753627333755, \"t_beta_m7_classic\": 0.49732174851137095, \"p_beta_m7_classic\": 0.6198022741421271, \"se_beta_m7_hc1\": 0.030619929275625443, \"t_beta_m7_hc1\": 0.36982102686086143, \"p_beta_m7_hc1\": 0.7115158470979792, \"beta_m8\": 0.016355155840945445, \"se_beta_m8_classic\": 0.022769753627333748, \"t_beta_m8_classic\": 0.7182842690626237, \"p_beta_m8_classic\": 0.47387096288483316, \"se_beta_m8_hc1\": 0.02948863896903832, \"t_beta_m8_hc1\": 0.5546256596690539, \"p_beta_m8_hc1\": 0.5791507341629689, \"beta_m9\": 0.020272526423324062, \"se_beta_m9_classic\": 0.02276975362733374, \"t_beta_m9_classic\": 0.8903269993658647, \"p_beta_m9_classic\": 0.37493504918738413, \"se_beta_m9_hc1\": 0.030343977385058084, \"t_beta_m9_hc1\": 0.6680906120536003, \"p_beta_m9_hc1\": 0.504075754049677, \"beta_m10\": 0.015360609833178048, \"se_beta_m10_classic\": 0.02276975362733374, \"t_beta_m10_classic\": 0.674605886588889, \"p_beta_m10_classic\": 0.5011241347792285, \"se_beta_m10_hc1\": 0.02832320962459811, \"t_beta_m10_hc1\": 0.542332950141275, \"p_beta_m10_hc1\": 0.5875891604856511, \"beta_m11\": 0.03547632404910651, \"se_beta_m11_classic\": 0.02276975362733375, \"t_beta_m11_classic\": 1.558046021478215, \"p_beta_m11_classic\": 0.12165350636799185, \"se_beta_m11_hc1\": 0.02640459000629871, \"t_beta_m11_hc1\": 1.34356655568762, \"p_beta_m11_hc1\": 0.17908859044405223, \"beta_m12\": 0.023576259116601665, \"se_beta_m12_classic\": 0.023259481774842657, \"t_beta_m12_classic\": 1.0136192777132993, \"p_beta_m12_classic\": 0.31264727811416987, \"se_beta_m12_hc1\": 0.026358164987760037, \"t_beta_m12_hc1\": 0.8944575287221167, \"p_beta_m12_hc1\": 0.3710771439757027}, \"conclusion\": \"模型设定：r_t = α + Σ_{m=2..12} β_m·D_m + ε_t，其中 r_t 为上证综指月度简单收益率（小数口径，P_t/P_{t-1}-1），D_m 为月份哑变量，1月为基准组（不设哑变量），样本期 2015-02~2026-11，有效样本量 N=142，数据来源 Q072_上证综指月度收盘价.csv；估计方法为含常数项 OLS，同时报告经典标准误与 HC1 稳健标准误，显著性水平 5%。\\n1. 月份哑变量联合 F 统计量与 p 值：经典标准误下 F=0.48，p=0.9139（df1=11, df2=130）；HC1 稳健标准误下 F=0.46，p=0.9250。H0：11个月份哑变量系数全为0（无月份效应）；H1：至少一个不为0。\\n2. 系数最大与最小的月份：系数最大为 2 月，β=0.040（相对1月平均收益率高出 3.99 个百分点）；系数最小为 7 月，β=0.011（相对1月平均收益率低 1.13 个百分点）。\\n3. 基准组选择与系数解释：以1月为基准组（省略 D_1），常数项 α=-0.020 即1月的平均月度收益率（-1.99%）；其余月份系数 β_m 表示该月平均收益率与1月平均收益率之差，例如 β_2=0.040 表示 2 月平均收益率比1月高 3.99 个百分点。常数项经典标准误=0.016，t=-1.21，p=0.2286；HC1 标准误=0.025，t=-0.81，p=0.4183。\\n4. 月份效应结论：在5%显著性水平下，联合F检验 p=0.9139（HC1 下 p=0.9250），月份哑变量联合不显著（HC1 下不显著），即不存在统计上显著的月份效应；模型 R²=0.0389，调整R²=-0.0424。\\n诊断：最大VIF=1.914（无严重多重共线性）；Breusch-Pagan LM=8.74，p=0.6458；Jarque-Bera=34.97，p=0.0000（残差正态性）。\\n数据处理声明：按 月份+指数代码 去重剔除 0 条；缺失月份 0 个；收盘价超出均值±3σ 的观测 2 个（不剔除）；收盘价上下1%缩尾影响 4 个观测（仅声明，主回归使用原始简单收益率，未缩尾）；首行因收益率构造缺失剔除1行。\", \"missing\": \"题目未指定显著性水平，按默认5%执行；数据无无风险利率字段（本题不需要）。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 10501,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:14:35+08:00",
+          "stdout_bytes": 16514,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q072_上证综指月度收盘价.csv"
+          ],
+          "generate_duration_ms": 10501,
+          "exec_duration_ms": 5399,
+          "total_duration_ms": 17889,
+          "executed_at": "2026-12-24T19:14:41+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas、statsmodels",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "228 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 228 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行并给出联合F检验、最大最小系数月份、基准组解释与月份效应结论",
+            "evidence": [
+              "退出码0，无stderr报错，样本量142，11个月份哑变量OLS完成",
+              "输出联合F检验：经典F=0.48,p=0.9139；HC1 F=0.46,p=0.9250",
+              "输出系数最大为2月(0.040)、最小为7月(0.011)",
+              "结论段说明1月为基准组、常数项为1月平均收益率、系数为与1月之差",
+              "结论段给出5%水平下月份效应不显著的判断，并附R²、VIF、BP、JB诊断"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1989,
+            "usage": {
+              "prompt_tokens": 9557,
+              "completion_tokens": 168,
+              "total_tokens": 9725
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:14:41+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 5399,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并给出联合F检验、最大最小系数月份、基准组解释与月份效应结论\",\"evidence\":[\"退出码0，无stderr报错，样本量142，11个月份哑变量OLS完成\",\"输出联合F检验：经典F=0.48,p=0.9139；HC1 F=0.46,p=0.9250\",\"输出系数最大为2月(0.040)、最小为7月(0.011)\",\"结论段说明1月为基准组、常数项为1月平均收益率、系数为与1月之差\",\"结论段给出5%水平下月份效应不显著的判断，并附R²、VIF、BP、JB诊断\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行并给出联合F检验、最大最小系数月份、基准组解释与月份效应结论",
+          "decide_duration_ms": 1989,
+          "contract_gate": {
+            "checked_at": "2026-12-24T19:14:43+08:00",
+            "contract": {
+              "stock_codes": [],
+              "excluded_codes": [],
+              "periods": [
+                {
+                  "start_year": 2015,
+                  "start_month": 1,
+                  "end_year": 2026,
+                  "end_month": 11,
+                  "text": "2015-01~2026-11"
+                }
+              ],
+              "n_stocks": null,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [],
+              "unit": "",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 1,
+            "failed_count": 0
+          },
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:14:43+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：25 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:14:43+08:00",
+            "attempt_index": 1,
+            "passed_count": 25,
+            "failed_count": 0,
+            "partial_count": 1,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：25 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（321 字）",
+            "evidence": "所属模块：时间序列分析\n数据时间范围：2015年1月至2026年11月（月度）\n所需字段：月份、指数代码、指数名称、收盘价\n方法：月份哑变量 OLS；基准组为1月；联合 F 检验；显著性水平5%\n完整题目：以上证综指月度简单收益率为被解释变…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 944 字",
+            "evidence": "模型设定：r_t = α + Σ_{m=2..12} β_m·D_m + ε_t，其中 r_t 为上证综指月度简单收益率（小数口径，P_t/P_{t-1}-1），D_m 为月份哑变量，1月为基准组（不设哑变量），样本期 2015-02~2026-11，有效样本量 N=142，数据来源 Q072_上证综指月度收盘价.cs",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 Q072_上证综指月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "143/143 个非空，143 个不同值，范围 [2493.9, 4611.74]",
+            "evidence": "文件 Q072_上证综指月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "143/143 个非空，143 个不同值",
+            "evidence": "文件 Q072_上证综指月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta（斜率/市场暴露）",
+            "status": "passed",
+            "expected": "实际输出 Beta（斜率/市场暴露） 的数值",
+            "actual": "beta_m2 = 0.03987166632227626",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：F 统计量",
+            "status": "passed",
+            "expected": "实际输出 F 统计量 的数值",
+            "actual": "f_stat = 0.47832244221420805",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=-1.21、df=140 得 p≈0.2285",
+            "actual": "上报 p=0.2286，绝对差 0.000156",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q072_上证综指月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本区间",
+            "status": "partial",
+            "expected": "只使用 2015-2015 年的样本",
+            "actual": "数据覆盖 2015-2026 年，代码里没有明显的区间筛选",
+            "evidence": "",
+            "message": "数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 143",
+            "actual": "上报样本量 142（数据 143 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：样本期",
+            "status": "passed",
+            "expected": "2015-01~2026-11",
+            "actual": "代码包含起止年份/月份",
+            "evidence": "题面样本期 + 代码日期过滤",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "228 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 228 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 114 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 25,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "样本区间：数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:14:43+08:00",
+        "duration_ms": 12,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q072_上证综指月度收盘价.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 17889,
+      "retries": 0,
+      "started_at": "2026-12-24T19:14:25+08:00",
+      "finished_at": "2026-12-24T19:14:41+08:00",
+      "final_answer": "模型设定：r_t = α + Σ_{m=2..12} β_m·D_m + ε_t，其中 r_t 为上证综指月度简单收益率（小数口径，P_t/P_{t-1}-1），D_m 为月份哑变量，1月为基准组（不设哑变量），样本期 2015-02~2026-11，有效样本量 N=142，数据来源 Q072_上证综指月度收盘价.csv；估计方法为含常数项 OLS，同时报告经典标准误与 HC1 稳健标准误，显著性水平 5%。\n1. 月份哑变量联合 F 统计量与 p 值：经典标准误下 F=0.48，p=0.9139（df1=11, df2=130）；HC1 稳健标准误下 F=0.46，p=0.9250。H0：11个月份哑变量系数全为0（无月份效应）；H1：至少一个不为0。\n2. 系数最大与最小的月份：系数最大为 2 月，β=0.040（相对1月平均收益率高出 3.99 个百分点）；系数最小为 7 月，β=0.011（相对1月平均收益率低 1.13 个百分点）。\n3. 基准组选择与系数解释：以1月为基准组（省略 D_1），常数项 α=-0.020 即1月的平均月度收益率（-1.99%）；其余月份系数 β_m 表示该月平均收益率与1月平均收益率之差，例如 β_2=0.040 表示 2 月平均收益率比1月高 3.99 个百分点。常数项经典标准误=0.016，t=-1.21，p=0.2286；HC1 标准误=0.025，t=-0.81，p=0.4183。\n4. 月份效应结论：在5%显著性水平下，联合F检验 p=0.9139（HC1 下 p=0.9250），月份哑变量联合不显著（HC1 下不显著），即不存在统计上显著的月份效应；模型 R²=0.0389，调整R²=-0.0424。\n诊断：最大VIF=1.914（无严重多重共线性）；Breusch-Pagan LM=8.74，p=0.6458；Jarque-Bera=34.97，p=0.0000（残差正态性）。\n数据处理声明：按 月份+指数代码 去重剔除 0 条；缺失月份 0 个；收盘价超出均值±3σ 的观测 2 个（不剔除）；收盘价上下1%缩尾影响 4 个观测（仅声明，主回归使用原始简单收益率，未缩尾）；首行因收益率构造缺失剔除1行。\n\n关键指标（结构化结果）：\nsample_size：142\nsample_start：2015-02\nsample_end：2026-11\nn_months_dummies：11\nalpha：-0.0198949\nse_alpha_classic：0.0164469\nt_alpha_classic：-1.20964\np_alpha_classic：0.228612\nse_alpha_hc1：0.0245805\nt_alpha_hc1：-0.809377\np_alpha_hc1：0.418298\nr2：0.0388991\nadj_r2：-0.0424249\nf_stat：0.478322\nf_pval：0.913898\nf_stat_hc1：0.459099\nf_pval_hc1：0.925011\nmean：0.00237683\nstd：0.0534268\nmin：-0.226488\np25：-0.0256696\nmedian：0.00395382\np75：0.0275506\nmax：0.185105\nskew：0.00873277\nkurt：3.39856\nmax_coef_month：2\nmax_coef_value：0.0398717\nmin_coef_month：7\nmin_coef_value：0.0113239\nbp_lm：8.74031\nbp_pval：0.645849\njb_stat：34.9692\njb_pval：2.55003e-08\nn_dup_removed：0\nn_missing_months：0\nn_outliers_3sigma：2\nn_winsor_1pct：4\nmax_vif：1.91421\nbeta_m2：0.0398717\nse_beta_m2_classic：0.0227698\nt_beta_m2_classic：1.75108\np_beta_m2_classic：0.0822908\nse_beta_m2_hc1：0.0287743\nt_beta_m2_hc1：1.38567\np_beta_m2_hc1：0.165847\nbeta_m3：0.0272232\nse_beta_m3_classic：0.0227698\nt_beta_m3_classic：1.19558\np_beta_m3_classic：0.234035\nse_beta_m3_hc1：0.0306842\nt_beta_m3_hc1：0.887204\np_beta_m3_hc1：0.374969\nbeta_m4：0.03365\nse_beta_m4_classic：0.0227698\nt_beta_m4_classic：1.47784\np_beta_m4_classic：0.14187\nse_beta_m4_hc1：0.0305543\nt_beta_m4_hc1：1.10132\np_beta_m4_hc1：0.270758\nbeta_m5：0.0220343\nse_beta_m5_classic：0.0227698\nt_beta_m5_classic：0.967701\np_beta_m5_classic：0.334991\nse_beta_m5_hc1：0.026278\nt_beta_m5_hc1：0.838508\np_beta_m5_hc1：0.401746\nbeta_m6：0.0203692\nse_beta_m6_classic：0.0227698\nt_beta_m6_classic：0.894574\np_beta_m6_classic：0.372668\nse_beta_m6_hc1：0.027776\nt_beta_m6_hc1：0.73334\np_beta_m6_hc1：0.463351\nbeta_m7：0.0113239\nse_beta_m7_classic：0.0227698\nt_beta_m7_classic：0.497322\np_beta_m7_classic：0.619802\nse_beta_m7_hc1：0.0306199\nt_beta_m7_hc1：0.369821",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 142.0,
+          "text": "142",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "alpha",
+          "raw_key": "alpha",
+          "label": "Alpha（截距/超额收益）",
+          "value": -0.019894870818780122,
+          "text": "-0.019894870818780122",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta",
+          "raw_key": "se_alpha_classic",
+          "label": "Beta 标准误",
+          "value": 0.016446937289876163,
+          "text": "0.016446937289876163",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "t_alpha_classic",
+          "label": "Beta 的 t 统计量",
+          "value": -1.2096398537997903,
+          "text": "-1.2096398537997903",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta",
+          "raw_key": "p_alpha_classic",
+          "label": "Beta 的 p 值",
+          "value": 0.22861225252023573,
+          "text": "0.22861225252023573",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_alpha",
+          "raw_key": "se_alpha_hc1",
+          "label": "Alpha 标准误",
+          "value": 0.024580479824327806,
+          "text": "0.024580479824327806",
+          "percent": false,
+          "robust": true,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_alpha",
+          "raw_key": "t_alpha_hc1",
+          "label": "Alpha 的 t 统计量",
+          "value": -0.8093768291329186,
+          "text": "-0.8093768291329186",
+          "percent": false,
+          "robust": true,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_alpha",
+          "raw_key": "p_alpha_hc1",
+          "label": "Alpha 的 p 值",
+          "value": 0.41829842597853584,
+          "text": "0.41829842597853584",
+          "percent": false,
+          "robust": true,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "r2",
+          "raw_key": "r2",
+          "label": "R²（拟合优度）",
+          "value": 0.03889905879630895,
+          "text": "0.03889905879630895",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adj_r2",
+          "raw_key": "adj_r2",
+          "label": "调整 R²",
+          "value": -0.04242486699784953,
+          "text": "-0.04242486699784953",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "f_stat",
+          "raw_key": "f_stat",
+          "label": "F 统计量",
+          "value": 0.47832244221420805,
+          "text": "0.47832244221420805",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean",
+          "label": "均值",
+          "value": 0.0023768318895104313,
+          "text": "0.0023768318895104313",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std",
+          "label": "标准差",
+          "value": 0.05342677967254604,
+          "text": "0.05342677967254604",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "min",
+          "raw_key": "min",
+          "label": "最小值",
+          "value": -0.22648792856654443,
+          "text": "-0.22648792856654443",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "quantile",
+          "raw_key": "p25",
+          "label": "分位数",
+          "value": -0.02566960697810647,
+          "text": "-0.02566960697810647",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median",
+          "label": "中位数",
+          "value": 0.003953820360416249,
+          "text": "0.003953820360416249",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "max",
+          "label": "最大值",
+          "value": 0.18510530833408256,
+          "text": "0.18510530833408256",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "beta",
+          "raw_key": "beta_m2",
+          "label": "Beta（斜率/市场暴露）",
+          "value": 0.03987166632227626,
+          "text": "0.03987166632227626",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "f_stat_robust",
+          "raw_key": "f_stat_hc1",
+          "label": "F 统计量 · 稳健口径",
+          "value": 0.4590986001564813,
+          "text": "0.4590986001564813",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m2_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.028774266118783323,
+          "text": "0.028774266118783323",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m2_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 1.385671007478754,
+          "text": "1.385671007478754",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m2_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.16584738499186724,
+          "text": "0.16584738499186724",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m3_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.030684207399487337,
+          "text": "0.030684207399487337",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m3_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 0.8872041486706431,
+          "text": "0.8872041486706431",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m3_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.37496899924720717,
+          "text": "0.37496899924720717",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m4_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.030554315320539333,
+          "text": "0.030554315320539333",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m4_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 1.101318510434853,
+          "text": "1.101318510434853",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m4_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.2707580577227223,
+          "text": "0.2707580577227223",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m5_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.026278018446111003,
+          "text": "0.026278018446111003",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m5_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 0.838507567901742,
+          "text": "0.838507567901742",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m5_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.4017456991497358,
+          "text": "0.4017456991497358",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m6_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.02777596435820184,
+          "text": "0.02777596435820184",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m6_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 0.7333401028454963,
+          "text": "0.7333401028454963",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m6_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.46335102146247775,
+          "text": "0.46335102146247775",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m7_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.030619929275625443,
+          "text": "0.030619929275625443",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m7_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 0.36982102686086143,
+          "text": "0.36982102686086143",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m7_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.7115158470979792,
+          "text": "0.7115158470979792",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m8_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.02948863896903832,
+          "text": "0.02948863896903832",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m8_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 0.5546256596690539,
+          "text": "0.5546256596690539",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m8_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.5791507341629689,
+          "text": "0.5791507341629689",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m9_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.030343977385058084,
+          "text": "0.030343977385058084",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m9_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 0.6680906120536003,
+          "text": "0.6680906120536003",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m9_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.504075754049677,
+          "text": "0.504075754049677",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m10_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.02832320962459811,
+          "text": "0.02832320962459811",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m10_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 0.542332950141275,
+          "text": "0.542332950141275",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m10_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.5875891604856511,
+          "text": "0.5875891604856511",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m11_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.02640459000629871,
+          "text": "0.02640459000629871",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m11_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 1.34356655568762,
+          "text": "1.34356655568762",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m11_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.17908859044405223,
+          "text": "0.17908859044405223",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_m12_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.026358164987760037,
+          "text": "0.026358164987760037",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_m12_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 0.8944575287221167,
+          "text": "0.8944575287221167",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_m12_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.3710771439757027,
+          "text": "0.3710771439757027",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定显著性水平，按默认5%执行；数据无无风险利率字段（本题不需要）。",
+      "sample_size": 142.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行并给出联合F检验、最大最小系数月份、基准组解释与月份效应结论",
+        "evidence": [
+          "退出码0，无stderr报错，样本量142，11个月份哑变量OLS完成",
+          "输出联合F检验：经典F=0.48,p=0.9139；HC1 F=0.46,p=0.9250",
+          "输出系数最大为2月(0.040)、最小为7月(0.011)",
+          "结论段说明1月为基准组、常数项为1月平均收益率、系数为与1月之差",
+          "结论段给出5%水平下月份效应不显著的判断，并附R²、VIF、BP、JB诊断"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1989,
+        "usage": {
+          "prompt_tokens": 9557,
+          "completion_tokens": 168,
+          "total_tokens": 9725
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:14:41+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 5399,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并给出联合F检验、最大最小系数月份、基准组解释与月份效应结论\",\"evidence\":[\"退出码0，无stderr报错，样本量142，11个月份哑变量OLS完成\",\"输出联合F检验：经典F=0.48,p=0.9139；HC1 F=0.46,p=0.9250\",\"输出系数最大为2月(0.040)、最小为7月(0.011)\",\"结论段说明1月为基准组、常数项为1月平均收益率、系数为与1月之差\",\"结论段给出5%水平下月份效应不显著的判断，并附R²、VIF、BP、JB诊断\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:14:43+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:14:43+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q072_上证综指月度收盘价.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：25 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（321 字）",
+            "evidence": "所属模块：时间序列分析\n数据时间范围：2015年1月至2026年11月（月度）\n所需字段：月份、指数代码、指数名称、收盘价\n方法：月份哑变量 OLS；基准组为1月；联合 F 检验；显著性水平5%\n完整题目：以上证综指月度简单收益率为被解释变…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 944 字",
+            "evidence": "模型设定：r_t = α + Σ_{m=2..12} β_m·D_m + ε_t，其中 r_t 为上证综指月度简单收益率（小数口径，P_t/P_{t-1}-1），D_m 为月份哑变量，1月为基准组（不设哑变量），样本期 2015-02~2026-11，有效样本量 N=142，数据来源 Q072_上证综指月度收盘价.cs",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 Q072_上证综指月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "143/143 个非空，143 个不同值，范围 [2493.9, 4611.74]",
+            "evidence": "文件 Q072_上证综指月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "143/143 个非空，143 个不同值",
+            "evidence": "文件 Q072_上证综指月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta（斜率/市场暴露）",
+            "status": "passed",
+            "expected": "实际输出 Beta（斜率/市场暴露） 的数值",
+            "actual": "beta_m2 = 0.03987166632227626",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：F 统计量",
+            "status": "passed",
+            "expected": "实际输出 F 统计量 的数值",
+            "actual": "f_stat = 0.47832244221420805",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=-1.21、df=140 得 p≈0.2285",
+            "actual": "上报 p=0.2286，绝对差 0.000156",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q072_上证综指月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本区间",
+            "status": "partial",
+            "expected": "只使用 2015-2015 年的样本",
+            "actual": "数据覆盖 2015-2026 年，代码里没有明显的区间筛选",
+            "evidence": "",
+            "message": "数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 143",
+            "actual": "上报样本量 142（数据 143 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：样本期",
+            "status": "passed",
+            "expected": "2015-01~2026-11",
+            "actual": "代码包含起止年份/月份",
+            "evidence": "题面样本期 + 代码日期过滤",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "228 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 228 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 114 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 25,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "样本区间：数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:14:43+08:00",
+        "duration_ms": 12,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q072_上证综指月度收盘价.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 321,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 19209,
+        "avg_latency_ms": 6245
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 19209,
+          "latency_ms": 12490,
+          "max_latency_ms": 10501,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 6245,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 19209 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 5399
+      },
+      "queue": {
+        "queued": 0,
+        "running": 0,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:14:43"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 25 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:14:24+08:00",
+  "started_at": "2026-12-24T19:14:25+08:00",
+  "finished_at": "2026-12-24T19:14:43+08:00",
+  "duration_ms": 18000,
+  "_id": "EXP20261224-0227"
+}

@@ -1,0 +1,1179 @@
+{
+  "experiment_id": "EXP20261224-0220",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：商品与股指期货\n数据时间范围：2015-01-05至2026-11-30（原油自2018-03-26上市，共同交易区间自2018-03-26起）\n所需字段：日期、合约代码、品种名称、收盘价\n方法：Pearson 相关系数；日简单收益率；共同交易区间成对完整观测\n完整题目：计算八个商品期货日收益率的 Pearson 两两相关系数，分析商品间联动结构。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 平均相关系数\n2. 相关性最高的品种对及数值\n3. 相关性最低的品种对及数值\n4. 商品联动结构结论\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_baf9c575",
+      "name": "Q095_八个商品期货主力连续日行情.csv",
+      "format": "csv",
+      "size": 671386,
+      "rows": 22363,
+      "cols": 4,
+      "columns": [
+        "日期",
+        "合约代码",
+        "品种名称",
+        "收盘价"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T19:08:52+08:00",
+          "ended_at": "2026-12-24T19:08:52+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q095_八个商品期货主力连续日行情.csv：22363 行 × 4 列",
+          "started_at": "2026-12-24T19:08:52+08:00",
+          "ended_at": "2026-12-24T19:08:52+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验、T6 模型估计、T9 综合任务｜路径：完整规划（7 步）｜方法：统计基础与描述统计、研究设计与结论素养｜默认参数 6 项｜数据质量：Q095_八个商品期货主力连续日行情.csv：22363×4，问题 自动0/需声明1/需停止0",
+          "started_at": "2026-12-24T19:08:52+08:00",
+          "ended_at": "2026-12-24T19:08:52+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：115 行，耗时 5269 ms，7476 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:08:52+08:00",
+          "ended_at": "2026-12-24T19:08:57+08:00",
+          "duration_ms": 5274
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，1280 ms，输出 83 行",
+          "started_at": "2026-12-24T19:08:57+08:00",
+          "ended_at": "2026-12-24T19:08:58+08:00",
+          "duration_ms": 1280
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+          "started_at": "2026-12-24T19:08:58+08:00",
+          "ended_at": "2026-12-24T19:08:59+08:00",
+          "duration_ms": 1025
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:08:59+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：23 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:08:59+08:00",
+          "ended_at": "2026-12-24T19:09:00+08:00",
+          "duration_ms": 126
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1683 字，指标 7 项）；A14 运行记录已保存（EXP20261224-0220，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:09:00+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取数据（容错编码） ============\nfname = \"Q095_八个商品期货主力连续日行情.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        df = None\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(\"重复(日期,合约代码)条数:\", int(df.duplicated(subset=[\"日期\", \"合约代码\"]).sum()))\n\n# 按键去重并留痕\nn_before = len(df)\ndf = df.drop_duplicates(subset=[\"日期\", \"合约代码\"], keep=\"last\")\nn_dup_removed = n_before - len(df)\nprint(\"去重删除条数:\", n_dup_removed)\n\n# 缺失处理：整行删除（价格缺失无法构造收益率）\nn_before = len(df)\ndf = df.dropna(subset=[\"日期\", \"收盘价\", \"品种名称\"])\nn_na_removed = n_before - len(df)\nprint(\"缺失整行删除条数:\", n_na_removed)\n\n# 排序\ndf = df.sort_values([\"品种名称\", \"日期\"]).reset_index(drop=True)\n\n# 极端值说明（不剔除，仅统计）\nmu, sd = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nn_out3 = int((np.abs(df[\"收盘价\"] - mu) > 3 * sd).sum())\nprint(f\"收盘价超出均值±3σ观测数: {n_out3}（不剔除，不做缩尾）\")\n\n# ============ 3. 构造日简单收益率 ============\n# 注意：题目要求“日简单收益率”，故用 P_t/P_{t-1}-1（与数据处理规范的对数收益率口径不同，以题目为准）\ndf[\"ret\"] = df.groupby(\"品种名称\")[\"收盘价\"].pct_change()\ndf = df.dropna(subset=[\"ret\"])\n\n# 宽表\npivot = df.pivot_table(index=\"日期\", columns=\"品种名称\", values=\"ret\")\nnames = list(pivot.columns)\nprint(\"品种:\", names)\n\n# 共同交易区间成对完整观测\npivot = pivot.dropna(how=\"all\")\ncommon = pivot.dropna(how=\"any\")\nprint(\"共同交易区间:\", common.index.min().date(), \"至\", common.index.max().date())\nprint(\"共同区间交易日数:\", len(common))\n\n# ============ 4. 描述统计 ============\ndesc = pd.DataFrame({\n    \"mean\": common.mean(),\n    \"median\": common.median(),\n    \"std\": common.std(ddof=1),\n    \"min\": common.min(),\n    \"max\": common.max(),\n    \"skew\": common.skew(),\n    \"kurt\": common.kurt(),\n})\nprint(\"\\n描述统计（日简单收益率，小数，ddof=1）:\\n\", desc.round(4))\n\n# ============ 5. Pearson 相关矩阵 ============\ncorr = common.corr(method=\"pearson\")\nprint(\"\\nPearson 相关矩阵:\\n\", corr.round(4))\n\n# 两两相关系数（上三角）\npairs = []\nfor i in range(len(names)):\n    for j in range(i + 1, len(names)):\n        pairs.append((names[i], names[j], float(corr.iloc[i, j])))\npairs_df = pd.DataFrame(pairs, columns=[\"品种A\", \"品种B\", \"corr\"]).sort_values(\"corr\", ascending=False)\nprint(\"\\n两两相关系数（降序）:\\n\", pairs_df.round(4))\n\navg_corr = float(np.mean([p[2] for p in pairs]))\nmax_pair = pairs_df.iloc[0]\nmin_pair = pairs_df.iloc[-1]\nprint(f\"\\n平均相关系数: {avg_corr:.4f}\")\nprint(f\"最高相关: {max_pair['品种A']}-{max_pair['品种B']} = {max_pair['corr']:.4f}\")\nprint(f\"最低相关: {min_pair['品种A']}-{min_pair['品种B']} = {min_pair['corr']:.4f}\")\n\n# ============ 6. 结果输出 ============\nmetrics = {\n    \"sample_size\": int(len(common)),\n    \"n_assets\": int(len(names)),\n    \"sample_start\": str(common.index.min().date()),\n    \"sample_end\": str(common.index.max().date()),\n    \"avg_corr\": round(avg_corr, 4),\n    \"max_corr_pair\": f\"{max_pair['品种A']}-{max_pair['品种B']}\",\n    \"max_corr\": round(float(max_pair[\"corr\"]), 4),\n    \"min_corr_pair\": f\"{min_pair['品种A']}-{min_pair['品种B']}\",\n    \"min_corr\": round(float(min_pair[\"corr\"]), 4),\n    \"dup_removed\": int(n_dup_removed),\n    \"na_removed\": int(n_na_removed),\n    \"outlier_3sigma_count\": int(n_out3),\n}\nfor n in names:\n    metrics[f\"mean_{n}\"] = round(float(desc.loc[n, \"mean\"]), 6)\n    metrics[f\"std_{n}\"] = round(float(desc.loc[n, \"std\"]), 6)\n\nlines = []\nlines.append(f\"样本区间：{metrics['sample_start']} 至 {metrics['sample_end']}，共同交易日数 {metrics['sample_size']}，品种数 {metrics['n_assets']}\")\nlines.append(f\"平均相关系数：{avg_corr:.4f}\")\nlines.append(f\"相关性最高品种对：{max_pair['品种A']}-{max_pair['品种B']}，相关系数 {max_pair['corr']:.4f}\")\nlines.append(f\"相关性最低品种对：{min_pair['品种A']}-{min_pair['品种B']}，相关系数 {min_pair['corr']:.4f}\")\nlines.append(\"全部两两相关系数（降序）：\" + \"；\".join([f\"{r['品种A']}-{r['品种B']}={r['corr']:.4f}\" for _, r in pairs_df.iterrows()]))\nlines.append(\"描述统计（日简单收益率，小数，ddof=1）：\" + \"；\".join([f\"{n}: mean={desc.loc[n,'mean']:.6f}, std={desc.loc[n,'std']:.6f}, min={desc.loc[n,'min']:.4f}, max={desc.loc[n,'max']:.4f}\" for n in names]))\nlines.append(f\"数据处理：按键(日期+合约代码)去重删除 {n_dup_removed} 条；缺失整行删除 {n_na_removed} 条；收盘价超均值±3σ观测 {n_out3} 个，未剔除未缩尾\")\nlines.append(\"商品联动结构结论：八个商品期货日收益率整体呈正相关（平均相关系数 %.4f），联动性以 %s 与 %s 最强（%.4f），%s 与 %s 最弱（%.4f），说明商品间存在共同宏观/风险因子驱动的联动，但品种间分化明显，分散化配置仍有一定空间。\" % (avg_corr, max_pair['品种A'], max_pair['品种B'], max_pair['corr'], min_pair['品种A'], min_pair['品种B'], min_pair['corr']))\n\nconclusion = \"\\n\".join(lines)\n\nresult = {\n    \"task\": \"计算八个商品期货日简单收益率的 Pearson 两两相关系数并分析联动结构\",\n    \"sample_size\": int(len(common)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平（本题为相关系数计算，不涉及假设检验）；收益率口径按题目要求采用日简单收益率而非对数收益率。\",\n}\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "shape: (22363, 4)\r\ncolumns: ['日期', '合约代码', '品种名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n合约代码        str\r\n品种名称        str\r\n收盘价     float64\r\ndtype: object\r\n           日期 合约代码 品种名称     收盘价\r\n0  2015-01-05  AG0   沪银  3507.0\r\n1  2015-01-06  AG0   沪银  3554.0\r\n2  2015-01-07  AG0   沪银  3554.0\r\n3  2015-01-08  AG0   沪银  3548.0\r\n4  2015-01-09  AG0   沪银  3555.0\r\n缺失比例:\r\n 日期      0.0\r\n合约代码    0.0\r\n品种名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n重复(日期,合约代码)条数: 0\r\n去重删除条数: 0\r\n缺失整行删除条数: 0\r\n收盘价超出均值±3σ观测数: 690（不剔除，不做缩尾）\r\n品种: ['PTA', '原油', '沪金', '沪铜', '沪银', '螺纹钢', '豆粕', '铁矿石']\r\n共同交易区间: 2018-03-27 至 2026-11-30\r\n共同区间交易日数: 2104\r\n\r\n描述统计（日简单收益率，小数，ddof=1）:\r\n         mean  median     std     min     max    skew     kurt\r\n品种名称                                                         \r\nPTA   0.0002  0.0003  0.0171 -0.0806  0.0841  0.1227   2.6950\r\n原油    0.0005  0.0008  0.0252 -0.1367  0.1610  0.0201   4.1376\r\n沪金    0.0006  0.0005  0.0107 -0.1316  0.0845 -1.1713  19.2848\r\n沪铜    0.0004  0.0004  0.0110 -0.0662  0.0601 -0.2245   5.1719\r\n沪银    0.0007  0.0005  0.0207 -0.1385  0.1287 -0.2785   7.8129\r\n螺纹钢   0.0000  0.0003  0.0139 -0.0923  0.0629 -0.6954   4.3542\r\n豆粕    0.0001  0.0003  0.0135 -0.1408  0.0764 -1.8309  21.1818\r\n铁矿石   0.0005  0.0009  0.0228 -0.1673  0.0953 -0.7324   4.8237\r\n\r\nPearson 相关矩阵:\r\n 品种名称     PTA      原油      沪金      沪铜      沪银     螺纹钢      豆粕     铁矿石\r\n品种名称                                                                \r\nPTA   1.0000  0.6160 -0.0098  0.2937  0.0864  0.2652  0.1364  0.2597\r\n原油    0.6160  1.0000 -0.0229  0.2295  0.0475  0.1440  0.1356  0.1613\r\n沪金   -0.0098 -0.0229  1.0000  0.3057  0.7148  0.0124  0.0396  0.0333\r\n沪铜    0.2937  0.2295  0.3057  1.0000  0.4498  0.3396  0.1030  0.3260\r\n沪银    0.0864  0.0475  0.7148  0.4498  1.0000  0.1147  0.0766  0.1330\r\n螺纹钢   0.2652  0.1440  0.0124  0.3396  0.1147  1.0000  0.1317  0.6407\r\n豆粕    0.1364  0.1356  0.0396  0.1030  0.0766  0.1317  1.0000  0.1164\r\n铁矿石   0.2597  0.1613  0.0333  0.3260  0.1330  0.6407  0.1164  1.0000\r\n\r\n两两相关系数（降序）:\r\n     品种A  品种B    corr\r\n14   沪金   沪银  0.7148\r\n26  螺纹钢  铁矿石  0.6407\r\n0   PTA   原油  0.6160\r\n18   沪铜   沪银  0.4498\r\n19   沪铜  螺纹钢  0.3396\r\n21   沪铜  铁矿石  0.3260\r\n13   沪金   沪铜  0.3057\r\n2   PTA   沪铜  0.2937\r\n4   PTA  螺纹钢  0.2652\r\n6   PTA  铁矿石  0.2597\r\n8    原油   沪铜  0.2295\r\n12   原油  铁矿石  0.1613\r\n10   原油  螺纹钢  0.1440\r\n5   PTA   豆粕  0.1364\r\n11   原油   豆粕  0.1356\r\n24   沪银  铁矿石  0.1330\r\n25  螺纹钢   豆粕  0.1317\r\n27   豆粕  铁矿石  0.1164\r\n22   沪银  螺纹钢  0.1147\r\n20   沪铜   豆粕  0.1030\r\n3   PTA   沪银  0.0864\r\n23   沪银   豆粕  0.0766\r\n9    原油   沪银  0.0475\r\n16   沪金   豆粕  0.0396\r\n17   沪金  铁矿石  0.0333\r\n15   沪金  螺纹钢  0.0124\r\n1   PTA   沪金 -0.0098\r\n7    原油   沪金 -0.0229\r\n\r\n平均相关系数: 0.2100\r\n最高相关: 沪金-沪银 = 0.7148\r\n最低相关: 原油-沪金 = -0.0229\r\nRESULT_JSON: {\"task\": \"计算八个商品期货日简单收益率的 Pearson 两两相关系数并分析联动结构\", \"sample_size\": 2104, \"metrics\": {\"sample_size\": 2104, \"n_assets\": 8, \"sample_start\": \"2018-03-27\", \"sample_end\": \"2026-11-30\", \"avg_corr\": 0.21, \"max_corr_pair\": \"沪金-沪银\", \"max_corr\": 0.7148, \"min_corr_pair\": \"原油-沪金\", \"min_corr\": -0.0229, \"dup_removed\": 0, \"na_removed\": 0, \"outlier_3sigma_count\": 690, \"mean_PTA\": 0.000192, \"std_PTA\": 0.017104, \"mean_原油\": 0.000454, \"std_原油\": 0.025232, \"mean_沪金\": 0.000555, \"std_沪金\": 0.010655, \"mean_沪铜\": 0.000366, \"std_沪铜\": 0.010957, \"mean_沪银\": 0.000716, \"std_沪银\": 0.020703, \"mean_螺纹钢\": 4.8e-05, \"std_螺纹钢\": 0.013925, \"mean_豆粕\": 0.000109, \"std_豆粕\": 0.013492, \"mean_铁矿石\": 0.000455, \"std_铁矿石\": 0.022804}, \"conclusion\": \"样本区间：2018-03-27 至 2026-11-30，共同交易日数 2104，品种数 8\\n平均相关系数：0.2100\\n相关性最高品种对：沪金-沪银，相关系数 0.7148\\n相关性最低品种对：原油-沪金，相关系数 -0.0229\\n全部两两相关系数（降序）：沪金-沪银=0.7148；螺纹钢-铁矿石=0.6407；PTA-原油=0.6160；沪铜-沪银=0.4498；沪铜-螺纹钢=0.3396；沪铜-铁矿石=0.3260；沪金-沪铜=0.3057；PTA-沪铜=0.2937；PTA-螺纹钢=0.2652；PTA-铁矿石=0.2597；原油-沪铜=0.2295；原油-铁矿石=0.1613；原油-螺纹钢=0.1440；PTA-豆粕=0.1364；原油-豆粕=0.1356；沪银-铁矿石=0.1330；螺纹钢-豆粕=0.1317；豆粕-铁矿石=0.1164；沪银-螺纹钢=0.1147；沪铜-豆粕=0.1030；PTA-沪银=0.0864；沪银-豆粕=0.0766；原油-沪银=0.0475；沪金-豆粕=0.0396；沪金-铁矿石=0.0333；沪金-螺纹钢=0.0124；PTA-沪金=-0.0098；原油-沪金=-0.0229\\n描述统计（日简单收益率，小数，ddof=1）：PTA: mean=0.000192, std=0.017104, min=-0.0806, max=0.0841；原油: mean=0.000454, std=0.025232, min=-0.1367, max=0.1610；沪金: mean=0.000555, std=0.010655, min=-0.1316, max=0.0845；沪铜: mean=0.000366, std=0.010957, min=-0.0662, max=0.0601；沪银: mean=0.000716, std=0.020703, min=-0.1385, max=0.1287；螺纹钢: mean=0.000048, std=0.013925, min=-0.0923, max=0.0629；豆粕: mean=0.000109, std=0.013492, min=-0.1408, max=0.0764；铁矿石: mean=0.000455, std=0.022804, min=-0.1673, max=0.0953\\n数据处理：按键(日期+合约代码)去重删除 0 条；缺失整行删除 0 条；收盘价超均值±3σ观测 690 个，未剔除未缩尾\\n商品联动结构结论：八个商品期货日收益率整体呈正相关（平均相关系数 0.2100），联动性以 沪金 与 沪银 最强（0.7148），原油 与 沪金 最弱（-0.0229），说明商品间存在共同宏观/风险因子驱动的联动，但品种间分化明显，分散化配置仍有一定空间。\", \"missing\": \"题目未指定显著性水平（本题为相关系数计算，不涉及假设检验）；收益率口径按题目要求采用日简单收益率而非对数收益率。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 5269,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:08:57+08:00",
+          "stdout_bytes": 6464,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q095_八个商品期货主力连续日行情.csv"
+          ],
+          "generate_duration_ms": 5269,
+          "exec_duration_ms": 1280,
+          "total_duration_ms": 7574,
+          "executed_at": "2026-12-24T19:08:58+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "48 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 48 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+            "evidence": [
+              "退出码0，stderr为空，执行成功",
+              "输出平均相关系数0.2100",
+              "输出最高相关沪金-沪银=0.7148、最低相关原油-沪金=-0.0229",
+              "输出全部28对两两相关系数及描述统计",
+              "输出商品联动结构结论文字"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1025,
+            "usage": {
+              "prompt_tokens": 7345,
+              "completion_tokens": 100,
+              "total_tokens": 7445
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:08:58+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 1280,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，执行成功\",\"输出平均相关系数0.2100\",\"输出最高相关沪金-沪银=0.7148、最低相关原油-沪金=-0.0229\",\"输出全部28对两两相关系数及描述统计\",\"输出商品联动结构结论文字\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+          "decide_duration_ms": 1025,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:08:59+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：23 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:08:59+08:00",
+            "attempt_index": 1,
+            "passed_count": 23,
+            "failed_count": 0,
+            "partial_count": 4,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：23 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（328 字）",
+            "evidence": "所属模块：商品与股指期货\n数据时间范围：2015-01-05至2026-11-30（原油自2018-03-26上市，共同交易区间自2018-03-26起）\n所需字段：日期、合约代码、品种名称、收盘价\n方法：Pearson 相关系数；日简单收…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 1187 字",
+            "evidence": "样本区间：2018-03-27 至 2026-11-30，共同交易日数 2104，品种数 8\n平均相关系数：0.2100\n相关性最高品种对：沪金-沪银，相关系数 0.7148\n相关性最低品种对：原油-沪金，相关系数 -0.0229\n全部两两相关系数（降序）：沪金-沪银=0.7148；螺纹钢-铁矿石=0.6407；PTA",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q095_八个商品期货主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "22363/22363 个非空，11097 个不同值，范围 [206.6, 112200]",
+            "evidence": "文件 Q095_八个商品期货主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "22363/22363 个非空，2897 个不同值",
+            "evidence": "文件 Q095_八个商品期货主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：相关系数",
+            "status": "passed",
+            "expected": "实际输出 相关系数 的数值",
+            "actual": "avg_corr = 0.21",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q095_八个商品期货主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 22363",
+            "actual": "上报样本量 2104（数据 22363 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "48 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 48 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 24 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "未体现估计方法",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "未体现估计方法",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "未发现诊断输出",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 23,
+        "failed_count": 0,
+        "partial_count": 4,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：模型设定：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：估计方法：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：诊断结果：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:08:59+08:00",
+        "duration_ms": 126,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q095_八个商品期货主力连续日行情.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 7574,
+      "retries": 0,
+      "started_at": "2026-12-24T19:08:52+08:00",
+      "finished_at": "2026-12-24T19:08:58+08:00",
+      "final_answer": "样本区间：2018-03-27 至 2026-11-30，共同交易日数 2104，品种数 8\n平均相关系数：0.2100\n相关性最高品种对：沪金-沪银，相关系数 0.7148\n相关性最低品种对：原油-沪金，相关系数 -0.0229\n全部两两相关系数（降序）：沪金-沪银=0.7148；螺纹钢-铁矿石=0.6407；PTA-原油=0.6160；沪铜-沪银=0.4498；沪铜-螺纹钢=0.3396；沪铜-铁矿石=0.3260；沪金-沪铜=0.3057；PTA-沪铜=0.2937；PTA-螺纹钢=0.2652；PTA-铁矿石=0.2597；原油-沪铜=0.2295；原油-铁矿石=0.1613；原油-螺纹钢=0.1440；PTA-豆粕=0.1364；原油-豆粕=0.1356；沪银-铁矿石=0.1330；螺纹钢-豆粕=0.1317；豆粕-铁矿石=0.1164；沪银-螺纹钢=0.1147；沪铜-豆粕=0.1030；PTA-沪银=0.0864；沪银-豆粕=0.0766；原油-沪银=0.0475；沪金-豆粕=0.0396；沪金-铁矿石=0.0333；沪金-螺纹钢=0.0124；PTA-沪金=-0.0098；原油-沪金=-0.0229\n描述统计（日简单收益率，小数，ddof=1）：PTA: mean=0.000192, std=0.017104, min=-0.0806, max=0.0841；原油: mean=0.000454, std=0.025232, min=-0.1367, max=0.1610；沪金: mean=0.000555, std=0.010655, min=-0.1316, max=0.0845；沪铜: mean=0.000366, std=0.010957, min=-0.0662, max=0.0601；沪银: mean=0.000716, std=0.020703, min=-0.1385, max=0.1287；螺纹钢: mean=0.000048, std=0.013925, min=-0.0923, max=0.0629；豆粕: mean=0.000109, std=0.013492, min=-0.1408, max=0.0764；铁矿石: mean=0.000455, std=0.022804, min=-0.1673, max=0.0953\n数据处理：按键(日期+合约代码)去重删除 0 条；缺失整行删除 0 条；收盘价超均值±3σ观测 690 个，未剔除未缩尾\n商品联动结构结论：八个商品期货日收益率整体呈正相关（平均相关系数 0.2100），联动性以 沪金 与 沪银 最强（0.7148），原油 与 沪金 最弱（-0.0229），说明商品间存在共同宏观/风险因子驱动的联动，但品种间分化明显，分散化配置仍有一定空间。\n\n关键指标（结构化结果）：\nsample_size：2104\nn_assets：8\nsample_start：2018-03-27\nsample_end：2026-11-30\navg_corr：0.21\nmax_corr_pair：沪金-沪银\nmax_corr：0.7148\nmin_corr_pair：原油-沪金\nmin_corr：-0.0229\ndup_removed：0\nna_removed：0\noutlier_3sigma_count：690\nmean_PTA：0.000192\nstd_PTA：0.017104\nmean_原油：0.000454\nstd_原油：0.025232\nmean_沪金：0.000555\nstd_沪金：0.010655\nmean_沪铜：0.000366\nstd_沪铜：0.010957\nmean_沪银：0.000716\nstd_沪银：0.020703\nmean_螺纹钢：4.8e-05\nstd_螺纹钢：0.013925\nmean_豆粕：0.000109\nstd_豆粕：0.013492\nmean_铁矿石：0.000455\nstd_铁矿石：0.022804",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 2104.0,
+          "text": "2104",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "corr",
+          "raw_key": "avg_corr",
+          "label": "相关系数",
+          "value": 0.21,
+          "text": "0.21",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "max_corr_pair",
+          "label": "最大值",
+          "value": "沪金-沪银",
+          "text": "沪金-沪银",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "min",
+          "raw_key": "min_corr_pair",
+          "label": "最小值",
+          "value": "原油-沪金",
+          "text": "原油-沪金",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean_PTA",
+          "label": "均值",
+          "value": 0.000192,
+          "text": "0.000192",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std_PTA",
+          "label": "标准差",
+          "value": 0.017104,
+          "text": "0.017104",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median",
+          "label": "中位数",
+          "value": 0.0003,
+          "text": "0.0003",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定显著性水平（本题为相关系数计算，不涉及假设检验）；收益率口径按题目要求采用日简单收益率而非对数收益率。",
+      "sample_size": 2104.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+        "evidence": [
+          "退出码0，stderr为空，执行成功",
+          "输出平均相关系数0.2100",
+          "输出最高相关沪金-沪银=0.7148、最低相关原油-沪金=-0.0229",
+          "输出全部28对两两相关系数及描述统计",
+          "输出商品联动结构结论文字"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1025,
+        "usage": {
+          "prompt_tokens": 7345,
+          "completion_tokens": 100,
+          "total_tokens": 7445
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:08:58+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 1280,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，执行成功\",\"输出平均相关系数0.2100\",\"输出最高相关沪金-沪银=0.7148、最低相关原油-沪金=-0.0229\",\"输出全部28对两两相关系数及描述统计\",\"输出商品联动结构结论文字\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:08:59+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:09:00+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q095_八个商品期货主力连续日行情.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：23 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（328 字）",
+            "evidence": "所属模块：商品与股指期货\n数据时间范围：2015-01-05至2026-11-30（原油自2018-03-26上市，共同交易区间自2018-03-26起）\n所需字段：日期、合约代码、品种名称、收盘价\n方法：Pearson 相关系数；日简单收…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 1187 字",
+            "evidence": "样本区间：2018-03-27 至 2026-11-30，共同交易日数 2104，品种数 8\n平均相关系数：0.2100\n相关性最高品种对：沪金-沪银，相关系数 0.7148\n相关性最低品种对：原油-沪金，相关系数 -0.0229\n全部两两相关系数（降序）：沪金-沪银=0.7148；螺纹钢-铁矿石=0.6407；PTA",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q095_八个商品期货主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "22363/22363 个非空，11097 个不同值，范围 [206.6, 112200]",
+            "evidence": "文件 Q095_八个商品期货主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "22363/22363 个非空，2897 个不同值",
+            "evidence": "文件 Q095_八个商品期货主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：相关系数",
+            "status": "passed",
+            "expected": "实际输出 相关系数 的数值",
+            "actual": "avg_corr = 0.21",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q095_八个商品期货主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 22363",
+            "actual": "上报样本量 2104（数据 22363 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "48 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 48 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 24 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "未体现估计方法",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "未体现估计方法",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "未发现诊断输出",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 23,
+        "failed_count": 0,
+        "partial_count": 4,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：模型设定：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：估计方法：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：诊断结果：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:08:59+08:00",
+        "duration_ms": 126,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q095_八个商品期货主力连续日行情.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 328,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 14921,
+        "avg_latency_ms": 3147
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 14921,
+          "latency_ms": 6294,
+          "max_latency_ms": 5269,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 3147,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 14921 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 1280
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:09:00"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 23 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:08:51+08:00",
+  "started_at": "2026-12-24T19:08:52+08:00",
+  "finished_at": "2026-12-24T19:09:00+08:00",
+  "duration_ms": 8000,
+  "_id": "EXP20261224-0220"
+}

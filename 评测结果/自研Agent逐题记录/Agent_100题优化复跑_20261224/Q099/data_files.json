@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Q099_CPI与PPI月度数据.csv",
+    "size": 2602,
+    "sha256": "80510aa43bddad31e77fd46a3b3194d1547aca22103f79a7e08785dbb4d1ce16",
+    "rows": 143,
+    "cols": 3,
+    "columns": [
+      "月份",
+      "CPI当月同比",
+      "PPI当月同比"
+    ]
+  }
+]

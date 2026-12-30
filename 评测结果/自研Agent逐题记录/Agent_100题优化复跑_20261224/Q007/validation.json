@@ -1,0 +1,43 @@
+{
+  "failed": [],
+  "partial": [
+    {
+      "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "代码中体现聚类标准误",
+      "actual": "未在代码中找到聚类设置",
+      "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+      "fatal": false
+    },
+    {
+      "name": "规则核对：输出要素：检验统计量与 p 值",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "按表9-1 必须输出：检验统计量与 p 值",
+      "actual": "未发现检验结果",
+      "message": "必需要素未完整给出，按第九章不得宣布完成",
+      "fatal": false
+    }
+  ],
+  "unverifiable": [
+    {
+      "name": "题目是否点名指标",
+      "category": "metric",
+      "status": "unverifiable",
+      "expected": "题目里明确要求输出某些统计指标",
+      "actual": "题目没有点名具体指标，A12 不擅自补充要求",
+      "message": "没有显式指标要求，只能检查执行结果与数据一致性",
+      "fatal": false
+    },
+    {
+      "name": "独立重算 CAPM",
+      "category": "calculation",
+      "status": "unverifiable",
+      "expected": "能从原始数据唯一确定因变量与市场因子并重算",
+      "actual": "数据里找不到市场收益/市场超额收益列（候选：mkt_excess、mkt_rf、rm_rf、market_excess、mkt_excess_ret…）",
+      "message": "数据不足或列名无法唯一对应，未做数值比较（不编造计算值）",
+      "fatal": false
+    }
+  ]
+}

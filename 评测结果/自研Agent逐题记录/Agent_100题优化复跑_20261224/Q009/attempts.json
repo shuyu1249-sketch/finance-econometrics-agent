@@ -1,0 +1,188 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom scipy import stats\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ============ 1. 读取数据（容错编码） ============\nfname = \"D02_ETF及指数日度收益_跟踪误差.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"代码\"] = df[\"代码\"].astype(str).str.strip().str.zfill(6)\nprint(\"日期范围:\", df[\"日期\"].min(), \"至\", df[\"日期\"].max())\nprint(\"代码清单:\", sorted(df[\"代码\"].unique()))\n\n# 重复键检查\ndup = df.duplicated(subset=[\"代码\", \"日期\"]).sum()\nprint(\"重复(代码,日期)记录数:\", dup)\nif dup > 0:\n    df = df.drop_duplicates(subset=[\"代码\", \"日期\"], keep=\"first\")\n    print(\"已按键去重，剩余行数:\", len(df))\n\n# 异常值说明（不剔除）\nfor col in [\"收盘价_点\", \"日收益率\", \"日对数收益率\"]:\n    s = pd.to_numeric(df[col], errors=\"coerce\")\n    mu, sd = s.mean(), s.std(ddof=1)\n    n_out = int(((s - mu).abs() > 3 * sd).sum())\n    print(f\"{col}: 均值={mu:.6f}, 标准差={sd:.6f}, 超3σ观测数={n_out}（不剔除）\")\n\n# 时间连续性检查\nfor code in [\"510050\", \"000016\", \"510300\", \"000300\", \"510500\", \"000905\"]:\n    sub = df[df[\"代码\"] == code].sort_values(\"日期\")\n    gaps = sub[\"日期\"].diff().dt.days.dropna()\n    print(f\"{code}: 交易日数={len(sub)}, 最大间隔天数={gaps.max() if len(gaps) else 'NA'}\")\n\n# ============ 3. 配对与样本构造 ============\npairs = [(\"510050\", \"000016\", \"上证50\"),\n         (\"510300\", \"000300\", \"沪深300\"),\n         (\"510500\", \"000905\", \"中证500\")]\nstart, end = pd.Timestamp(\"2014-01-02\"), pd.Timestamp(\"2025-12-31\")\nANNUAL_FACTOR = 252\n\ndf[\"日收益率\"] = pd.to_numeric(df[\"日收益率\"], errors=\"coerce\")\n\nrecords = []\nactive_series = {}\nreg_results = {}\n\nfor etf, idx, label in pairs:\n    e = df[(df[\"代码\"] == etf)][[\"日期\", \"日收益率\"]].rename(columns={\"日收益率\": \"r_etf\"})\n    i = df[(df[\"代码\"] == idx)][[\"日期\", \"日收益率\"]].rename(columns={\"日收益率\": \"r_idx\"})\n    m = pd.merge(e, i, on=\"日期\", how=\"inner\")\n    m = m[(m[\"日期\"] >= start) & (m[\"日期\"] <= end)]\n    # 首日收益率缺失，剔除；不填0\n    m = m.dropna(subset=[\"r_etf\", \"r_idx\"]).sort_values(\"日期\").reset_index(drop=True)\n    m[\"active\"] = m[\"r_etf\"] - m[\"r_idx\"]\n    n = len(m)\n    mean_active = m[\"active\"].mean()\n    std_active = m[\"active\"].std(ddof=1)\n    te = std_active * np.sqrt(ANNUAL_FACTOR)\n    t_stat, p_val = stats.ttest_1samp(m[\"active\"].to_numpy(), 0.0)\n\n    # 跟踪回归\n    X = sm.add_constant(m[\"r_idx\"].to_numpy())\n    ols = sm.OLS(m[\"r_etf\"].to_numpy(), X).fit()\n    ols_hc1 = sm.OLS(m[\"r_etf\"].to_numpy(), X).fit(cov_type=\"HC1\")\n    alpha = ols.params[0]\n    beta = ols.params[1]\n    se_alpha = ols.bse[0]\n    se_beta = ols.bse[1]\n    se_beta_hc1 = ols_hc1.bse[1]\n    t_beta = ols.tvalues[1]\n    p_beta = ols.pvalues[1]\n    r2 = ols.rsquared\n    adj_r2 = ols.rsquared_adj\n    resid_sd = np.sqrt(ols.mse_resid)\n\n    active_series[label] = m[[\"日期\", \"active\"]].copy()\n    reg_results[label] = ols\n\n    records.append({\n        \"配对\": f\"{etf} vs {idx}（{label}）\",\n        \"有效样本数\": n,\n        \"平均日跟踪偏离(bp)\": mean_active * 1e4,\n        \"跟踪偏离标准差(bp)\": std_active * 1e4,\n        \"年化TE(%)\": te * 100,\n        \"t\": t_stat,\n        \"p\": p_val,\n        \"alpha\": alpha,\n        \"beta\": beta,\n        \"se_beta\": se_beta,\n        \"se_beta_hc1\": se_beta_hc1,\n        \"R2\": r2,\n        \"adj_R2\": adj_r2,\n        \"残差标准差\": resid_sd,\n        \"样本起始\": str(m[\"日期\"].min().date()),\n        \"样本结束\": str(m[\"日期\"].max().date()),\n    })\n\nsummary = pd.DataFrame(records)\npd.set_option(\"display.width\", 250)\npd.set_option(\"display.max_columns\", 50)\nprint(\"\\n===== 三组配对汇总表 =====\")\nprint(summary.to_string(index=False))\n\n# 跟踪误差最大/最小\nte_max_row = summary.loc[summary[\"年化TE(%)\"].idxmax()]\nte_min_row = summary.loc[summary[\"年化TE(%)\"].idxmin()]\nprint(f\"\\nTE最大: {te_max_row['配对']} = {te_max_row['年化TE(%)']:.4f}%\")\nprint(f\"TE最小: {te_min_row['配对']} = {te_min_row['年化TE(%)']:.4f}%\")\n\n# 日跟踪偏离走势图\nfig, ax = plt.subplots(figsize=(12, 6))\nfor label, s in active_series.items():\n    ax.plot(s[\"日期\"], s[\"active\"] * 1e4, label=label, linewidth=0.8)\nax.axhline(0, color=\"black\", linewidth=0.6)\nax.set_title(\"日跟踪偏离走势（bp）\")\nax.set_xlabel(\"日期\")\nax.set_ylabel(\"active (bp)\")\nax.legend()\nplt.tight_layout()\nplt.savefig(\"tracking_deviation.png\", dpi=120)\nplt.close()\nprint(\"已保存走势图 tracking_deviation.png\")\n\n# ============ 4. 组装 RESULT_JSON ============\nmetrics = {\n    \"annual_factor\": ANNUAL_FACTOR,\n    \"sample_start\": str(start.date()),\n    \"sample_end\": str(end.date()),\n}\nfor _, r in summary.iterrows():\n    key = r[\"配对\"].split(\"（\")[1].rstrip(\"）\")\n    metrics[f\"sample_size_{key}\"] = int(r[\"有效样本数\"])\n    metrics[f\"mean_active_bp_{key}\"] = float(r[\"平均日跟踪偏离(bp)\"])\n    metrics[f\"std_active_bp_{key}\"] = float(r[\"跟踪偏离标准差(bp)\"])\n    metrics[f\"te_annual_pct_{key}\"] = float(r[\"年化TE(%)\"])\n    metrics[f\"t_active_{key}\"] = float(r[\"t\"])\n    metrics[f\"p_active_{key}\"] = float(r[\"p\"])\n    metrics[f\"alpha_{key}\"] = float(r[\"alpha\"])\n    metrics[f\"beta_{key}\"] = float(r[\"beta\"])\n    metrics[f\"se_beta_{key}\"] = float(r[\"se_beta\"])\n    metrics[f\"se_beta_hc1_{key}\"] = float(r[\"se_beta_hc1\"])\n    metrics[f\"r2_{key}\"] = float(r[\"R2\"])\n    metrics[f\"adj_r2_{key}\"] = float(r[\"adj_R2\"])\n    metrics[f\"resid_sd_{key}\"] = float(r[\"残差标准差\"])\n\nmetrics[\"te_max_pair\"] = te_max_row[\"配对\"]\nmetrics[\"te_max_pct\"] = float(te_max_row[\"年化TE(%)\"])\nmetrics[\"te_min_pair\"] = te_min_row[\"配对\"]\nmetrics[\"te_min_pct\"] = float(te_min_row[\"年化TE(%)\"])\n\n# 结论答题卡\nlines = []\nlines.append(\"【三组配对汇总表】\")\nfor _, r in summary.iterrows():\n    lines.append(\n        f\"{r['配对']}：有效样本数={int(r['有效样本数'])}，平均日跟踪偏离={r['平均日跟踪偏离(bp)']:.4f}bp，\"\n        f\"跟踪偏离标准差={r['跟踪偏离标准差(bp)']:.4f}bp，年化TE={r['年化TE(%)']:.4f}%，\"\n        f\"t={r['t']:.2f}，p={r['p']:.4f}，α={r['alpha']:.6f}，β={r['beta']:.4f}，\"\n        f\"β标准误={r['se_beta']:.4f}（HC1={r['se_beta_hc1']:.4f}），R²={r['R2']:.4f}，\"\n        f\"调整R²={r['adj_R2']:.4f}，残差标准差={r['残差标准差']:.6f}\"\n    )\nlines.append(\"【逐组年化跟踪误差】\")\nfor _, r in summary.iterrows():\n    lines.append(f\"{r['配对']}：年化TE={r['年化TE(%)']:.4f}%\")\nlines.append(\"【逐组β与R²】\")\nfor _, r in summary.iterrows():\n    lines.append(f\"{r['配对']}：β={r['beta']:.4f}，R²={r['R2']:.4f}\")\nlines.append(f\"【跟踪误差最大与最小】最大：{te_max_row['配对']}（{te_max_row['年化TE(%)']:.4f}%）；\"\n             f\"最小：{te_min_row['配对']}（{te_min_row['年化TE(%)']:.4f}%）\")\nlines.append(\"【解释边界】跟踪误差衡量的是日收益偏离（active_t = r_ETF − r_index）的波动，\"\n             \"不是ETF与指数累计收益之差；ETF与价格指数的累计收益差还受分红处理、指数口径（价格指数vs全收益指数）\"\n             \"与费用等因素影响，不能直接归因于管理能力。\")\nlines.append(\"【检验说明】对每组 active_t 做单样本双侧t检验，H0：平均日跟踪偏离=0，H1：≠0，显著性水平5%；\"\n             \"跟踪回归 r_ETF = α + β·r_index + ε 用OLS估计，同时报告经典标准误与HC1稳健标准误，α、β均为日频不年化。\")\nlines.append(\"【数据处理】按代码补足6位后匹配，仅保留ETF与指数同时有有效收益的交易日，首日收益率缺失直接剔除不填0；\"\n             \"未对收益率缩尾，超3σ观测仅作说明不剔除；重复(代码,日期)按键去重。\")\n\nresult = {\n    \"task\": \"比较三组A股ETF与其跟踪指数的日跟踪偏离、年化跟踪误差与跟踪回归特征\",\n    \"sample_size\": int(summary[\"有效样本数\"].sum()),\n    \"metrics\": metrics,\n    \"conclusion\": \"\\n\".join(lines),\n    \"missing\": \"题目未提供ETF规模、指数成分宽度与复制方式字段，相关经济解释仅作定性说明；无风险利率字段未提供，本题未涉及。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码=utf-8\r\nshape: (20413, 8)\r\ncolumns: ['日期', '代码', '名称', '资产类型', '收盘价_点', '日收益率', '日对数收益率', '复权标志']\r\ndtypes:\r\n 日期            str\r\n代码          int64\r\n名称            str\r\n资产类型          str\r\n收盘价_点     float64\r\n日收益率      float64\r\n日对数收益率    float64\r\n复权标志          str\r\ndtype: object\r\n缺失比例:\r\n 日期        0.000000\r\n代码        0.000000\r\n名称        0.000000\r\n资产类型      0.000000\r\n收盘价_点     0.000000\r\n日收益率      0.000294\r\n日对数收益率    0.000294\r\n复权标志      0.000000\r\ndtype: float64\r\n           日期      代码         名称 资产类型  收盘价_点      日收益率    日对数收益率 复权标志\r\n0  2014-01-02  510050  华夏上证50ETF  ETF  2.138       NaN       NaN  前复权\r\n1  2014-01-03  510050  华夏上证50ETF  ETF  2.111 -0.012629 -0.012709  前复权\r\n2  2014-01-06  510050  华夏上证50ETF  ETF  2.085 -0.012316 -0.012393  前复权\r\n3  2014-01-07  510050  华夏上证50ETF  ETF  2.084 -0.000480 -0.000480  前复权\r\n4  2014-01-08  510050  华夏上证50ETF  ETF  2.085  0.000480  0.000480  前复权\r\n日期范围: 2010-01-04 00:00:00 至 2025-12-31 00:00:00\r\n代码清单: ['000016', '000300', '000905', '510050', '510300', '510500']\r\n重复(代码,日期)记录数: 0\r\n收盘价_点: 均值=2177.345552, 标准差=2216.955360, 超3σ观测数=30（不剔除）\r\n日收益率: 均值=0.000269, 标准差=0.014238, 超3σ观测数=361（不剔除）\r\n日对数收益率: 均值=0.000167, 标准差=0.014294, 超3σ观测数=350（不剔除）\r\n510050: 交易日数=2919, 最大间隔天数=11.0\r\n000016: 交易日数=3886, 最大间隔天数=11.0\r\n510300: 交易日数=2919, 最大间隔天数=11.0\r\n000300: 交易日数=3886, 最大间隔天数=11.0\r\n510500: 交易日数=2917, 最大间隔天数=11.0\r\n000905: 交易日数=3886, 最大间隔天数=11.0\r\n\r\n===== 三组配对汇总表 =====\r\n                     配对  有效样本数  平均日跟踪偏离(bp)  跟踪偏离标准差(bp)  年化TE(%)        t        p    alpha     beta  se_beta  se_beta_hc1       R2   adj_R2    残差标准差       样本起始       样本结束\r\n 510050 vs 000016（上证50）   2918     0.155206    23.501182 3.730697 0.356748 0.721307 0.000057 0.870247 0.002140     0.005331 0.982676 0.982670 0.001563 2014-01-03 2025-12-31\r\n510300 vs 000300（沪深300）   2918     0.443635    29.370693 4.662453 0.815933 0.414605 0.000059 0.956624 0.003939     0.012024 0.952893 0.952877 0.002878 2014-01-03 2025-12-31\r\n510500 vs 000905（中证500）   2916     0.812780    37.942430 6.023174 1.156756 0.247467 0.000072 1.025610 0.004450     0.011461 0.947993 0.947975 0.003774 2014-01-03 2025-12-31\r\n\r\nTE最大: 510500 vs 000905（中证500） = 6.0232%\r\nTE最小: 510050 vs 000016（上证50） = 3.7307%\r\n已保存走势图 tracking_deviation.png\r\nRESULT_JSON: {\"task\": \"比较三组A股ETF与其跟踪指数的日跟踪偏离、年化跟踪误差与跟踪回归特征\", \"sample_size\": 8752, \"metrics\": {\"annual_factor\": 252, \"sample_start\": \"2014-01-02\", \"sample_end\": \"2025-12-31\", \"sample_size_上证50\": 2918, \"mean_active_bp_上证50\": 0.1552058213874917, \"std_active_bp_上证50\": 23.501181882454027, \"te_annual_pct_上证50\": 3.730696966624209, \"t_active_上证50\": 0.3567475068307511, \"p_active_上证50\": 0.721306640493351, \"alpha_上证50\": 5.6932926808877226e-05, \"beta_上证50\": 0.8702471077072421, \"se_beta_上证50\": 0.002139789814330948, \"se_beta_hc1_上证50\": 0.005331228714443075, \"r2_上证50\": 0.9826757354602293, \"adj_r2_上证50\": 0.9826697943544201, \"resid_sd_上证50\": 0.0015632083745908067, \"sample_size_沪深300\": 2918, \"mean_active_bp_沪深300\": 0.44363548117073787, \"std_active_bp_沪深300\": 29.370693176655656, \"te_annual_pct_沪深300\": 4.662452998740752, \"t_active_沪深300\": 0.8159334171225858, \"p_active_沪深300\": 0.4146048391227582, \"alpha_沪深300\": 5.8614132559188044e-05, \"beta_沪深300\": 0.9566238189441947, \"se_beta_沪深300\": 0.003938847507331862, \"se_beta_hc1_沪深300\": 0.012023811577112587, \"r2_沪深300\": 0.9528927763741643, \"adj_r2_沪深300\": 0.9528766216335518, \"resid_sd_沪深300\": 0.0028783293942434398, \"sample_size_中证500\": 2916, \"mean_active_bp_中证500\": 0.8127803874556663, \"std_active_bp_中证500\": 37.94242973161236, \"te_annual_pct_中证500\": 6.02317399244337, \"t_active_中证500\": 1.1567562023061002, \"p_active_中证500\": 0.2474667660230089, \"alpha_中证500\": 7.245646894482968e-05, \"beta_中证500\": 1.0256097289856925, \"se_beta_中证500\": 0.004450056011489459, \"se_beta_hc1_中证500\": 0.011461352908693982, \"r2_中证500\": 0.9479930492289057, \"adj_r2_中证500\": 0.9479752019568497, \"resid_sd_中证500\": 0.003773510578353113, \"te_max_pair\": \"510500 vs 000905（中证500）\", \"te_max_pct\": 6.02317399244337, \"te_min_pair\": \"510050 vs 000016（上证50）\", \"te_min_pct\": 3.730696966624209}, \"conclusion\": \"【三组配对汇总表】\\n510050 vs 000016（上证50）：有效样本数=2918，平均日跟踪偏离=0.1552bp，跟踪偏离标准差=23.5012bp，年化TE=3.7307%，t=0.36，p=0.7213，α=0.000057，β=0.8702，β标准误=0.0021（HC1=0.0053），R²=0.9827，调整R²=0.9827，残差标准差=0.001563\\n510300 vs 000300（沪深300）：有效样本数=2918，平均日跟踪偏离=0.4436bp，跟踪偏离标准差=29.3707bp，年化TE=4.6625%，t=0.82，p=0.4146，α=0.000059，β=0.9566，β标准误=0.0039（HC1=0.0120），R²=0.9529，调整R²=0.9529，残差标准差=0.002878\\n510500 vs 000905（中证500）：有效样本数=2916，平均日跟踪偏离=0.8128bp，跟踪偏离标准差=37.9424bp，年化TE=6.0232%，t=1.16，p=0.2475，α=0.000072，β=1.0256，β标准误=0.0045（HC1=0.0115），R²=0.9480，调整R²=0.9480，残差标准差=0.003774\\n【逐组年化跟踪误差】\\n510050 vs 000016（上证50）：年化TE=3.7307%\\n510300 vs 000300（沪深300）：年化TE=4.6625%\\n510500 vs 000905（中证500）：年化TE=6.0232%\\n【逐组β与R²】\\n510050 vs 000016（上证50）：β=0.8702，R²=0.9827\\n510300 vs 000300（沪深300）：β=0.9566，R²=0.9529\\n510500 vs 000905（中证500）：β=1.0256，R²=0.9480\\n【跟踪误差最大与最小】最大：510500 vs 000905（中证500）（6.0232%）；最小：510050 vs 000016（上证50）（3.7307%）\\n【解释边界】跟踪误差衡量的是日收益偏离（active_t = r_ETF − r_index）的波动，不是ETF与指数累计收益之差；ETF与价格指数的累计收益差还受分红处理、指数口径（价格指数vs全收益指数）与费用等因素影响，不能直接归因于管理能力。\\n【检验说明】对每组 active_t 做单样本双侧t检验，H0：平均日跟踪偏离=0，H1：≠0，显著性水平5%；跟踪回归 r_ETF = α + β·r_index + ε 用OLS估计，同时报告经典标准误与HC1稳健标准误，α、β均为日频不年化。\\n【数据处理】按代码补足6位后匹配，仅保留ETF与指数同时有有效收益的交易日，首日收益率缺失直接剔除不填0；未对收益率缩尾，超3σ观测仅作说明不剔除；重复(代码,日期)按键去重。\", \"missing\": \"题目未提供ETF规模、指数成分宽度与复制方式字段，相关经济解释仅作定性说明；无风险利率字段未提供，本题未涉及。\"}\r\n",
+    "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 26085 (\\N{CJK UNIFIED IDEOGRAPH-65E5}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 26399 (\\N{CJK UNIFIED IDEOGRAPH-671F}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 36319 (\\N{CJK UNIFIED IDEOGRAPH-8DDF}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 36394 (\\N{CJK UNIFIED IDEOGRAPH-8E2A}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 20559 (\\N{CJK UNIFIED IDEOGRAPH-504F}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 31163 (\\N{CJK UNIFIED IDEOGRAPH-79BB}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 36208 (\\N{CJK UNIFIED IDEOGRAPH-8D70}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 21183 (\\N{CJK UNIFIED IDEOGRAPH-52BF}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 65288 (\\N{FULLWIDTH LEFT PARENTHESIS}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 65289 (\\N{FULLWIDTH RIGHT PARENTHESIS}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 19978 (\\N{CJK UNIFIED IDEOGRAPH-4E0A}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 35777 (\\N{CJK UNIFIED IDEOGRAPH-8BC1}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 27818 (\\N{CJK UNIFIED IDEOGRAPH-6CAA}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 28145 (\\N{CJK UNIFIED IDEOGRAPH-6DF1}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:140: UserWarning: Glyph 20013 (\\N{CJK UNIFIED IDEOGRAPH-4E2D}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 26085 (\\N{CJK UNIFIED IDEOGRAPH-65E5}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 36319 (\\N{CJK UNIFIED IDEOGRAPH-8DDF}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 36394 (\\N{CJK UNIFIED IDEOGRAPH-8E2A}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 20559 (\\N{CJK UNIFIED IDEOGRAPH-504F}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 31163 (\\N{CJK UNIFIED IDEOGRAPH-79BB}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 36208 (\\N{CJK UNIFIED IDEOGRAPH-8D70}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 21183 (\\N{CJK UNIFIED IDEOGRAPH-52BF}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 65288 (\\N{FULLWIDTH LEFT PARENTHESIS}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 65289 (\\N{FULLWIDTH RIGHT PARENTHESIS}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 26399 (\\N{CJK UNIFIED IDEOGRAPH-671F}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 19978 (\\N{CJK UNIFIED IDEOGRAPH-4E0A}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 35777 (\\N{CJK UNIFIED IDEOGRAPH-8BC1}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 27818 (\\N{CJK UNIFIED IDEOGRAPH-6CAA}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 28145 (\\N{CJK UNIFIED IDEOGRAPH-6DF1}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0134_00807fb3\\main.py:141: UserWarning: Glyph 20013 (\\N{CJK UNIFIED IDEOGRAPH-4E2D}) missing from font(s) DejaVu Sans.\r\n  plt.savefig(\"tracking_deviation.png\", dpi=120)\r\n",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7393,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:50:41+08:00",
+    "stdout_bytes": 7395,
+    "stderr_bytes": 7412,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D02_ETF及指数日度收益_跟踪误差.csv"
+    ],
+    "generate_duration_ms": 7393,
+    "exec_duration_ms": 7902,
+    "total_duration_ms": 16654,
+    "executed_at": "2026-12-24T18:50:49+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、matplotlib、numpy、pandas、scipy、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_mpl",
+        "name": "matplotlib 后端",
+        "status": "passed",
+        "expected": "先 matplotlib.use(\"Agg\")",
+        "actual": "已设置",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "85 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 85 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 6,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "三组TE、β、R²、t/p、α、残差标准差及最大最小配对均已产出，并说明TE非累计收益差",
+      "evidence": [
+        "exit_code=0，脚本正常结束并输出RESULT_JSON",
+        "汇总表逐组给出有效样本数、平均偏离、标准差、年化TE、t、p、α、β、β标准误、R²、残差标准差",
+        "逐组年化TE：上证50 3.7307%、沪深300 4.6625%、中证500 6.0232%",
+        "逐组β与R²：0.8702/0.9827、0.9566/0.9529、1.0256/0.9480",
+        "结论中明确TE最大为510500、最小为510050，并说明TE衡量日收益偏离波动而非累计收益差"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1359,
+      "usage": {
+        "prompt_tokens": 10299,
+        "completion_tokens": 201,
+        "total_tokens": 10500
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:50:49+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 7902,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"三组TE、β、R²、t/p、α、残差标准差及最大最小配对均已产出，并说明TE非累计收益差\",\"evidence\":[\"exit_code=0，脚本正常结束并输出RESULT_JSON\",\"汇总表逐组给出有效样本数、平均偏离、标准差、年化TE、t、p、α、β、β标准误、R²、残差标准差\",\"逐组年化TE：上证50 3.7307%、沪深300 4.6625%、中证500 6.0232%\",\"逐组β与R²：0.8702/0.9827、0.9566/0.9529、1.0256/0.9480\",\"结论中明确TE最大为510500、最小为510050，并说明TE衡量日收益偏离波动而非累计收益差\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜三组TE、β、R²、t/p、α、残差标准差及最大最小配对均已产出，并说明TE非累计收益差",
+    "decide_duration_ms": 1359,
+    "contract_gate": {
+      "checked_at": "2026-12-24T18:50:50+08:00",
+      "contract": {
+        "stock_codes": [
+          "000016",
+          "000300",
+          "000905"
+        ],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": 252,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:50:50+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：34 项检查全部通过（题目识别为倾向得分匹配；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:50:50+08:00",
+      "attempt_index": 1,
+      "passed_count": 34,
+      "failed_count": 0,
+      "partial_count": 2,
+      "unverifiable_count": 0
+    }
+  }
+]

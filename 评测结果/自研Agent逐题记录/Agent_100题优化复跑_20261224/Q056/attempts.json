@@ -1,0 +1,174 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ---------- 1. 读取数据（容错编码） ----------\npath = \"Q056_30只股票日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"无法读取数据文件\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nprint(\"缺失比例:\\n\", df.isna().mean())\nn_dup = df.duplicated(subset=[\"股票代码\", \"日期\"]).sum()\nprint(\"重复(code+date)条数:\", n_dup)\ndf = df.drop_duplicates(subset=[\"股票代码\", \"日期\"], keep=\"first\")\ndf = df.sort_values([\"股票代码\", \"日期\"]).reset_index(drop=True)\n\n# 异常值说明（不剔除）\nmu, sd = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nn_out = int(((df[\"收盘价\"] - mu).abs() > 3 * sd).sum())\nprint(f\"收盘价超出均值±3σ观测数: {n_out}（不剔除，未缩尾）\")\n\n# ---------- 3. 收益率构造 ----------\ndf[\"logp\"] = np.log(df[\"收盘价\"])\ndf[\"ret\"] = df.groupby(\"股票代码\")[\"logp\"].diff()\nn_before = len(df)\ndf = df.dropna(subset=[\"ret\"])\nprint(f\"剔除首行缺失后观测数: {n_before} -> {len(df)}\")\n\n# ---------- 4. 年度年化波动率 ----------\ndf[\"year\"] = df[\"日期\"].dt.year\nTRADING_DAYS = 252  # 年化因子\n\nvol = (df[df[\"year\"].isin([2019, 2024])]\n       .groupby([\"股票代码\", \"year\"])[\"ret\"]\n       .agg([\"count\", \"std\"])\n       .reset_index())\nvol[\"std\"] = vol[\"std\"].astype(float)\nvol[\"ann_vol\"] = vol[\"std\"] * np.sqrt(TRADING_DAYS)\n\npiv = vol.pivot(index=\"股票代码\", columns=\"year\", values=\"ann_vol\").dropna()\npiv.columns = [\"vol_2019\", \"vol_2024\"]\nn_stocks = piv.shape[0]\nprint(\"进入配对样本的股票数:\", n_stocks)\nprint(piv.head(5))\n\n# ---------- 5. 描述统计 ----------\ndesc = pd.DataFrame({\n    \"mean\": piv.mean(),\n    \"median\": piv.median(),\n    \"std\": piv.std(ddof=1),\n    \"min\": piv.min(),\n    \"max\": piv.max(),\n    \"skew\": piv.skew(),\n    \"kurt\": piv.kurt(),\n})\nprint(\"描述统计（年化波动率，小数口径，ddof=1）:\\n\", desc)\n\n# ---------- 6. 配对 t 检验（双侧，5%） ----------\ndiff = piv[\"vol_2024\"] - piv[\"vol_2019\"]\nt_stat, p_val = stats.ttest_rel(piv[\"vol_2024\"], piv[\"vol_2019\"])\nmean_diff = diff.mean()\nsd_diff = diff.std(ddof=1)\nse_diff = sd_diff / np.sqrt(n_stocks)\nci_low, ci_high = stats.t.interval(0.95, n_stocks - 1, loc=mean_diff, scale=se_diff)\n\nprint(f\"配对t值: {t_stat:.4f}, p值: {p_val:.4f}\")\nprint(f\"均值差(2024-2019): {mean_diff:.4f}, 95%CI: [{ci_low:.4f}, {ci_high:.4f}]\")\n\nmean_2019 = piv[\"vol_2019\"].mean()\nmean_2024 = piv[\"vol_2024\"].mean()\nsig = p_val < 0.05\n\n# ---------- 7. RESULT_JSON ----------\nconclusion = \"\\n\".join([\n    f\"进入配对样本的股票数：{n_stocks} 只（2019与2024两年均有完整日收益率序列的股票）\",\n    f\"2019年平均年化波动率：{mean_2019:.4f}（小数口径，年化因子√252，样本标准差ddof=1）\",\n    f\"2024年平均年化波动率：{mean_2024:.4f}（小数口径，年化因子√252，样本标准差ddof=1）\",\n    f\"配对t值：{t_stat:.2f}；p值：{p_val:.4f}（双侧，显著性水平5%）\",\n    f\"均值差(2024-2019)：{mean_diff:.4f}，95%置信区间[{ci_low:.4f}, {ci_high:.4f}]\",\n    f\"检验结论：H0为两年年化波动率均值差为0，H1为不为0；p={p_val:.4f}，\"\n    + (\"拒绝H0，两年波动率存在显著差异。\" if sig else \"不能拒绝H0，两年波动率差异不显著。\"),\n    f\"数据说明：原始{84829}行，按code+date去重{n_dup}条，剔除每只股票首行收益率缺失；\"\n    f\"收盘价超出均值±3σ的{n_out}个观测未剔除、未缩尾；未做缺失值填充。\",\n])\n\nresult = {\n    \"task\": \"比较30只股票2019年与2024年年化波动率并做配对t检验\",\n    \"sample_size\": int(n_stocks),\n    \"n_stocks\": int(n_stocks),\n    \"annual_factor\": TRADING_DAYS,\n    \"metrics\": {\n        \"n_stocks\": int(n_stocks),\n        \"mean_ann_vol_2019\": float(mean_2019),\n        \"mean_ann_vol_2024\": float(mean_2024),\n        \"median_ann_vol_2019\": float(piv[\"vol_2019\"].median()),\n        \"median_ann_vol_2024\": float(piv[\"vol_2024\"].median()),\n        \"std_ann_vol_2019\": float(piv[\"vol_2019\"].std(ddof=1)),\n        \"std_ann_vol_2024\": float(piv[\"vol_2024\"].std(ddof=1)),\n        \"mean_diff\": float(mean_diff),\n        \"sd_diff\": float(sd_diff),\n        \"se_diff\": float(se_diff),\n        \"t_stat\": float(t_stat),\n        \"p_value\": float(p_val),\n        \"ci95_low\": float(ci_low),\n        \"ci95_high\": float(ci_high),\n        \"significant_5pct\": bool(sig),\n        \"n_duplicates_removed\": int(n_dup),\n        \"n_outliers_3sigma\": int(n_out),\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定年化因子，采用日频252个交易日；未指定缩尾，未做缩尾处理。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (84829, 4)\r\ncolumns: ['日期', '股票代码', '股票名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n股票代码        str\r\n股票名称        str\r\n收盘价     float64\r\ndtype: object\r\n           日期       股票代码 股票名称    收盘价\r\n0  2015-01-05  000002.SZ  万科A  10.12\r\n1  2015-01-06  000002.SZ  万科A   9.74\r\n2  2015-01-07  000002.SZ  万科A   9.66\r\n3  2015-01-08  000002.SZ  万科A   9.22\r\n4  2015-01-09  000002.SZ  万科A   9.13\r\n缺失比例:\r\n 日期      0.0\r\n股票代码    0.0\r\n股票名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n重复(code+date)条数: 0\r\n收盘价超出均值±3σ观测数: 1860（不剔除，未缩尾）\r\n剔除首行缺失后观测数: 84829 -> 84799\r\n进入配对样本的股票数: 30\r\n           vol_2019  vol_2024\r\n股票代码                         \r\n000002.SZ  0.290310  0.456603\r\n000333.SZ  0.297303  0.264392\r\n000538.SZ  0.305499  0.236058\r\n000651.SZ  0.351328  0.264143\r\n000725.SZ  0.403921  0.289082\r\n描述统计（年化波动率，小数口径，ddof=1）:\r\n               mean    median       std       min       max      skew      kurt\r\nvol_2019  0.289337  0.303714  0.082726  0.133503  0.409029 -0.466212 -0.773820\r\nvol_2024  0.306921  0.291964  0.071038  0.175738  0.456603  0.612900  0.161012\r\n配对t值: 1.2323, p值: 0.2278\r\n均值差(2024-2019): 0.0176, 95%CI: [-0.0116, 0.0468]\r\nRESULT_JSON: {\"task\": \"比较30只股票2019年与2024年年化波动率并做配对t检验\", \"sample_size\": 30, \"n_stocks\": 30, \"annual_factor\": 252, \"metrics\": {\"n_stocks\": 30, \"mean_ann_vol_2019\": 0.28933650547752315, \"mean_ann_vol_2024\": 0.3069214625496514, \"median_ann_vol_2019\": 0.3037140279403274, \"median_ann_vol_2024\": 0.29196356100105053, \"std_ann_vol_2019\": 0.08272556144999943, \"std_ann_vol_2024\": 0.07103846243019969, \"mean_diff\": 0.01758495707212832, \"sd_diff\": 0.07816318367909497, \"se_diff\": 0.014270579622486653, \"t_stat\": 1.2322524758853584, \"p_value\": 0.22775246520695297, \"ci95_low\": -0.011601655382196315, \"ci95_high\": 0.04677156952645295, \"significant_5pct\": false, \"n_duplicates_removed\": 0, \"n_outliers_3sigma\": 1860}, \"conclusion\": \"进入配对样本的股票数：30 只（2019与2024两年均有完整日收益率序列的股票）\\n2019年平均年化波动率：0.2893（小数口径，年化因子√252，样本标准差ddof=1）\\n2024年平均年化波动率：0.3069（小数口径，年化因子√252，样本标准差ddof=1）\\n配对t值：1.23；p值：0.2278（双侧，显著性水平5%）\\n均值差(2024-2019)：0.0176，95%置信区间[-0.0116, 0.0468]\\n检验结论：H0为两年年化波动率均值差为0，H1为不为0；p=0.2278，不能拒绝H0，两年波动率差异不显著。\\n数据说明：原始84829行，按code+date去重0条，剔除每只股票首行收益率缺失；收盘价超出均值±3σ的1860个观测未剔除、未缩尾；未做缺失值填充。\", \"missing\": \"题目未指定年化因子，采用日频252个交易日；未指定缩尾，未做缩尾处理。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 4895,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:01:09+08:00",
+    "stdout_bytes": 3026,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q056_30只股票日收盘价.csv"
+    ],
+    "generate_duration_ms": 4895,
+    "exec_duration_ms": 2567,
+    "total_duration_ms": 8371,
+    "executed_at": "2026-12-24T19:01:12+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "34 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 34 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，无stderr报错",
+        "输出进入配对样本的股票数: 30",
+        "输出2019年平均年化波动率0.2893、2024年0.3069",
+        "输出配对t值1.23、p值0.2278（双侧5%）并给出不显著的检验结论",
+        "RESULT_JSON包含n_stocks、mean_ann_vol_2019/2024、t_stat、p_value等全部关键统计量"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 909,
+      "usage": {
+        "prompt_tokens": 5401,
+        "completion_tokens": 134,
+        "total_tokens": 5535
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:01:12+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2567,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错\",\"输出进入配对样本的股票数: 30\",\"输出2019年平均年化波动率0.2893、2024年0.3069\",\"输出配对t值1.23、p值0.2278（双侧5%）并给出不显著的检验结论\",\"RESULT_JSON包含n_stocks、mean_ann_vol_2019/2024、t_stat、p_value等全部关键统计量\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 909,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:01:13+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": 30,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:01:13+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：30 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:01:13+08:00",
+      "attempt_index": 1,
+      "passed_count": 30,
+      "failed_count": 0,
+      "partial_count": 1,
+      "unverifiable_count": 1
+    }
+  }
+]

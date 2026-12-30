@@ -1,0 +1,47 @@
+1. 行业平均年度收益率最高的行业：电子，数值 0.1642（小数，即 16.42%）。
+2. 行业平均年度收益率最低的行业：非银金融，数值 -0.0071（小数，即 -0.71%）。
+3. 相邻年度行业排名的平均 Spearman 相关系数：0.0876（共 11 对相邻年度）。
+4. 行业收益差异与排序稳定性结论：10个申万一级行业年度收益率横截面标准差均值为 0.1888，行业间收益差异明显；相邻年度排名平均 Spearman 相关系数为 0.0876，按阈值（<0.3弱稳定、0.3-0.7中等、>0.7强稳定）判定为弱稳定，说明行业年度收益排序在相邻年度间缺乏持续性。（样本：28710 条日频观测，10 个行业，2015-01-05 至 2026-11-30；年度收益率采用年末收盘价简单收益率，单位小数；标准差口径 ddof=1；收盘价超均值±3σ的 851 条观测未剔除、未缩尾。）
+
+关键指标（结构化结果）：
+sample_size：28710
+n_stocks：10
+n_years：12
+sample_start：2015-01-05
+sample_end：2026-11-30
+close_mean：5465.61
+close_std：4645
+close_min：1266.48
+close_median：3673.99
+close_max：33364.5
+close_skew：2.43906
+close_kurt：6.86624
+top_industry：电子
+top_industry_avg_annual_return：0.164165
+bottom_industry：非银金融
+bottom_industry_avg_annual_return：-0.00710263
+cross_sectional_std_mean：0.188782
+mean_spearman：0.0876033
+stability：弱稳定
+n_spearman_pairs：11
+spearman_2015-2016：-0.0909091
+spearman_2016-2017：0.442424
+spearman_2017-2018：0.272727
+spearman_2018-2019：0.115152
+spearman_2019-2020：0.381818
+spearman_2020-2021：0.0545455
+spearman_2021-2022：-0.272727
+spearman_2022-2023：-0.224242
+spearman_2023-2024：0.466667
+spearman_2024-2025：0.127273
+spearman_2025-2026：-0.309091
+avg_annual_return_电子：0.164165
+avg_annual_return_食品饮料：0.12967
+avg_annual_return_通信：0.124056
+avg_annual_return_电力设备：0.105596
+avg_annual_return_汽车：0.057071
+avg_annual_return_医药生物：0.0503966
+avg_annual_return_农林牧渔：0.0364757
+avg_annual_return_银行：0.0292277
+avg_annual_return_公用事业：-0.00361558
+avg_annual_return_非银金融：-0.00710263

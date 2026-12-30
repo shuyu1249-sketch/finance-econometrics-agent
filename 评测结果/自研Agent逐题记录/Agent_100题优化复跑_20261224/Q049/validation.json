@@ -1,0 +1,43 @@
+{
+  "failed": [],
+  "partial": [
+    {
+      "name": "规则核对：输出要素：模型设定",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "按表9-1 必须输出：模型设定",
+      "actual": "未体现估计方法",
+      "message": "必需要素未完整给出，按第九章不得宣布完成",
+      "fatal": false
+    },
+    {
+      "name": "规则核对：输出要素：估计方法",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "按表9-1 必须输出：估计方法",
+      "actual": "未体现估计方法",
+      "message": "必需要素未完整给出，按第九章不得宣布完成",
+      "fatal": false
+    },
+    {
+      "name": "规则核对：输出要素：诊断结果",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "按表9-1 必须输出：诊断结果",
+      "actual": "未发现诊断输出",
+      "message": "必需要素未完整给出，按第九章不得宣布完成",
+      "fatal": false
+    }
+  ],
+  "unverifiable": [
+    {
+      "name": "方法识别",
+      "category": "requirement",
+      "status": "unverifiable",
+      "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+      "actual": "题目没有点明具体方法，A12 不擅自假定",
+      "message": "方法要求无法确认，只能检查数据与指标",
+      "fatal": false
+    }
+  ]
+}

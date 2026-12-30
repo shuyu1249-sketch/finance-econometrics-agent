@@ -1,0 +1,29 @@
+# A9 执行环境依赖（只装"跑分析代码"需要的东西）
+#
+# 和 requirements.txt 的区别：
+#   requirements.txt          后端服务依赖（FastAPI、SQLAlchemy、大模型 SDK…）
+#   requirements-executor.txt 执行环境依赖（只读数据、算统计量、画图）
+#
+# 执行环境里刻意不装 fastapi / sqlalchemy / httpx / python-dotenv 等后端依赖，
+# 也不放任何 .env：模型生成的代码就算乱 import，也拿不到后端配置和数据库。
+#
+# 安装（两种方式任选）：
+#   1) 本机 local 模式：pip install -r requirements-executor.txt
+#   2) docker 模式：不用装，镜像里已经装好（见 docker/executor.Dockerfile）
+
+# 数据处理
+pandas>=2.2.3
+numpy>=2.1.0
+
+# 读取 Excel / Stata
+openpyxl>=3.1.5
+xlrd>=2.0.1
+
+# 计量与统计
+scipy>=1.14.0
+statsmodels>=0.14.4
+linearmodels>=6.1
+arch>=7.2
+
+# 绘图（必须非交互式后端，执行器已强制 MPLBACKEND=Agg）
+matplotlib>=3.9.0

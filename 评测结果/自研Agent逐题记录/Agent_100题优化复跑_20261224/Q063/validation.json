@@ -1,0 +1,25 @@
+{
+  "failed": [],
+  "partial": [
+    {
+      "name": "样本区间",
+      "category": "data",
+      "status": "partial",
+      "expected": "只使用 2024-2024 年的样本",
+      "actual": "数据覆盖 2024-2026 年，代码里没有明显的区间筛选",
+      "message": "数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+      "fatal": false
+    }
+  ],
+  "unverifiable": [
+    {
+      "name": "方法识别",
+      "category": "requirement",
+      "status": "unverifiable",
+      "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+      "actual": "题目没有点明具体方法，A12 不擅自假定",
+      "message": "方法要求无法确认，只能检查数据与指标",
+      "fatal": false
+    }
+  ]
+}

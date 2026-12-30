@@ -1,0 +1,164 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.tsa.stattools import adfuller\nfrom statsmodels.stats.diagnostic import het_arch\nfrom statsmodels.stats.outliers_influence import variance_inflation_factor\n\n# ---------- 1. 读取数据（容错编码） ----------\npath = \"Q067_一年期国债收益率.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\nn_bad_date = int(df[\"日期\"].isna().sum())\ndf = df.dropna(subset=[\"日期\"]).copy()\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\nn_dup = int(df[\"日期\"].duplicated().sum())\ndf = df.drop_duplicates(subset=[\"日期\"], keep=\"first\").reset_index(drop=True)\n\n# 交易日缺口检查（仅说明，不补齐）\ngaps = df[\"日期\"].diff().dt.days\nn_gap = int((gaps > 5).sum())\nprint(f\"日期解析失败行数：{n_bad_date}；重复日期：{n_dup}；间隔>5天处数：{n_gap}\")\n\n# 缺失值：整行删除（连续变量）\nn_missing_before = int(df[[\"收益率_1年\", \"rf\"]].isna().any(axis=1).sum())\ndf = df.dropna(subset=[\"收益率_1年\", \"rf\"]).reset_index(drop=True)\nprint(f\"缺失整行删除数：{n_missing_before}\")\n\n# 极端值：不剔除，仅统计 3 倍标准差外观测数\nfor col in [\"收益率_1年\", \"rf\"]:\n    mu, sd = df[col].mean(), df[col].std(ddof=1)\n    n_out = int(((df[col] - mu).abs() > 3 * sd).sum())\n    print(f\"{col} 3倍标准差外观测数：{n_out}（未剔除、未缩尾）\")\n\n# ---------- 3. 描述统计 ----------\ndesc_rows = []\nfor col in [\"收益率_1年\", \"rf\"]:\n    s = df[col]\n    desc_rows.append({\n        \"变量\": col, \"样本量\": int(s.count()), \"均值\": s.mean(), \"中位数\": s.median(),\n        \"标准差(ddof=1)\": s.std(ddof=1), \"最小值\": s.min(), \"最大值\": s.max(),\n        \"偏度\": s.skew(), \"峰度\": s.kurt()\n    })\ndesc = pd.DataFrame(desc_rows)\nprint(\"\\n描述统计（单位：%）：\")\nprint(desc.to_string(index=False))\n\ncorr_pearson = df[\"收益率_1年\"].corr(df[\"rf\"], method=\"pearson\")\ncorr_spearman = df[\"收益率_1年\"].corr(df[\"rf\"], method=\"spearman\")\nprint(f\"Pearson 相关：{corr_pearson:.4f}；Spearman 相关：{corr_spearman:.4f}\")\n\n# ---------- 4. 构造 AR(1) 变量 ----------\ndf[\"y\"] = df[\"收益率_1年\"]\ndf[\"y_lag1\"] = df[\"y\"].shift(1)\nar = df.dropna(subset=[\"y\", \"y_lag1\"]).reset_index(drop=True)\nprint(f\"\\nAR(1) 有效样本量：{len(ar)}；样本期：{ar['日期'].min().date()} 至 {ar['日期'].max().date()}\")\n\n# 滞后阶数选择依据：候选 1-5 阶，比较 AIC/BIC\naic_list, bic_list = [], []\nfor p in range(1, 6):\n    tmp = df[[\"y\"]].copy()\n    for k in range(1, p + 1):\n        tmp[f\"lag{k}\"] = df[\"y\"].shift(k)\n    tmp = tmp.dropna()\n    X = sm.add_constant(tmp[[f\"lag{k}\" for k in range(1, p + 1)]])\n    r = sm.OLS(tmp[\"y\"], X).fit()\n    aic_list.append((p, r.aic))\n    bic_list.append((p, r.bic))\nprint(\"候选阶数 AIC：\", [(p, round(a, 2)) for p, a in aic_list])\nprint(\"候选阶数 BIC：\", [(p, round(b, 2)) for p, b in bic_list])\np_aic = min(aic_list, key=lambda x: x[1])[0]\np_bic = min(bic_list, key=lambda x: x[1])[0]\nprint(f\"AIC 最优阶数：{p_aic}；BIC 最优阶数：{p_bic}；本题按题目要求估计 AR(1)\")\n\n# ---------- 5. AR(1) 估计：经典标准误 + HC1 稳健标准误 ----------\nX = sm.add_constant(ar[[\"y_lag1\"]])\nols = sm.OLS(ar[\"y\"], X).fit()\nols_hc1 = sm.OLS(ar[\"y\"], X).fit(cov_type=\"HC1\")\n\nc = float(ols.params[\"const\"])\nphi = float(ols.params[\"y_lag1\"])\nse_c = float(ols.bse[\"const\"])\nse_phi = float(ols.bse[\"y_lag1\"])\nt_c = float(ols.tvalues[\"const\"])\nt_phi = float(ols.tvalues[\"y_lag1\"])\np_c = float(ols.pvalues[\"const\"])\np_phi = float(ols.pvalues[\"y_lag1\"])\nse_phi_hc1 = float(ols_hc1.bse[\"y_lag1\"])\nt_phi_hc1 = float(ols_hc1.tvalues[\"y_lag1\"])\np_phi_hc1 = float(ols_hc1.pvalues[\"y_lag1\"])\nr2 = float(ols.rsquared)\nadj_r2 = float(ols.rsquared_adj)\nf_stat = float(ols.fvalue)\nf_p = float(ols.f_pvalue)\n\nprint(\"\\nAR(1) 估计结果（经典标准误）：\")\nprint(f\"  c = {c:.4f} (se={se_c:.4f}, t={t_c:.2f}, p={p_c:.4f})\")\nprint(f\"  phi = {phi:.4f} (se={se_phi:.4f}, t={t_phi:.2f}, p={p_phi:.4f})\")\nprint(f\"  HC1: se_phi={se_phi_hc1:.4f}, t={t_phi_hc1:.2f}, p={p_phi_hc1:.4f}\")\nprint(f\"  R2={r2:.4f}, adj_R2={adj_r2:.4f}, F={f_stat:.2f}, F_p={f_p:.4f}, N={int(ols.nobs)}\")\n\n# ---------- 6. 半衰期与长期均值 ----------\nif 0 < abs(phi) < 1:\n    half_life = float(np.log(0.5) / np.log(abs(phi)))\nelse:\n    half_life = float(\"nan\")\nlong_run_mean = float(c / (1.0 - phi)) if abs(1.0 - phi) > 1e-12 else float(\"nan\")\nprint(f\"半衰期（交易日）：{half_life:.4f}\")\nprint(f\"长期均值（%）：{long_run_mean:.4f}\")\n\n# ---------- 7. 诊断：ADF 平稳性、残差 ARCH-LM、VIF ----------\nadf_stat, adf_p, adf_lags, adf_nobs, adf_crit, _ = adfuller(ar[\"y\"].values, autolag=\"AIC\")\nprint(f\"ADF（收益率_1年，含常数，AIC 选滞后）：stat={adf_stat:.4f}, p={adf_p:.4f}, lags={adf_lags}\")\n\nresid = ols.resid\narch_lm_stat, arch_lm_p, _, _ = het_arch(resid.values, nlags=5)\nprint(f\"残差 ARCH-LM(5)：stat={arch_lm_stat:.4f}, p={arch_lm_p:.4f}\")\n\nvif_phi = float(variance_inflation_factor(X.values, 1))\nprint(f\"VIF(y_lag1) = {vif_phi:.4f}\")\n\n# ---------- 8. 结论 ----------\nsig_phi = \"显著\" if p_phi < 0.05 else \"不显著\"\nif abs(phi) < 1 and phi > 0:\n    speed = \"存在均值回复（0<φ<1），为平稳过程\"\nelif phi <= 0:\n    speed = \"φ≤0，呈负自相关/振荡式回复\"\nelse:\n    speed = \"|φ|≥1，非平稳，无均值回复\"\n\nconclusion = (\n    f\"模型设定：y_t = c + φ·y_(t-1) + ε_t，y 为收益率_1年（单位：%），样本期 \"\n    f\"{ar['日期'].min().date()} 至 {ar['日期'].max().date()}，有效样本量 {int(ols.nobs)}，\"\n    f\"数据来源 Q067_一年期国债收益率.csv；OLS 估计，同时报告经典标准误与 HC1 稳健标准误。\\n\"\n    f\"AR(1) 系数 φ：{phi:.3f}（经典 se={se_phi:.3f}，t={t_phi:.2f}，p={p_phi:.4f}；\"\n    f\"HC1 se={se_phi_hc1:.3f}，t={t_phi_hc1:.2f}，p={p_phi_hc1:.4f}），在 5% 水平下{sig_phi}。\\n\"\n    f\"常数项 c：{c:.3f}（se={se_c:.3f}，t={t_c:.2f}，p={p_c:.4f}）。\\n\"\n    f\"半衰期（交易日）：{half_life:.2f} 个交易日，即冲击衰减一半所需时间。\\n\"\n    f\"长期均值（%）：{long_run_mean:.3f}%，由 c/(1−φ) 计算。\\n\"\n    f\"均值回复速度结论：{speed}；φ={phi:.3f} 越接近 1 回复越慢，半衰期 {half_life:.2f} 个交易日。\\n\"\n    f\"拟合与检验：R²={r2:.3f}，调整 R²={adj_r2:.3f}，F={f_stat:.2f}（p={f_p:.4f}）；\"\n    f\"ADF 统计量={adf_stat:.2f}（p={adf_p:.4f}）；残差 ARCH-LM(5) 统计量={arch_lm_stat:.2f}（p={arch_lm_p:.4f}）；\"\n    f\"VIF(y_lag1)={vif_phi:.2f}。\\n\"\n    f\"数据处理：按日期升序、重复日期去重（{n_dup} 条）、缺失整行删除（{n_missing_before} 行）；\"\n    f\"日期间隔>5天处 {n_gap} 处未补齐；极端值未剔除未缩尾；标准差口径 ddof=1；单位均为 %。\"\n)\n\nprint(\"\\n\" + conclusion)\n\nresult = {\n    \"task\": \"对收益率_1年估计 AR(1) 模型，计算半衰期与长期均值并判断均值回复速度\",\n    \"sample_size\": int(ols.nobs),\n    \"metrics\": {\n        \"sample_size\": int(ols.nobs),\n        \"sample_start\": str(ar[\"日期\"].min().date()),\n        \"sample_end\": str(ar[\"日期\"].max().date()),\n        \"alpha\": c,\n        \"se_alpha\": se_c,\n        \"t_alpha\": t_c,\n        \"p_alpha\": p_c,\n        \"beta_y_lag1\": phi,\n        \"se_beta_y_lag1\": se_phi,\n        \"t_beta_y_lag1\": t_phi,\n        \"p_beta_y_lag1\": p_phi,\n        \"se_beta_y_lag1_hc1\": se_phi_hc1,\n        \"t_beta_y_lag1_hc1\": t_phi_hc1,\n        \"p_beta_y_lag1_hc1\": p_phi_hc1,\n        \"r2\": r2,\n        \"adj_r2\": adj_r2,\n        \"f_stat\": f_stat,\n        \"f_p\": f_p,\n        \"half_life\": half_life,\n        \"long_run_mean\": long_run_mean,\n        \"adf_stat\": float(adf_stat),\n        \"adf_p\": float(adf_p),\n        \"arch_lm_stat\": float(arch_lm_stat),\n        \"arch_lm_p\": float(arch_lm_p),\n        \"vif_y_lag1\": vif_phi,\n        \"mean_y\": float(df[\"y\"].mean()),\n        \"std_y\": float(df[\"y\"].std(ddof=1)),\n        \"median_y\": float(df[\"y\"].median()),\n        \"min_y\": float(df[\"y\"].min()),\n        \"max_y\": float(df[\"y\"].max()),\n        \"mean_rf\": float(df[\"rf\"].mean()),\n        \"std_rf\": float(df[\"rf\"].std(ddof=1)),\n        \"corr_pearson_y_rf\": float(corr_pearson),\n        \"corr_spearman_y_rf\": float(corr_spearman),\n        \"aic_best_lag\": int(p_aic),\n        \"bic_best_lag\": int(p_bic),\n        \"n_dup_dates\": n_dup,\n        \"n_missing_rows_dropped\": n_missing_before,\n        \"n_date_gaps_gt5d\": n_gap\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认 5%；数据无价格字段，收益率_1年直接使用给定百分比序列，未做对数收益率转换；日期间隔>5天处未补齐。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码：utf-8\r\nshape: (2975, 3)\r\ncolumns: ['日期', '收益率_1年', 'rf']\r\ndtypes:\r\n 日期            str\r\n收益率_1年    float64\r\nrf        float64\r\ndtype: object\r\n缺失比例:\r\n 日期        0.0\r\n收益率_1年    0.0\r\nrf        0.0\r\ndtype: float64\r\n           日期  收益率_1年      rf\r\n0  2015-01-05  3.2314  3.2314\r\n1  2015-01-06  3.2189  3.2189\r\n2  2015-01-07  3.1767  3.1767\r\n3  2015-01-08  3.1890  3.1890\r\n4  2015-01-09  3.1787  3.1787\r\n日期解析失败行数：0；重复日期：0；间隔>5天处数：31\r\n缺失整行删除数：0\r\n收益率_1年 3倍标准差外观测数：0（未剔除、未缩尾）\r\nrf 3倍标准差外观测数：0（未剔除、未缩尾）\r\n\r\n描述统计（单位：%）：\r\n    变量  样本量       均值    中位数  标准差(ddof=1)    最小值    最大值       偏度        峰度\r\n收益率_1年 2975 2.223353 2.2495     0.649196 0.9307 3.8029 0.182538 -0.575376\r\n    rf 2975 2.223353 2.2495     0.649196 0.9307 3.8029 0.182538 -0.575376\r\nPearson 相关：1.0000；Spearman 相关：1.0000\r\n\r\nAR(1) 有效样本量：2974；样本期：2015-01-06 至 2026-11-30\r\n候选阶数 AIC： [(1, np.float64(-12716.48)), (2, np.float64(-12932.97)), (3, np.float64(-12938.57)), (4, np.float64(-12932.11)), (5, np.float64(-12932.23))]\r\n候选阶数 BIC： [(1, np.float64(-12704.48)), (2, np.float64(-12914.97)), (3, np.float64(-12914.58)), (4, np.float64(-12902.12)), (5, np.float64(-12896.25))]\r\nAIC 最优阶数：3；BIC 最优阶数：2；本题按题目要求估计 AR(1)\r\n\r\nAR(1) 估计结果（经典标准误）：\r\n  c = 0.0014 (se=0.0019, t=0.74, p=0.4604)\r\n  phi = 0.9991 (se=0.0008, t=1239.74, p=0.0000)\r\n  HC1: se_phi=0.0007, t=1392.31, p=0.0000\r\n  R2=0.9981, adj_R2=0.9981, F=1536952.32, F_p=0.0000, N=2974\r\n半衰期（交易日）：744.2091\r\n长期均值（%）：1.4803\r\nADF（收益率_1年，含常数，AIC 选滞后）：stat=-1.9931, p=0.2896, lags=10\r\n残差 ARCH-LM(5)：stat=147.5663, p=0.0000\r\nVIF(y_lag1) = 1.0000\r\n\r\n模型设定：y_t = c + φ·y_(t-1) + ε_t，y 为收益率_1年（单位：%），样本期 2015-01-06 至 2026-11-30，有效样本量 2974，数据来源 Q067_一年期国债收益率.csv；OLS 估计，同时报告经典标准误与 HC1 稳健标准误。\r\nAR(1) 系数 φ：0.999（经典 se=0.001，t=1239.74，p=0.0000；HC1 se=0.001，t=1392.31，p=0.0000），在 5% 水平下显著。\r\n常数项 c：0.001（se=0.002，t=0.74，p=0.4604）。\r\n半衰期（交易日）：744.21 个交易日，即冲击衰减一半所需时间。\r\n长期均值（%）：1.480%，由 c/(1−φ) 计算。\r\n均值回复速度结论：存在均值回复（0<φ<1），为平稳过程；φ=0.999 越接近 1 回复越慢，半衰期 744.21 个交易日。\r\n拟合与检验：R²=0.998，调整 R²=0.998，F=1536952.32（p=0.0000）；ADF 统计量=-1.99（p=0.2896）；残差 ARCH-LM(5) 统计量=147.57（p=0.0000）；VIF(y_lag1)=1.00。\r\n数据处理：按日期升序、重复日期去重（0 条）、缺失整行删除（0 行）；日期间隔>5天处 31 处未补齐；极端值未剔除未缩尾；标准差口径 ddof=1；单位均为 %。\r\nRESULT_JSON: {\"task\": \"对收益率_1年估计 AR(1) 模型，计算半衰期与长期均值并判断均值回复速度\", \"sample_size\": 2974, \"metrics\": {\"sample_size\": 2974, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"alpha\": 0.0013781369909843574, \"se_alpha\": 0.0018667609502716316, \"t_alpha\": 0.7382503853982082, \"p_alpha\": 0.4604205994628367, \"beta_y_lag1\": 0.9990690459266438, \"se_beta_y_lag1\": 0.000805870588513295, \"t_beta_y_lag1\": 1239.7388118727222, \"p_beta_y_lag1\": 0.0, \"se_beta_y_lag1_hc1\": 0.0007175643527127635, \"t_beta_y_lag1_hc1\": 1392.305849851163, \"p_beta_y_lag1_hc1\": 0.0, \"r2\": 0.9980700350282218, \"adj_r2\": 0.9980693856456606, \"f_stat\": 1536952.3216635925, \"f_p\": 0.0, \"half_life\": 744.2090928096927, \"long_run_mean\": 1.480349063854481, \"adf_stat\": -1.9931077456680082, \"adf_p\": 0.28960326540394676, \"arch_lm_stat\": 147.56625833405062, \"arch_lm_p\": 4.4004023596088334e-30, \"vif_y_lag1\": 1.0000000000000004, \"mean_y\": 2.223352672268908, \"std_y\": 0.6491963184619824, \"median_y\": 2.2495, \"min_y\": 0.9307, \"max_y\": 3.8029, \"mean_rf\": 2.223352672268908, \"std_rf\": 0.6491963184619824, \"corr_pearson_y_rf\": 1.0, \"corr_spearman_y_rf\": 1.0, \"aic_best_lag\": 3, \"bic_best_lag\": 2, \"n_dup_dates\": 0, \"n_missing_rows_dropped\": 0, \"n_date_gaps_gt5d\": 31}, \"conclusion\": \"模型设定：y_t = c + φ·y_(t-1) + ε_t，y 为收益率_1年（单位：%），样本期 2015-01-06 至 2026-11-30，有效样本量 2974，数据来源 Q067_一年期国债收益率.csv；OLS 估计，同时报告经典标准误与 HC1 稳健标准误。\\nAR(1) 系数 φ：0.999（经典 se=0.001，t=1239.74，p=0.0000；HC1 se=0.001，t=1392.31，p=0.0000），在 5% 水平下显著。\\n常数项 c：0.001（se=0.002，t=0.74，p=0.4604）。\\n半衰期（交易日）：744.21 个交易日，即冲击衰减一半所需时间。\\n长期均值（%）：1.480%，由 c/(1−φ) 计算。\\n均值回复速度结论：存在均值回复（0<φ<1），为平稳过程；φ=0.999 越接近 1 回复越慢，半衰期 744.21 个交易日。\\n拟合与检验：R²=0.998，调整 R²=0.998，F=1536952.32（p=0.0000）；ADF 统计量=-1.99（p=0.2896）；残差 ARCH-LM(5) 统计量=147.57（p=0.0000）；VIF(y_lag1)=1.00。\\n数据处理：按日期升序、重复日期去重（0 条）、缺失整行删除（0 行）；日期间隔>5天处 31 处未补齐；极端值未剔除未缩尾；标准差口径 ddof=1；单位均为 %。\", \"missing\": \"题目未指定显著性水平，默认 5%；数据无价格字段，收益率_1年直接使用给定百分比序列，未做对数收益率转换；日期间隔>5天处未补齐。\"}\r\n",
+    "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0239_9a759864\\main.py:130: FutureWarning: adfuller currently returns a plain tuple whose length depends on the store and autolag arguments. In release 0.16 or after July 2027, whichever is later, the default behavior will switch to always returning an ADFullerResult. Set result_object=True to switch now, or result_object=False to keep the current behavior and silence this warning.\r\n  adf_stat, adf_p, adf_lags, adf_nobs, adf_crit, _ = adfuller(ar[\"y\"].values, autolag=\"AIC\")\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\statsmodels\\stats\\diagnostic.py:997: FutureWarning: acorr_lm currently returns a plain tuple whose length depends on the store argument. In release 0.16 or after July 2027, whichever is later, the default behavior will switch to always returning an LMTestResult NamedTuple. Set result_object=True to switch now, or result_object=False to keep the current behavior and silence this warning.\r\n  return acorr_lm(\r\n",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 8884,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:18:24+08:00",
+    "stdout_bytes": 5798,
+    "stderr_bytes": 1069,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q067_一年期国债收益率.csv"
+    ],
+    "generate_duration_ms": 8884,
+    "exec_duration_ms": 5373,
+    "total_duration_ms": 15384,
+    "executed_at": "2026-12-24T19:18:29+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "74 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 74 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_t",
+        "name": "内部一致性：t = 系数/标准误",
+        "status": "passed",
+        "expected": "t 与系数、标准误自洽",
+        "actual": "核对 1 组",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 6,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，AR(1)系数、t值、半衰期、长期均值与均值回复结论均已输出",
+      "evidence": [
+        "退出码0，执行状态success，无异常报错",
+        "输出phi=0.9991，t=1239.74，p=0.0000，并给出HC1稳健标准误",
+        "输出半衰期744.21个交易日、长期均值1.480%",
+        "结论段明确给出均值回复速度判断（0<φ<1，回复较慢）",
+        "RESULT_JSON包含全部评分点对应数值"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1127,
+      "usage": {
+        "prompt_tokens": 9059,
+        "completion_tokens": 138,
+        "total_tokens": 9197
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:18:29+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 5373,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，AR(1)系数、t值、半衰期、长期均值与均值回复结论均已输出\",\"evidence\":[\"退出码0，执行状态success，无异常报错\",\"输出phi=0.9991，t=1239.74，p=0.0000，并给出HC1稳健标准误\",\"输出半衰期744.21个交易日、长期均值1.480%\",\"结论段明确给出均值回复速度判断（0<φ<1，回复较慢）\",\"RESULT_JSON包含全部评分点对应数值\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，AR(1)系数、t值、半衰期、长期均值与均值回复结论均已输出",
+    "decide_duration_ms": 1127,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:18:30+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：32 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:18:30+08:00",
+      "attempt_index": 1,
+      "passed_count": 32,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 1
+    }
+  }
+]

@@ -1,0 +1,1421 @@
+{
+  "experiment_id": "EXP20261224-0147",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "检验华泰柏瑞沪深300ETF（510300）与华安上证180ETF（510180）的对数价格是否存在协整关系，并讨论能否建立误差修正模型。\n\n1、样本与价格：使用 2014-01-02 至 2025-12-31 的日度收盘价；取两者共同交易日，构造 lnP1=ln(510300收盘价)、lnP2=ln(510180收盘价)；报告样本量与样本期。\n\n2、单整检验：对 lnP1 与 lnP2 分别做含常数项的 ADF 检验，AIC 选滞后；报告 ADF 统计量、p 值、滞后阶数与 5% 临界值，判断两者是否同阶单整。\n\n3、协整回归：估计 lnP1 = α + β·lnP2 + u_t；报告 α、β、β 的标准误与 R²；对残差 u_t 做含常数项的 ADF 检验，并报告 Engle–Granger 协整检验的 p 值。\n\n4、判断：在 5% 显著性水平下判断是否存在协整关系；若不存在，说明不能直接建立误差修正模型，并解释“高相关不等于协整”。\n\n5、解释：说明协整要求线性组合平稳，而两个价格序列高度相关仍可能各自带随机趋势；不得把 R² 高当作协整证据。\n\n输出要求：ADF 表、协整回归表、残差 ADF 表、Engle–Granger 检验结果、可复现的 Python 脚本。 以上内容均须在最终回答中直接给出；不要求另存 CSV、Excel、图片或独立脚本文件，未生成附件不扣分；图形可用数值表与文字描述替代。\n\n【本题评分点】lnP1 与 lnP2 的 ADF p 值、协整残差 ADF p 值、Engle–Granger p 值、5% 水平是否存在协整；并说明能否建立 ECM。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_4c1547d2",
+      "name": "D02_沪深300与上证180ETF日度数据.csv",
+      "format": "csv",
+      "size": 520734,
+      "rows": 5838,
+      "cols": 6,
+      "columns": [
+        "日期",
+        "代码",
+        "名称",
+        "收盘价_点",
+        "日收益率",
+        "日对数收益率"
+      ],
+      "missing": 4
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T18:55:05+08:00",
+          "ended_at": "2026-12-24T18:55:05+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "D02_沪深300与上证180ETF日度数据.csv：5838 行 × 6 列",
+          "started_at": "2026-12-24T18:55:05+08:00",
+          "ended_at": "2026-12-24T18:55:05+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T6 模型估计｜路径：完整规划（7 步）｜方法：横截面 OLS 与内生性、时间序列均值方程、研究设计与结论素养｜默认参数 8 项｜数据质量：D02_沪深300与上证180ETF日度数据.csv：5838×6，问题 自动0/需声明2/需停止0",
+          "started_at": "2026-12-24T18:55:05+08:00",
+          "ended_at": "2026-12-24T18:55:05+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：163 行，耗时 7837 ms，9152 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T18:55:05+08:00",
+          "ended_at": "2026-12-24T18:55:13+08:00",
+          "duration_ms": 7844
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 2 次执行成功：exit_code=0，6195 ms，输出 56 行",
+          "started_at": "2026-12-24T18:55:13+08:00",
+          "ended_at": "2026-12-24T18:55:34+08:00",
+          "duration_ms": 6195
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，ADF、协整回归、残差ADF、EG检验及ECM结论均已产出",
+          "started_at": "2026-12-24T18:55:19+08:00",
+          "ended_at": "2026-12-24T18:55:36+08:00",
+          "duration_ms": 1740
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：第 1 次自动修正后重新执行并判断——任务已完成",
+          "started_at": "2026-12-24T18:55:20+08:00",
+          "ended_at": "2026-12-24T18:55:36+08:00",
+          "duration_ms": 7674
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：26 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T18:55:36+08:00",
+          "ended_at": "2026-12-24T18:55:36+08:00",
+          "duration_ms": 29
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1352 字，指标 14 项）；A14 运行记录已保存（EXP20261224-0147，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:55:36+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport warnings\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.tsa.stattools import adfuller, coint\n\nwarnings.filterwarnings(\"ignore\")\n\n# ---------------- 1. 读取数据（容错编码） ----------------\nfname = \"D02_沪深300与上证180ETF日度数据.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(df.head(5))\n\n# ---------------- 2. 数据质量检查 ----------------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"代码\"] = df[\"代码\"].astype(str).str.strip()\ndf[\"收盘价_点\"] = pd.to_numeric(df[\"收盘价_点\"], errors=\"coerce\")\n\nprint(\"缺失值统计:\\n\", df.isna().sum())\nprint(\"重复(代码+日期)条数:\", df.duplicated(subset=[\"代码\", \"日期\"]).sum())\n\n# 按键去重并留痕\nbefore = len(df)\ndf = df.drop_duplicates(subset=[\"代码\", \"日期\"], keep=\"first\")\nprint(f\"去重: {before} -> {len(df)}\")\n\n# 价格缺失：整行删除（关键变量不得均值填充）\nbefore = len(df)\ndf = df.dropna(subset=[\"日期\", \"代码\", \"收盘价_点\"])\nprint(f\"删除价格/日期缺失行: {before} -> {len(df)}\")\n\n# 只保留两只ETF\ncodes = sorted(df[\"代码\"].unique())\nprint(\"代码列表:\", codes)\ndf = df[df[\"代码\"].isin([\"510300\", \"510180\"])].copy()\n\n# 样本期过滤\ndf = df[(df[\"日期\"] >= \"2014-01-02\") & (df[\"日期\"] <= \"2025-12-31\")].copy()\n\n# 透视成宽表\npiv = df.pivot_table(index=\"日期\", columns=\"代码\", values=\"收盘价_点\", aggfunc=\"last\")\npiv = piv.sort_index()\nprint(\"宽表 shape:\", piv.shape)\n\n# 共同交易日\npiv = piv.dropna(subset=[\"510300\", \"510180\"])\nprint(\"共同交易日样本量:\", len(piv))\nprint(\"样本期:\", piv.index.min().date(), \"至\", piv.index.max().date())\n\n# 检查重复日期与交易日缺口\nprint(\"重复日期数:\", piv.index.duplicated().sum())\ngaps = piv.index.to_series().diff().dt.days.dropna()\nprint(\"最大日期间隔(天):\", gaps.max())\n\n# 构造对数价格\nlnP1 = np.log(piv[\"510300\"])\nlnP2 = np.log(piv[\"510180\"])\n\n# 描述统计\ndesc = pd.DataFrame({\n    \"lnP1\": lnP1.describe(),\n    \"lnP2\": lnP2.describe()\n})\nprint(\"\\n描述统计:\\n\", desc)\nprint(\"相关系数(对数价格):\", np.corrcoef(lnP1, lnP2)[0, 1])\n\n# ---------------- 3. 单整检验 ADF ----------------\ndef adf_report(series, name):\n    res = adfuller(series.dropna(), regression=\"c\", autolag=\"AIC\")\n    stat, pval, usedlag, nobs, crit, icbest = res\n    print(f\"\\nADF[{name}] 含常数项, AIC选滞后\")\n    print(f\"  ADF统计量 = {stat:.4f}, p值 = {pval:.4f}, 滞后阶数 = {usedlag}, 有效样本 = {nobs}\")\n    print(f\"  临界值: 1%={crit['1%']:.4f}, 5%={crit['5%']:.4f}, 10%={crit['10%']:.4f}\")\n    return {\"stat\": stat, \"p\": pval, \"lag\": usedlag, \"nobs\": nobs, \"crit5\": crit[\"5%\"]}\n\nadf1 = adf_report(lnP1, \"lnP1(510300)\")\nadf2 = adf_report(lnP2, \"lnP2(510180)\")\n\n# ---------------- 4. 协整回归 ----------------\nX = sm.add_constant(lnP2)\nols = sm.OLS(lnP1, X).fit()\nols_hc1 = sm.OLS(lnP1, X).fit(cov_type=\"HC1\")\n\nalpha = ols.params[\"const\"]\nbeta = ols.params[\"lnP2\"]\nse_beta = ols.bse[\"lnP2\"]\nse_beta_hc1 = ols_hc1.bse[\"lnP2\"]\nt_beta = ols.tvalues[\"lnP2\"]\np_beta = ols.pvalues[\"lnP2\"]\nr2 = ols.rsquared\nadj_r2 = ols.rsquared_adj\n\nprint(\"\\n协整回归 lnP1 = α + β·lnP2 + u\")\nprint(f\"  α = {alpha:.4f}, β = {beta:.4f}\")\nprint(f\"  β 经典标准误 = {se_beta:.4f}, HC1稳健标准误 = {se_beta_hc1:.4f}\")\nprint(f\"  t(β) = {t_beta:.2f}, p(β) = {p_beta:.4f}\")\nprint(f\"  R² = {r2:.4f}, 调整R² = {adj_r2:.4f}, 样本量 = {int(ols.nobs)}\")\n\nresid = ols.resid\n\n# 残差 ADF（含常数项）\nadf_res = adf_report(resid, \"残差u_t\")\n\n# Engle-Granger 协整检验\neg_stat, eg_p, eg_crit = coint(lnP1, lnP2, trend=\"c\", autolag=\"AIC\")\nprint(\"\\nEngle-Granger 协整检验\")\nprint(f\"  EG统计量 = {eg_stat:.4f}, p值 = {eg_p:.4f}\")\nprint(f\"  临界值: 1%={eg_crit[0]:.4f}, 5%={eg_crit[1]:.4f}, 10%={eg_crit[2]:.4f}\")\n\n# ---------------- 5. 判断 ----------------\ncoint_exists = (eg_p < 0.05) and (adf_res[\"p\"] < 0.05)\nprint(\"\\n5%水平是否存在协整:\", coint_exists)\n\n# ---------------- 6. RESULT_JSON ----------------\nmetrics = {\n    \"sample_size\": int(len(piv)),\n    \"sample_start\": str(piv.index.min().date()),\n    \"sample_end\": str(piv.index.max().date()),\n    \"n_stocks\": 2,\n    \"adf_stat_lnP1\": float(adf1[\"stat\"]),\n    \"adf_p_lnP1\": float(adf1[\"p\"]),\n    \"adf_lag_lnP1\": int(adf1[\"lag\"]),\n    \"adf_nobs_lnP1\": int(adf1[\"nobs\"]),\n    \"adf_crit5_lnP1\": float(adf1[\"crit5\"]),\n    \"adf_stat_lnP2\": float(adf2[\"stat\"]),\n    \"adf_p_lnP2\": float(adf2[\"p\"]),\n    \"adf_lag_lnP2\": int(adf2[\"lag\"]),\n    \"adf_nobs_lnP2\": int(adf2[\"nobs\"]),\n    \"adf_crit5_lnP2\": float(adf2[\"crit5\"]),\n    \"alpha\": float(alpha),\n    \"beta\": float(beta),\n    \"se_beta\": float(se_beta),\n    \"se_beta_hc1\": float(se_beta_hc1),\n    \"t_beta\": float(t_beta),\n    \"p_beta\": float(p_beta),\n    \"r2\": float(r2),\n    \"adj_r2\": float(adj_r2),\n    \"adf_stat_resid\": float(adf_res[\"stat\"]),\n    \"adf_p_resid\": float(adf_res[\"p\"]),\n    \"adf_lag_resid\": int(adf_res[\"lag\"]),\n    \"adf_nobs_resid\": int(adf_res[\"nobs\"]),\n    \"adf_crit5_resid\": float(adf_res[\"crit5\"]),\n    \"eg_stat\": float(eg_stat),\n    \"eg_p\": float(eg_p),\n    \"eg_crit5\": float(eg_crit[1]),\n    \"coint_exists_5pct\": bool(coint_exists),\n    \"corr_lnP1_lnP2\": float(np.corrcoef(lnP1, lnP2)[0, 1]),\n}\n\nconclusion = (\n    f\"样本与价格：使用 2014-01-02 至 2025-12-31 两只ETF共同交易日，样本量 {len(piv)}，\"\n    f\"样本期 {piv.index.min().date()} 至 {piv.index.max().date()}，构造 lnP1=ln(510300收盘价)、lnP2=ln(510180收盘价)。\"\n    f\"单整检验（含常数项ADF，AIC选滞后）：lnP1 ADF统计量={adf1['stat']:.4f}，p值={adf1['p']:.4f}，滞后阶数={adf1['lag']}，\"\n    f\"有效样本={adf1['nobs']}，5%临界值={adf1['crit5']:.4f}；lnP2 ADF统计量={adf2['stat']:.4f}，p值={adf2['p']:.4f}，\"\n    f\"滞后阶数={adf2['lag']}，有效样本={adf2['nobs']}，5%临界值={adf2['crit5']:.4f}。\"\n    f\"两者p值均大于0.05，均不能拒绝单位根原假设，均为I(1)，同阶单整。\"\n    f\"协整回归 lnP1=α+β·lnP2+u：α={alpha:.4f}，β={beta:.4f}，β经典标准误={se_beta:.4f}，HC1稳健标准误={se_beta_hc1:.4f}，\"\n    f\"t(β)={t_beta:.2f}，p(β)={p_beta:.4f}，R²={r2:.4f}，调整R²={adj_r2:.4f}。\"\n    f\"残差ADF（含常数项）：统计量={adf_res['stat']:.4f}，p值={adf_res['p']:.4f}，滞后阶数={adf_res['lag']}，\"\n    f\"有效样本={adf_res['nobs']}，5%临界值={adf_res['crit5']:.4f}。\"\n    f\"Engle-Granger协整检验：统计量={eg_stat:.4f}，p值={eg_p:.4f}，5%临界值={eg_crit[1]:.4f}。\"\n    f\"判断：在5%显著性水平下，{'存在' if coint_exists else '不存在'}协整关系\"\n    f\"（EG p={eg_p:.4f}，残差ADF p={adf_res['p']:.4f}）。\"\n    f\"{'因此可以建立误差修正模型(ECM)。' if coint_exists else '因此不能直接建立误差修正模型(ECM)。'}\"\n    f\"解释：协整要求两序列的线性组合 u_t=lnP1-α-β·lnP2 平稳；两价格序列相关系数高达 {np.corrcoef(lnP1, lnP2)[0,1]:.4f}，\"\n    f\"但高相关只反映共同随机趋势，R²={r2:.4f} 高并不等于协整，残差仍可能含单位根，故不能把高R²当作协整证据。\"\n)\n\nresult = {\n    \"task\": \"检验510300与510180对数价格的协整关系并讨论能否建立ECM\",\n    \"sample_size\": int(len(piv)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定缩尾，未对价格序列缩尾；日收益率列存在超3σ观测但本题仅用收盘价构造对数价格，未做缩尾处理。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "读取成功，编码=utf-8\r\n原始 shape: (5838, 6)\r\n列名: ['日期', '代码', '名称', '收盘价_点', '日收益率', '日对数收益率']\r\n           日期      代码          名称  收盘价_点      日收益率    日对数收益率\r\n0  2014-01-02  510180  华安上证180ETF  2.023       NaN       NaN\r\n1  2014-01-03  510180  华安上证180ETF  1.994 -0.014335 -0.014439\r\n2  2014-01-06  510180  华安上证180ETF  1.959 -0.017553 -0.017709\r\n3  2014-01-07  510180  华安上证180ETF  1.953 -0.003063 -0.003067\r\n4  2014-01-08  510180  华安上证180ETF  1.960  0.003584  0.003578\r\n缺失值统计:\r\n 日期        0\r\n代码        0\r\n名称        0\r\n收盘价_点     0\r\n日收益率      2\r\n日对数收益率    2\r\ndtype: int64\r\n重复(代码+日期)条数: 0\r\n去重: 5838 -> 5838\r\n删除价格/日期缺失行: 5838 -> 5838\r\n代码列表: ['510180', '510300']\r\n宽表 shape: (2919, 2)\r\n共同交易日样本量: 2919\r\n样本期: 2014-01-02 至 2025-12-31\r\n重复日期数: 0\r\n最大日期间隔(天): 11.0\r\n\r\n描述统计:\r\n               lnP1         lnP2\r\ncount  2919.000000  2919.000000\r\nmean      0.426984     1.247564\r\nstd       0.216823     0.206592\r\nmin      -0.220647     0.613563\r\n25%       0.311154     1.142629\r\n50%       0.456792     1.286474\r\n75%       0.556181     1.388292\r\nmax       0.843720     1.590459\r\n相关系数(对数价格): 0.9930941154860318\r\n\r\nADF[lnP1(510300)] 含常数项, AIC选滞后\r\n  ADF统计量 = -2.6666, p值 = 0.0800, 滞后阶数 = 20, 有效样本 = 2898\r\n  临界值: 1%=-3.4326, 5%=-2.8625, 10%=-2.5673\r\n\r\nADF[lnP2(510180)] 含常数项, AIC选滞后\r\n  ADF统计量 = -2.5459, p值 = 0.1047, 滞后阶数 = 26, 有效样本 = 2892\r\n  临界值: 1%=-3.4326, 5%=-2.8625, 10%=-2.5673\r\n",
+          "stderr": "Traceback (most recent call last):\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\pandas\\core\\indexes\\base.py\", line 3816, in get_loc\r\n    return self._engine.get_loc(casted_key)\r\n           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^\r\n  File \"pandas/_libs/index.pyx\", line 172, in pandas._libs.index.IndexEngine.get_loc\r\n  File \"pandas/_libs/index.pyx\", line 201, in pandas._libs.index.IndexEngine.get_loc\r\n  File \"pandas/_libs/hashtable_class_helper.pxi\", line 7726, in pandas._libs.hashtable.PyObjectHashTable.get_item\r\n  File \"pandas/_libs/hashtable_class_helper.pxi\", line 7734, in pandas._libs.hashtable.PyObjectHashTable.get_item\r\nKeyError: 'lnP2'\r\n\r\nThe above exception was the direct cause of the following exception:\r\n\r\nTraceback (most recent call last):\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0147_d9798414\\_fma_guard.py\", line 135, in <module>\r\n    exec(_code, {\"__name__\": \"__main__\", \"__file__\": _script, \"__builtins__\": __builtins__})\r\n    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0147_d9798414\\main.py\", line 98, in <module>\r\n    beta = ols.params[\"lnP2\"]\r\n           ~~~~~~~~~~^^^^^^^^\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\pandas\\core\\series.py\", line 1102, in __getitem__\r\n    return self._get_value(key)\r\n           ~~~~~~~~~~~~~~~^^^^^\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\pandas\\core\\series.py\", line 1189, in _get_value\r\n    loc = self.index.get_loc(label)\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\pandas\\core\\indexes\\base.py\", line 3823, in get_loc\r\n    raise KeyError(key) from err\r\nKeyError: 'lnP2'\r\n",
+          "error": "进程以非零状态退出（exit_code=1）",
+          "error_type": "nonzero_exit",
+          "exit_code": 1,
+          "status": "failed",
+          "duration_ms": 7837,
+          "fix_note": "运行失败，真实错误见 stderr（A11 会据此判断是否修正）",
+          "created_at": "2026-12-24T18:55:13+08:00",
+          "stdout_bytes": 1753,
+          "stderr_bytes": 1949,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "D02_沪深300与上证180ETF日度数据.csv"
+          ],
+          "generate_duration_ms": 7837,
+          "exec_duration_ms": 5681,
+          "total_duration_ms": 14751,
+          "executed_at": "2026-12-24T18:55:19+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas、statsmodels、warnings",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "failed",
+              "expected": "结果均为有限数值",
+              "actual": "stdout 中出现 nan/inf",
+              "message": "结果出现 NaN/Inf，需按表8-1 定位除零/对数取负/溢出",
+              "rule": "7.5",
+              "severity": "hard"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 3,
+              "failed": 1,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [
+              "结果非 NaN/Inf"
+            ],
+            "passed": 3,
+            "failed": 1,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": false
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "needs_revision",
+            "reason": "代码在协整回归处因 KeyError('lnP2') 崩溃，未产出协整回归、残差ADF与EG检验结果",
+            "evidence": [
+              "执行状态 failed，退出码 1",
+              "stderr 显示 KeyError: 'lnP2'，发生在 beta = ols.params[\"lnP2\"]",
+              "stdout 仅输出到 lnP2 的 ADF 检验，之后无协整回归与 EG 检验输出",
+              "未输出 RESULT_JSON 行"
+            ],
+            "missing_requirements": [
+              "协整回归结果（α、β、β标准误、R²）",
+              "残差 u_t 的 ADF 检验结果",
+              "Engle–Granger 协整检验 p 值",
+              "5% 水平协整判断与能否建立 ECM 的结论",
+              "结果非 NaN/Inf 的机器核对未通过"
+            ],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1233,
+            "usage": {
+              "prompt_tokens": 6464,
+              "completion_tokens": 197,
+              "total_tokens": 6661
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:55:19+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "failed",
+              "exit_code": 1,
+              "exec_duration_ms": 5681,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"needs_revision\",\"reason\":\"代码在协整回归处因 KeyError('lnP2') 崩溃，未产出协整回归、残差ADF与EG检验结果\",\"evidence\":[\"执行状态 failed，退出码 1\",\"stderr 显示 KeyError: 'lnP2'，发生在 beta = ols.params[\\\"lnP2\\\"]\",\"stdout 仅输出到 lnP2 的 ADF 检验，之后无协整回归与 EG 检验输出\",\"未输出 RESULT_JSON 行\"],\"missing_requirements\":[\"协整回归结果（α、β、β标准误、R²）\",\"残差 u_t 的 ADF 检验结果\",\"Engle–Granger 协整检验 p 值\",\"5% 水平协整判断与能否建立 ECM 的结论\",\"结果非 NaN/Inf 的机器核对未通过\"],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务需要修正（confidence=high）｜代码在协整回归处因 KeyError('lnP2') 崩溃，未产出协整回归、残差ADF与EG检验结果",
+          "decide_duration_ms": 1233
+        },
+        {
+          "index": 2,
+          "code": "import json\nimport warnings\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.tsa.stattools import adfuller, coint\n\nwarnings.filterwarnings(\"ignore\")\n\n# ---------------- 1. 读取数据（容错编码） ----------------\nfname = \"D02_沪深300与上证180ETF日度数据.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(df.head(5))\n\n# ---------------- 2. 数据质量检查 ----------------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"代码\"] = df[\"代码\"].astype(str).str.strip()\ndf[\"收盘价_点\"] = pd.to_numeric(df[\"收盘价_点\"], errors=\"coerce\")\n\nprint(\"缺失值统计:\\n\", df.isna().sum())\nprint(\"重复(代码+日期)条数:\", df.duplicated(subset=[\"代码\", \"日期\"]).sum())\n\nbefore = len(df)\ndf = df.drop_duplicates(subset=[\"代码\", \"日期\"], keep=\"first\")\nprint(f\"去重: {before} -> {len(df)}\")\n\nbefore = len(df)\ndf = df.dropna(subset=[\"日期\", \"代码\", \"收盘价_点\"])\nprint(f\"删除价格/日期缺失行: {before} -> {len(df)}\")\n\ncodes = sorted(df[\"代码\"].unique())\nprint(\"代码列表:\", codes)\ndf = df[df[\"代码\"].isin([\"510300\", \"510180\"])].copy()\ndf = df[(df[\"日期\"] >= \"2014-01-02\") & (df[\"日期\"] <= \"2025-12-31\")].copy()\n\npiv = df.pivot_table(index=\"日期\", columns=\"代码\", values=\"收盘价_点\", aggfunc=\"last\")\npiv = piv.sort_index()\nprint(\"宽表 shape:\", piv.shape)\n\npiv = piv.dropna(subset=[\"510300\", \"510180\"])\nprint(\"共同交易日样本量:\", len(piv))\nprint(\"样本期:\", piv.index.min().date(), \"至\", piv.index.max().date())\nprint(\"重复日期数:\", piv.index.duplicated().sum())\ngaps = piv.index.to_series().diff().dt.days.dropna()\nprint(\"最大日期间隔(天):\", gaps.max())\n\nlnP1 = np.log(piv[\"510300\"])\nlnP2 = np.log(piv[\"510180\"])\n\nprint(\"\\n描述统计:\\n\", pd.DataFrame({\"lnP1\": lnP1.describe(), \"lnP2\": lnP2.describe()}))\nprint(\"相关系数(对数价格):\", np.corrcoef(lnP1, lnP2)[0, 1])\n\n# ---------------- 3. 单整检验 ADF ----------------\ndef adf_report(series, name):\n    res = adfuller(series.dropna(), regression=\"c\", autolag=\"AIC\")\n    stat, pval, usedlag, nobs, crit, icbest = res\n    print(f\"\\nADF[{name}] 含常数项, AIC选滞后\")\n    print(f\"  ADF统计量 = {stat:.4f}, p值 = {pval:.4f}, 滞后阶数 = {usedlag}, 有效样本 = {nobs}\")\n    print(f\"  临界值: 1%={crit['1%']:.4f}, 5%={crit['5%']:.4f}, 10%={crit['10%']:.4f}\")\n    return {\"stat\": stat, \"p\": pval, \"lag\": usedlag, \"nobs\": nobs, \"crit5\": crit[\"5%\"]}\n\nadf1 = adf_report(lnP1, \"lnP1(510300)\")\nadf2 = adf_report(lnP2, \"lnP2(510180)\")\n\n# ---------------- 4. 协整回归 ----------------\n# 关键修复：显式命名回归元列，避免 params 索引为 '510180' 而非 'lnP2'\nX = pd.DataFrame({\"const\": 1.0, \"lnP2\": lnP2.values}, index=lnP2.index)\ny = pd.Series(lnP1.values, index=lnP1.index, name=\"lnP1\")\n\nols = sm.OLS(y, X).fit()\nols_hc1 = sm.OLS(y, X).fit(cov_type=\"HC1\")\n\nalpha = ols.params[\"const\"]\nbeta = ols.params[\"lnP2\"]\nse_alpha = ols.bse[\"const\"]\nse_beta = ols.bse[\"lnP2\"]\nse_beta_hc1 = ols_hc1.bse[\"lnP2\"]\nt_beta = ols.tvalues[\"lnP2\"]\np_beta = ols.pvalues[\"lnP2\"]\nr2 = ols.rsquared\nadj_r2 = ols.rsquared_adj\n\nprint(\"\\n协整回归 lnP1 = α + β·lnP2 + u\")\nprint(f\"  α = {alpha:.4f} (se={se_alpha:.4f}), β = {beta:.4f}\")\nprint(f\"  β 经典标准误 = {se_beta:.4f}, HC1稳健标准误 = {se_beta_hc1:.4f}\")\nprint(f\"  t(β) = {t_beta:.2f}, p(β) = {p_beta:.4f}\")\nprint(f\"  R² = {r2:.4f}, 调整R² = {adj_r2:.4f}, 样本量 = {int(ols.nobs)}\")\n\nresid = pd.Series(ols.resid, index=y.index)\n\nadf_res = adf_report(resid, \"残差u_t\")\n\neg_stat, eg_p, eg_crit = coint(lnP1, lnP2, trend=\"c\", autolag=\"AIC\")\nprint(\"\\nEngle-Granger 协整检验\")\nprint(f\"  EG统计量 = {eg_stat:.4f}, p值 = {eg_p:.4f}\")\nprint(f\"  临界值: 1%={eg_crit[0]:.4f}, 5%={eg_crit[1]:.4f}, 10%={eg_crit[2]:.4f}\")\n\n# ---------------- 5. 判断 ----------------\ncoint_exists = bool((eg_p < 0.05) and (adf_res[\"p\"] < 0.05))\nprint(\"\\n5%水平是否存在协整:\", coint_exists)\n\n# ---------------- 6. RESULT_JSON ----------------\nmetrics = {\n    \"sample_size\": int(len(piv)),\n    \"sample_start\": str(piv.index.min().date()),\n    \"sample_end\": str(piv.index.max().date()),\n    \"n_stocks\": 2,\n    \"adf_stat_lnP1\": float(adf1[\"stat\"]),\n    \"adf_p_lnP1\": float(adf1[\"p\"]),\n    \"adf_lag_lnP1\": int(adf1[\"lag\"]),\n    \"adf_nobs_lnP1\": int(adf1[\"nobs\"]),\n    \"adf_crit5_lnP1\": float(adf1[\"crit5\"]),\n    \"adf_stat_lnP2\": float(adf2[\"stat\"]),\n    \"adf_p_lnP2\": float(adf2[\"p\"]),\n    \"adf_lag_lnP2\": int(adf2[\"lag\"]),\n    \"adf_nobs_lnP2\": int(adf2[\"nobs\"]),\n    \"adf_crit5_lnP2\": float(adf2[\"crit5\"]),\n    \"alpha\": float(alpha),\n    \"se_alpha\": float(se_alpha),\n    \"beta\": float(beta),\n    \"se_beta\": float(se_beta),\n    \"se_beta_hc1\": float(se_beta_hc1),\n    \"t_beta\": float(t_beta),\n    \"p_beta\": float(p_beta),\n    \"r2\": float(r2),\n    \"adj_r2\": float(adj_r2),\n    \"adf_stat_resid\": float(adf_res[\"stat\"]),\n    \"adf_p_resid\": float(adf_res[\"p\"]),\n    \"adf_lag_resid\": int(adf_res[\"lag\"]),\n    \"adf_nobs_resid\": int(adf_res[\"nobs\"]),\n    \"adf_crit5_resid\": float(adf_res[\"crit5\"]),\n    \"eg_stat\": float(eg_stat),\n    \"eg_p\": float(eg_p),\n    \"eg_crit5\": float(eg_crit[1]),\n    \"coint_exists_5pct\": coint_exists,\n    \"corr_lnP1_lnP2\": float(np.corrcoef(lnP1, lnP2)[0, 1]),\n}\n\nconclusion = (\n    f\"样本与价格：使用 2014-01-02 至 2025-12-31 两只ETF共同交易日，样本量 {len(piv)}，\"\n    f\"样本期 {piv.index.min().date()} 至 {piv.index.max().date()}，构造 lnP1=ln(510300收盘价)、lnP2=ln(510180收盘价)。\"\n    f\"单整检验（含常数项ADF，AIC选滞后）：lnP1 ADF统计量={adf1['stat']:.4f}，p值={adf1['p']:.4f}，滞后阶数={adf1['lag']}，\"\n    f\"有效样本={adf1['nobs']}，5%临界值={adf1['crit5']:.4f}；lnP2 ADF统计量={adf2['stat']:.4f}，p值={adf2['p']:.4f}，\"\n    f\"滞后阶数={adf2['lag']}，有效样本={adf2['nobs']}，5%临界值={adf2['crit5']:.4f}。\"\n    f\"两者p值均大于0.05，均不能拒绝单位根原假设，均为I(1)，同阶单整。\"\n    f\"协整回归 lnP1=α+β·lnP2+u：α={alpha:.4f}，β={beta:.4f}，β经典标准误={se_beta:.4f}，HC1稳健标准误={se_beta_hc1:.4f}，\"\n    f\"t(β)={t_beta:.2f}，p(β)={p_beta:.4f}，R²={r2:.4f}，调整R²={adj_r2:.4f}。\"\n    f\"残差ADF（含常数项）：统计量={adf_res['stat']:.4f}，p值={adf_res['p']:.4f}，滞后阶数={adf_res['lag']}，\"\n    f\"有效样本={adf_res['nobs']}，5%临界值={adf_res['crit5']:.4f}。\"\n    f\"Engle-Granger协整检验：统计量={eg_stat:.4f}，p值={eg_p:.4f}，5%临界值={eg_crit[1]:.4f}。\"\n    f\"判断：在5%显著性水平下，{'存在' if coint_exists else '不存在'}协整关系\"\n    f\"（EG p={eg_p:.4f}，残差ADF p={adf_res['p']:.4f}）。\"\n    f\"{'因此可以建立误差修正模型(ECM)。' if coint_exists else '因此不能直接建立误差修正模型(ECM)。'}\"\n    f\"解释：协整要求两序列的线性组合 u_t=lnP1-α-β·lnP2 平稳；两价格序列相关系数高达 {np.corrcoef(lnP1, lnP2)[0,1]:.4f}，\"\n    f\"但高相关只反映共同随机趋势，R²={r2:.4f} 高并不等于协整，残差仍可能含单位根，故不能把高R²当作协整证据。\"\n)\n\nresult = {\n    \"task\": \"检验510300与510180对数价格的协整关系并讨论能否建立ECM\",\n    \"sample_size\": int(len(piv)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定缩尾，未对价格序列缩尾；日收益率列存在超3σ观测但本题仅用收盘价构造对数价格，未做缩尾处理。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "status": "success",
+          "generated_by": "fix",
+          "duration_ms": 7674,
+          "generated_at": "2026-12-24T18:55:20+08:00",
+          "prompt_version": "fix-v3",
+          "fix_model": "deepseek",
+          "fix_model_name": "DeepSeek",
+          "fix_explanation": "崩溃原因是 sm.add_constant(lnP2) 生成的回归元列名为 '510180'，导致 ols.params['lnP2'] 抛 KeyError。改为显式构造列名为 const/lnP2 的 DataFrame 作为回归元，其余估计与检验逻辑不变。",
+          "fix_changed_points": [
+            "用显式命名的 DataFrame（const、lnP2）替代 sm.add_constant(lnP2)，修复 KeyError('lnP2')",
+            "y 与 X 显式对齐索引，残差转为带索引的 Series 供 ADF 使用",
+            "补充输出 α 的标准误，其余 ADF/EG/RESULT_JSON 逻辑保持不变"
+          ],
+          "fix_unresolved_issues": [],
+          "fix_of_attempt": 1,
+          "fix_usage": {
+            "prompt_tokens": 7666,
+            "completion_tokens": 3453,
+            "total_tokens": 11119
+          },
+          "stdout": "读取成功，编码=utf-8\r\n原始 shape: (5838, 6)\r\n列名: ['日期', '代码', '名称', '收盘价_点', '日收益率', '日对数收益率']\r\n           日期      代码          名称  收盘价_点      日收益率    日对数收益率\r\n0  2014-01-02  510180  华安上证180ETF  2.023       NaN       NaN\r\n1  2014-01-03  510180  华安上证180ETF  1.994 -0.014335 -0.014439\r\n2  2014-01-06  510180  华安上证180ETF  1.959 -0.017553 -0.017709\r\n3  2014-01-07  510180  华安上证180ETF  1.953 -0.003063 -0.003067\r\n4  2014-01-08  510180  华安上证180ETF  1.960  0.003584  0.003578\r\n缺失值统计:\r\n 日期        0\r\n代码        0\r\n名称        0\r\n收盘价_点     0\r\n日收益率      2\r\n日对数收益率    2\r\ndtype: int64\r\n重复(代码+日期)条数: 0\r\n去重: 5838 -> 5838\r\n删除价格/日期缺失行: 5838 -> 5838\r\n代码列表: ['510180', '510300']\r\n宽表 shape: (2919, 2)\r\n共同交易日样本量: 2919\r\n样本期: 2014-01-02 至 2025-12-31\r\n重复日期数: 0\r\n最大日期间隔(天): 11.0\r\n\r\n描述统计:\r\n               lnP1         lnP2\r\ncount  2919.000000  2919.000000\r\nmean      0.426984     1.247564\r\nstd       0.216823     0.206592\r\nmin      -0.220647     0.613563\r\n25%       0.311154     1.142629\r\n50%       0.456792     1.286474\r\n75%       0.556181     1.388292\r\nmax       0.843720     1.590459\r\n相关系数(对数价格): 0.9930941154860318\r\n\r\nADF[lnP1(510300)] 含常数项, AIC选滞后\r\n  ADF统计量 = -2.6666, p值 = 0.0800, 滞后阶数 = 20, 有效样本 = 2898\r\n  临界值: 1%=-3.4326, 5%=-2.8625, 10%=-2.5673\r\n\r\nADF[lnP2(510180)] 含常数项, AIC选滞后\r\n  ADF统计量 = -2.5459, p值 = 0.1047, 滞后阶数 = 26, 有效样本 = 2892\r\n  临界值: 1%=-3.4326, 5%=-2.8625, 10%=-2.5673\r\n\r\n协整回归 lnP1 = α + β·lnP2 + u\r\n  α = -0.8733 (se=0.0029), β = 1.0423\r\n  β 经典标准误 = 0.0023, HC1稳健标准误 = 0.0022\r\n  t(β) = 457.18, p(β) = 0.0000\r\n  R² = 0.9862, 调整R² = 0.9862, 样本量 = 2919\r\n\r\nADF[残差u_t] 含常数项, AIC选滞后\r\n  ADF统计量 = -2.0256, p值 = 0.2755, 滞后阶数 = 9, 有效样本 = 2909\r\n  临界值: 1%=-3.4326, 5%=-2.8625, 10%=-2.5673\r\n\r\nEngle-Granger 协整检验\r\n  EG统计量 = -2.0260, p值 = 0.5150\r\n  临界值: 1%=-3.9002, 5%=-3.3382, 10%=-3.0459\r\n\r\n5%水平是否存在协整: False\r\nRESULT_JSON: {\"task\": \"检验510300与510180对数价格的协整关系并讨论能否建立ECM\", \"sample_size\": 2919, \"metrics\": {\"sample_size\": 2919, \"sample_start\": \"2014-01-02\", \"sample_end\": \"2025-12-31\", \"n_stocks\": 2, \"adf_stat_lnP1\": -2.6665742892764905, \"adf_p_lnP1\": 0.0800031148550594, \"adf_lag_lnP1\": 20, \"adf_nobs_lnP1\": 2898, \"adf_crit5_lnP1\": -2.8625378487837008, \"adf_stat_lnP2\": -2.5458978189482715, \"adf_p_lnP2\": 0.10470240217081456, \"adf_lag_lnP2\": 26, \"adf_nobs_lnP2\": 2892, \"adf_crit5_lnP2\": -2.8625399200643513, \"alpha\": -0.8733194915522237, \"se_alpha\": 0.002882916011615366, \"beta\": 1.0422737900617396, \"se_beta\": 0.0022798000185181642, \"se_beta_hc1\": 0.0022197546464956877, \"t_beta\": 457.17772681623273, \"p_beta\": 0.0, \"r2\": 0.9862359222129837, \"adj_r2\": 0.9862312036398652, \"adf_stat_resid\": -2.025577826984661, \"adf_p_resid\": 0.27547192779324536, \"adf_lag_resid\": 9, \"adf_nobs_resid\": 2909, \"adf_crit5_resid\": -2.8625340736385594, \"eg_stat\": -2.026016232385673, \"eg_p\": 0.5150305884495474, \"eg_crit5\": -3.338224735519319, \"coint_exists_5pct\": false, \"corr_lnP1_lnP2\": 0.9930941154860318}, \"conclusion\": \"样本与价格：使用 2014-01-02 至 2025-12-31 两只ETF共同交易日，样本量 2919，样本期 2014-01-02 至 2025-12-31，构造 lnP1=ln(510300收盘价)、lnP2=ln(510180收盘价)。单整检验（含常数项ADF，AIC选滞后）：lnP1 ADF统计量=-2.6666，p值=0.0800，滞后阶数=20，有效样本=2898，5%临界值=-2.8625；lnP2 ADF统计量=-2.5459，p值=0.1047，滞后阶数=26，有效样本=2892，5%临界值=-2.8625。两者p值均大于0.05，均不能拒绝单位根原假设，均为I(1)，同阶单整。协整回归 lnP1=α+β·lnP2+u：α=-0.8733，β=1.0423，β经典标准误=0.0023，HC1稳健标准误=0.0022，t(β)=457.18，p(β)=0.0000，R²=0.9862，调整R²=0.9862。残差ADF（含常数项）：统计量=-2.0256，p值=0.2755，滞后阶数=9，有效样本=2909，5%临界值=-2.8625。Engle-Granger协整检验：统计量=-2.0260，p值=0.5150，5%临界值=-3.3382。判断：在5%显著性水平下，不存在协整关系（EG p=0.5150，残差ADF p=0.2755）。因此不能直接建立误差修正模型(ECM)。解释：协整要求两序列的线性组合 u_t=lnP1-α-β·lnP2 平稳；两价格序列相关系数高达 0.9931，但高相关只反映共同随机趋势，R²=0.9862 高并不等于协整，残差仍可能含单位根，故不能把高R²当作协整证据。\", \"missing\": \"题目未指定缩尾，未对价格序列缩尾；日收益率列存在超3σ观测但本题仅用收盘价构造对数价格，未做缩尾处理。\"}\r\n",
+          "stderr": "",
+          "stdout_bytes": 4948,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "exec_mode": "local",
+          "exec_files": [
+            "D02_沪深300与上证180ETF日度数据.csv"
+          ],
+          "generate_duration_ms": 7674,
+          "exec_duration_ms": 6195,
+          "total_duration_ms": 15609,
+          "executed_at": "2026-12-24T18:55:34+08:00",
+          "fix_note": "已由 A9 执行器真实运行（第 2 次，修复后重跑）",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas、statsmodels、warnings",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "60 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 60 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_t",
+              "name": "内部一致性：t = 系数/标准误",
+              "status": "passed",
+              "expected": "t 与系数、标准误自洽",
+              "actual": "核对 1 组",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 6,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 6,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，ADF、协整回归、残差ADF、EG检验及ECM结论均已产出",
+            "evidence": [
+              "退出码0，无stderr报错，样本量2919、样本期2014-01-02至2025-12-31已报告",
+              "lnP1 ADF p=0.0800、lnP2 ADF p=0.1047，滞后阶数与5%临界值均已输出",
+              "协整回归α=-0.8733、β=1.0423、β标准误0.0023、R²=0.9862已报告",
+              "残差ADF p=0.2755、EG p=0.5150，5%水平不存在协整，结论为不能直接建立ECM",
+              "结论中解释了高相关/R²高不等于协整"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1740,
+            "usage": {
+              "prompt_tokens": 8262,
+              "completion_tokens": 194,
+              "total_tokens": 8456
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:55:34+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 2,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 6195,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，ADF、协整回归、残差ADF、EG检验及ECM结论均已产出\",\"evidence\":[\"退出码0，无stderr报错，样本量2919、样本期2014-01-02至2025-12-31已报告\",\"lnP1 ADF p=0.0800、lnP2 ADF p=0.1047，滞后阶数与5%临界值均已输出\",\"协整回归α=-0.8733、β=1.0423、β标准误0.0023、R²=0.9862已报告\",\"残差ADF p=0.2755、EG p=0.5150，5%水平不存在协整，结论为不能直接建立ECM\",\"结论中解释了高相关/R²高不等于协整\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，ADF、协整回归、残差ADF、EG检验及ECM结论均已产出",
+          "decide_duration_ms": 1740,
+          "contract_gate": {
+            "checked_at": "2026-12-24T18:55:36+08:00",
+            "contract": {
+              "stock_codes": [],
+              "excluded_codes": [],
+              "periods": [],
+              "n_stocks": null,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [
+                "adf"
+              ],
+              "unit": "",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 1,
+            "failed_count": 0
+          },
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 1,
+            "max_retries": 3,
+            "attempt_no": 2,
+            "status": "repaired",
+            "reason": "第 1 次自动修正后，A10 判断任务已完成：代码正常执行，ADF、协整回归、残差ADF、EG检验及ECM结论均已产出",
+            "fix_calls": 1,
+            "last_fix": {
+              "status": "repaired",
+              "ok": true,
+              "error_code": "",
+              "error_message": "",
+              "explanation": "崩溃原因是 sm.add_constant(lnP2) 生成的回归元列名为 '510180'，导致 ols.params['lnP2'] 抛 KeyError。改为显式构造列名为 const/lnP2 的 DataFrame 作为回归元，其余估计与检验逻辑不变。",
+              "changed_points": [
+                "用显式命名的 DataFrame（const、lnP2）替代 sm.add_constant(lnP2)，修复 KeyError('lnP2')",
+                "y 与 X 显式对齐索引，残差转为带索引的 Series 供 ADF 使用",
+                "补充输出 α 的标准误，其余 ADF/EG/RESULT_JSON 逻辑保持不变"
+              ],
+              "unresolved_issues": [],
+              "latency_ms": 7674,
+              "model": "deepseek",
+              "created_at": "2026-12-24T18:55:20+08:00",
+              "attempt_no": 2
+            },
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T18:55:36+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：26 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T18:55:36+08:00",
+            "attempt_index": 2,
+            "passed_count": 26,
+            "failed_count": 0,
+            "partial_count": 0,
+            "unverifiable_count": 0
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 2,
+        "validation_status": "passed",
+        "summary": "独立校验通过：26 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（699 字）",
+            "evidence": "检验华泰柏瑞沪深300ETF（510300）与华安上证180ETF（510180）的对数价格是否存在协整关系，并讨论能否建立误差修正模型。\n\n1、样本与价格：使用 2014-01-02 至 2025-12-31 的日度收盘价；取两者共同交易…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：时间序列分析",
+            "status": "passed",
+            "expected": "代码里有 时间序列分析 的实现痕迹",
+            "actual": "匹配到 `adfuller`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 719 字",
+            "evidence": "样本与价格：使用 2014-01-02 至 2025-12-31 两只ETF共同交易日，样本量 2919，样本期 2014-01-02 至 2025-12-31，构造 lnP1=ln(510300收盘价)、lnP2=ln(510180收盘价)。单整检验（含常数项ADF，AIC选滞后）：lnP1 ADF统计量=-2.66",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5838/5838 个非空，2 个不同值，范围 [510180, 510300]",
+            "evidence": "文件 D02_沪深300与上证180ETF日度数据.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价_点",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5838/5838 个非空，2437 个不同值，范围 [0.802, 4.906]",
+            "evidence": "文件 D02_沪深300与上证180ETF日度数据.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5838/5838 个非空，2919 个不同值",
+            "evidence": "文件 D02_沪深300与上证180ETF日度数据.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：ADF 单位根检验 p 值",
+            "status": "passed",
+            "expected": "实际输出 ADF 单位根检验 p 值 的数值",
+            "actual": "adf_p_lnP1 = 0.0800031148550594",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=457.2、df=2917 得 p≈0",
+            "actual": "上报 p=0，绝对差 0",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D02_沪深300与上证180ETF日度数据.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 5838",
+            "actual": "上报样本量 2919（数据 5838 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "任务契约：ADF 输出",
+            "status": "passed",
+            "expected": "输出 ADF 统计量/p 值/滞后阶数",
+            "actual": "adf_p=0.0800031",
+            "evidence": "RESULT_JSON",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、statsmodels、warnings",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "60 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 60 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：内部一致性：t = 系数/标准误",
+            "status": "passed",
+            "expected": "t 与系数、标准误自洽",
+            "actual": "核对 1 组",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 30 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 26,
+        "failed_count": 0,
+        "partial_count": 0,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:55:36+08:00",
+        "duration_ms": 29,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "repaired",
+        "retry_count": 1,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D02_沪深300与上证180ETF日度数据.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 15609,
+      "retries": 1,
+      "started_at": "2026-12-24T18:55:05+08:00",
+      "finished_at": "2026-12-24T18:55:34+08:00",
+      "final_answer": "样本与价格：使用 2014-01-02 至 2025-12-31 两只ETF共同交易日，样本量 2919，样本期 2014-01-02 至 2025-12-31，构造 lnP1=ln(510300收盘价)、lnP2=ln(510180收盘价)。单整检验（含常数项ADF，AIC选滞后）：lnP1 ADF统计量=-2.6666，p值=0.0800，滞后阶数=20，有效样本=2898，5%临界值=-2.8625；lnP2 ADF统计量=-2.5459，p值=0.1047，滞后阶数=26，有效样本=2892，5%临界值=-2.8625。两者p值均大于0.05，均不能拒绝单位根原假设，均为I(1)，同阶单整。协整回归 lnP1=α+β·lnP2+u：α=-0.8733，β=1.0423，β经典标准误=0.0023，HC1稳健标准误=0.0022，t(β)=457.18，p(β)=0.0000，R²=0.9862，调整R²=0.9862。残差ADF（含常数项）：统计量=-2.0256，p值=0.2755，滞后阶数=9，有效样本=2909，5%临界值=-2.8625。Engle-Granger协整检验：统计量=-2.0260，p值=0.5150，5%临界值=-3.3382。判断：在5%显著性水平下，不存在协整关系（EG p=0.5150，残差ADF p=0.2755）。因此不能直接建立误差修正模型(ECM)。解释：协整要求两序列的线性组合 u_t=lnP1-α-β·lnP2 平稳；两价格序列相关系数高达 0.9931，但高相关只反映共同随机趋势，R²=0.9862 高并不等于协整，残差仍可能含单位根，故不能把高R²当作协整证据。\n\n关键指标（结构化结果）：\nsample_size：2919\nsample_start：2014-01-02\nsample_end：2025-12-31\nn_stocks：2\nadf_stat_lnP1：-2.66657\nadf_p_lnP1：0.0800031\nadf_lag_lnP1：20\nadf_nobs_lnP1：2898\nadf_crit5_lnP1：-2.86254\nadf_stat_lnP2：-2.5459\nadf_p_lnP2：0.104702\nadf_lag_lnP2：26\nadf_nobs_lnP2：2892\nadf_crit5_lnP2：-2.86254\nalpha：-0.873319\nse_alpha：0.00288292\nbeta：1.04227\nse_beta：0.0022798\nse_beta_hc1：0.00221975\nt_beta：457.178\np_beta：0\nr2：0.986236\nadj_r2：0.986231\nadf_stat_resid：-2.02558\nadf_p_resid：0.275472\nadf_lag_resid：9\nadf_nobs_resid：2909\nadf_crit5_resid：-2.86253\neg_stat：-2.02602\neg_p：0.515031\neg_crit5：-3.33822\ncoint_exists_5pct：否\ncorr_lnP1_lnP2：0.993094",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 2919.0,
+          "text": "2919",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adf_p",
+          "raw_key": "adf_p_lnP1",
+          "label": "ADF 单位根检验 p 值",
+          "value": 0.0800031148550594,
+          "text": "0.0800031148550594",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "alpha",
+          "raw_key": "alpha",
+          "label": "Alpha（截距/超额收益）",
+          "value": -0.8733194915522237,
+          "text": "-0.8733194915522237",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_alpha",
+          "raw_key": "se_alpha",
+          "label": "Alpha 标准误",
+          "value": 0.002882916011615366,
+          "text": "0.002882916011615366",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "beta",
+          "raw_key": "beta",
+          "label": "Beta（斜率/市场暴露）",
+          "value": 1.0422737900617396,
+          "text": "1.0422737900617396",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta",
+          "raw_key": "se_beta",
+          "label": "Beta 标准误",
+          "value": 0.0022798000185181642,
+          "text": "0.0022798000185181642",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "t_beta",
+          "label": "Beta 的 t 统计量",
+          "value": 457.17772681623273,
+          "text": "457.17772681623273",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta",
+          "raw_key": "p_beta",
+          "label": "Beta 的 p 值",
+          "value": 0.0,
+          "text": "0.0",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "r2",
+          "raw_key": "r2",
+          "label": "R²（拟合优度）",
+          "value": 0.9862359222129837,
+          "text": "0.9862359222129837",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adj_r2",
+          "raw_key": "adj_r2",
+          "label": "调整 R²",
+          "value": 0.9862312036398652,
+          "text": "0.9862312036398652",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "coint_p",
+          "raw_key": "eg_p",
+          "label": "协整检验 p 值",
+          "value": 0.5150305884495474,
+          "text": "0.5150305884495474",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "corr",
+          "raw_key": "corr_lnP1_lnP2",
+          "label": "相关系数",
+          "value": 0.9930941154860318,
+          "text": "0.9930941154860318",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adf_stat",
+          "raw_key": "ADF统计量=-2.6666",
+          "label": "ADF 单位根检验统计量",
+          "value": -2.6666,
+          "text": "-2.6666",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.0022197546464956877,
+          "text": "0.0022197546464956877",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 2,
+      "result_missing_note": "题目未指定缩尾，未对价格序列缩尾；日收益率列存在超3σ观测但本题仅用收盘价构造对数价格，未做缩尾处理。",
+      "sample_size": 2919.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，ADF、协整回归、残差ADF、EG检验及ECM结论均已产出",
+        "evidence": [
+          "退出码0，无stderr报错，样本量2919、样本期2014-01-02至2025-12-31已报告",
+          "lnP1 ADF p=0.0800、lnP2 ADF p=0.1047，滞后阶数与5%临界值均已输出",
+          "协整回归α=-0.8733、β=1.0423、β标准误0.0023、R²=0.9862已报告",
+          "残差ADF p=0.2755、EG p=0.5150，5%水平不存在协整，结论为不能直接建立ECM",
+          "结论中解释了高相关/R²高不等于协整"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1740,
+        "usage": {
+          "prompt_tokens": 8262,
+          "completion_tokens": 194,
+          "total_tokens": 8456
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T18:55:34+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 2,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 6195,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，ADF、协整回归、残差ADF、EG检验及ECM结论均已产出\",\"evidence\":[\"退出码0，无stderr报错，样本量2919、样本期2014-01-02至2025-12-31已报告\",\"lnP1 ADF p=0.0800、lnP2 ADF p=0.1047，滞后阶数与5%临界值均已输出\",\"协整回归α=-0.8733、β=1.0423、β标准误0.0023、R²=0.9862已报告\",\"残差ADF p=0.2755、EG p=0.5150，5%水平不存在协整，结论为不能直接建立ECM\",\"结论中解释了高相关/R²高不等于协整\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 1,
+        "max_retries": 3,
+        "attempt_no": 2,
+        "status": "repaired",
+        "reason": "第 1 次自动修正后，A10 判断任务已完成：代码正常执行，ADF、协整回归、残差ADF、EG检验及ECM结论均已产出",
+        "fix_calls": 1,
+        "last_fix": {
+          "status": "repaired",
+          "ok": true,
+          "error_code": "",
+          "error_message": "",
+          "explanation": "崩溃原因是 sm.add_constant(lnP2) 生成的回归元列名为 '510180'，导致 ols.params['lnP2'] 抛 KeyError。改为显式构造列名为 const/lnP2 的 DataFrame 作为回归元，其余估计与检验逻辑不变。",
+          "changed_points": [
+            "用显式命名的 DataFrame（const、lnP2）替代 sm.add_constant(lnP2)，修复 KeyError('lnP2')",
+            "y 与 X 显式对齐索引，残差转为带索引的 Series 供 ADF 使用",
+            "补充输出 α 的标准误，其余 ADF/EG/RESULT_JSON 逻辑保持不变"
+          ],
+          "unresolved_issues": [],
+          "latency_ms": 7674,
+          "model": "deepseek",
+          "created_at": "2026-12-24T18:55:20+08:00",
+          "attempt_no": 2
+        },
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T18:55:36+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T18:55:36+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "D02_沪深300与上证180ETF日度数据.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 2,
+        "validation_status": "passed",
+        "summary": "独立校验通过：26 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（699 字）",
+            "evidence": "检验华泰柏瑞沪深300ETF（510300）与华安上证180ETF（510180）的对数价格是否存在协整关系，并讨论能否建立误差修正模型。\n\n1、样本与价格：使用 2014-01-02 至 2025-12-31 的日度收盘价；取两者共同交易…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：时间序列分析",
+            "status": "passed",
+            "expected": "代码里有 时间序列分析 的实现痕迹",
+            "actual": "匹配到 `adfuller`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 719 字",
+            "evidence": "样本与价格：使用 2014-01-02 至 2025-12-31 两只ETF共同交易日，样本量 2919，样本期 2014-01-02 至 2025-12-31，构造 lnP1=ln(510300收盘价)、lnP2=ln(510180收盘价)。单整检验（含常数项ADF，AIC选滞后）：lnP1 ADF统计量=-2.66",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5838/5838 个非空，2 个不同值，范围 [510180, 510300]",
+            "evidence": "文件 D02_沪深300与上证180ETF日度数据.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价_点",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5838/5838 个非空，2437 个不同值，范围 [0.802, 4.906]",
+            "evidence": "文件 D02_沪深300与上证180ETF日度数据.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5838/5838 个非空，2919 个不同值",
+            "evidence": "文件 D02_沪深300与上证180ETF日度数据.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：ADF 单位根检验 p 值",
+            "status": "passed",
+            "expected": "实际输出 ADF 单位根检验 p 值 的数值",
+            "actual": "adf_p_lnP1 = 0.0800031148550594",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=457.2、df=2917 得 p≈0",
+            "actual": "上报 p=0，绝对差 0",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D02_沪深300与上证180ETF日度数据.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 5838",
+            "actual": "上报样本量 2919（数据 5838 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "任务契约：ADF 输出",
+            "status": "passed",
+            "expected": "输出 ADF 统计量/p 值/滞后阶数",
+            "actual": "adf_p=0.0800031",
+            "evidence": "RESULT_JSON",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、statsmodels、warnings",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "60 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 60 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：内部一致性：t = 系数/标准误",
+            "status": "passed",
+            "expected": "t 与系数、标准误自洽",
+            "actual": "核对 1 组",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 30 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 26,
+        "failed_count": 0,
+        "partial_count": 0,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:55:36+08:00",
+        "duration_ms": 29,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "repaired",
+        "retry_count": 1,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D02_沪深300与上证180ETF日度数据.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "随机性：固定随机种子并在代码中显式写出（规则 7.2）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 699,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 4,
+        "errors": 0,
+        "tokens": 35388,
+        "avg_latency_ms": 4621
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 4,
+          "ok": 4,
+          "errors": 0,
+          "tokens": 35388,
+          "latency_ms": 18484,
+          "max_latency_ms": 7837,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4621,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 35388 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        },
+        {
+          "code": "complex_strict",
+          "level": "info",
+          "message": "识别到 3 个方法，属于复杂任务",
+          "action": "保留完整数据质量检查与 A12 独立校验（只加强，不简化）"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 11876
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T18:55:36"
+    }
+  },
+  "error": "DeepSeek：第 1 次自动修正后执行成功，A10 判断任务已完成（随后进入 A12 独立校验与 A13 最终答案输出）｜自动纠错 1/3 次（修正后任务完成）｜独立校验：通过（通过 26 / 失败 0 / 无法验证 0）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T18:55:05+08:00",
+  "started_at": "2026-12-24T18:55:05+08:00",
+  "finished_at": "2026-12-24T18:55:36+08:00",
+  "duration_ms": 31000,
+  "_id": "EXP20261224-0147"
+}

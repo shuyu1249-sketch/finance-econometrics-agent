@@ -1,0 +1,24 @@
+{
+  "failed": [],
+  "partial": [
+    {
+      "name": "方法落地：倾向得分匹配",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "代码里有 倾向得分匹配 的实现痕迹（Logit、Probit、nearest…）",
+      "actual": "没有匹配到该模型的专用调用，但有通用估计调用 `sm.OLS`",
+      "message": "方法可能用了别的实现方式，需要人工确认",
+      "fatal": false
+    },
+    {
+      "name": "任务契约：年化因子",
+      "category": "calculation",
+      "status": "partial",
+      "expected": "√252",
+      "actual": "代码未直接出现该因子",
+      "message": "未能从代码确认年化因子，需人工核对",
+      "fatal": false
+    }
+  ],
+  "unverifiable": []
+}

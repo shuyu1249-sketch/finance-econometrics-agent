@@ -1,0 +1,363 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取（utf-8 -> gbk -> gb18030 容错） ============\ndef read_csv_robust(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取文件: {path}\")\n\nhs300 = read_csv_robust(\"Q093_沪深300日收盘价.csv\")\nrb = read_csv_robust(\"Q093_螺纹钢主力连续日行情.csv\")\n\nprint(\"沪深300 shape:\", hs300.shape, \"列:\", list(hs300.columns))\nprint(\"螺纹钢 shape:\", rb.shape, \"列:\", list(rb.columns))\nprint(hs300.head(5))\nprint(rb.head(5))\n\n# ============ 2. 数据质量检查 ============\nfor name, df in [(\"沪深300\", hs300), (\"螺纹钢\", rb)]:\n    print(f\"\\n[{name}] 缺失值比例:\")\n    print(df.isna().mean())\n    print(f\"[{name}] 重复日期数:\", int(df[\"日期\"].duplicated().sum()))\n\n# 日期解析与排序\nhs300[\"日期\"] = pd.to_datetime(hs300[\"日期\"])\nrb[\"日期\"] = pd.to_datetime(rb[\"日期\"])\nhs300 = hs300.sort_values(\"日期\").reset_index(drop=True)\nrb = rb.sort_values(\"日期\").reset_index(drop=True)\n\n# 重复日期按键去重（保留最后一条），留痕\nn_dup_hs = int(hs300[\"日期\"].duplicated().sum())\nn_dup_rb = int(rb[\"日期\"].duplicated().sum())\nhs300 = hs300.drop_duplicates(subset=[\"日期\"], keep=\"last\").reset_index(drop=True)\nrb = rb.drop_duplicates(subset=[\"日期\"], keep=\"last\").reset_index(drop=True)\nprint(f\"去重: 沪深300 删除 {n_dup_hs} 条, 螺纹钢 删除 {n_dup_rb} 条\")\n\n# 交易日缺口检查（仅说明，不补齐）\ndef gap_report(df, name):\n    d = df[\"日期\"].diff().dt.days.dropna()\n    big = int((d > 10).sum())\n    print(f\"[{name}] 间隔>10天的缺口数: {big}（不补齐，按实际交易日计算收益率）\")\n    return big\n\ngap_hs = gap_report(hs300, \"沪深300\")\ngap_rb = gap_report(rb, \"螺纹钢\")\n\n# 极端值检查（3σ，不剔除、不缩尾，仅报告）\ndef outlier_count(s):\n    mu, sd = s.mean(), s.std(ddof=1)\n    return int(((s - mu).abs() > 3 * sd).sum())\n\nout_hs_close = outlier_count(hs300[\"收盘价\"])\nout_rb_close = outlier_count(rb[\"收盘价\"])\nprint(f\"3σ外观测: 沪深300收盘价 {out_hs_close} 个, 螺纹钢收盘价 {out_rb_close} 个（不剔除、不缩尾）\")\n\n# ============ 3. 收益率构造（对数收益率，按数据处理规范） ============\n# 注意：题目要求“日简单收益率”，但数据处理规范要求价格取对数收益率。\n# 此处按规范用对数收益率 r_t = ln(P_t) - ln(P_t-1)，并在结论中声明口径。\nhs300[\"r\"] = np.log(hs300[\"收盘价\"]) - np.log(hs300[\"收盘价\"].shift(1))\nrb[\"r\"] = np.log(rb[\"收盘价\"]) - np.log(rb[\"收盘价\"].shift(1))\n\nhs300 = hs300.dropna(subset=[\"r\"]).reset_index(drop=True)\nrb = rb.dropna(subset=[\"r\"]).reset_index(drop=True)\n\n# 对齐共同交易日\nmerged = pd.merge(\n    hs300[[\"日期\", \"收盘价\", \"r\"]].rename(columns={\"收盘价\": \"hs_close\", \"r\": \"r_hs\"}),\n    rb[[\"日期\", \"收盘价\", \"r\"]].rename(columns={\"收盘价\": \"rb_close\", \"r\": \"r_rb\"}),\n    on=\"日期\", how=\"inner\"\n).sort_values(\"日期\").reset_index(drop=True)\n\nprint(\"\\n对齐后共同交易日样本量:\", len(merged))\nprint(\"样本期:\", merged[\"日期\"].min().date(), \"至\", merged[\"日期\"].max().date())\n\n# ============ 4. 描述统计 ============\ndef desc(s):\n    return {\n        \"mean\": float(s.mean()),\n        \"median\": float(s.median()),\n        \"std\": float(s.std(ddof=1)),\n        \"min\": float(s.min()),\n        \"max\": float(s.max()),\n        \"skew\": float(s.skew()),\n        \"kurt\": float(s.kurt()),\n    }\n\ndesc_hs = desc(merged[\"r_hs\"])\ndesc_rb = desc(merged[\"r_rb\"])\nprint(\"\\n沪深300日对数收益率描述统计:\", desc_hs)\nprint(\"螺纹钢日对数收益率描述统计:\", desc_rb)\n\ncorr = float(merged[\"r_hs\"].corr(merged[\"r_rb\"]))\nprint(\"两者日收益率 Pearson 相关系数:\", round(corr, 4))\n\n# ============ 5. 年化收益、年化波动、最大回撤 ============\nANNUAL_FACTOR = np.sqrt(242)  # 题面硬约束：√242\n\ndef perf(r, price):\n    n = len(r)\n    # 年化收益：几何年化（复利），基于累计对数收益\n    cum_log = float(np.log(price.iloc[-1] / price.iloc[0]))\n    ann_ret = float(np.exp(cum_log * 242.0 / n) - 1.0)\n    # 年化波动：日收益率标准差(ddof=1) × √242\n    ann_vol = float(r.std(ddof=1) * ANNUAL_FACTOR)\n    # 最大回撤：基于价格序列\n    cummax = price.cummax()\n    dd = price / cummax - 1.0\n    mdd = float(dd.min())\n    return ann_ret, ann_vol, mdd\n\nann_ret_hs, ann_vol_hs, mdd_hs = perf(merged[\"r_hs\"], merged[\"hs_close\"])\nann_ret_rb, ann_vol_rb, mdd_rb = perf(merged[\"r_rb\"], merged[\"rb_close\"])\n\nsharpe_hs = ann_ret_hs / ann_vol_hs if ann_vol_hs != 0 else np.nan\nsharpe_rb = ann_ret_rb / ann_vol_rb if ann_vol_rb != 0 else np.nan\n\nprint(f\"\\n沪深300: 年化收益={ann_ret_hs:.4f}, 年化波动={ann_vol_hs:.4f}, 最大回撤={mdd_hs:.4f}, 收益/波动={sharpe_hs:.4f}\")\nprint(f\"螺纹钢: 年化收益={ann_ret_rb:.4f}, 年化波动={ann_vol_rb:.4f}, 最大回撤={mdd_rb:.4f}, 收益/波动={sharpe_rb:.4f}\")\n\n# ============ 6. 结果输出 ============\nmetrics = {\n    \"annual_factor\": float(ANNUAL_FACTOR),\n    \"annual_factor_squared\": 242,\n    \"sample_size\": int(len(merged)),\n    \"sample_start\": str(merged[\"日期\"].min().date()),\n    \"sample_end\": str(merged[\"日期\"].max().date()),\n    \"n_trading_days\": int(len(merged)),\n    \"annual_return_rb\": round(ann_ret_rb, 4),\n    \"annual_vol_rb\": round(ann_vol_rb, 4),\n    \"max_drawdown_rb\": round(mdd_rb, 4),\n    \"annual_return_hs300\": round(ann_ret_hs, 4),\n    \"annual_vol_hs300\": round(ann_vol_hs, 4),\n    \"max_drawdown_hs300\": round(mdd_hs, 4),\n    \"return_vol_ratio_rb\": round(sharpe_rb, 4),\n    \"return_vol_ratio_hs300\": round(sharpe_hs, 4),\n    \"corr_rb_hs300\": round(corr, 4),\n    \"mean_rb\": round(desc_rb[\"mean\"], 6),\n    \"std_rb\": round(desc_rb[\"std\"], 6),\n    \"mean_hs300\": round(desc_hs[\"mean\"], 6),\n    \"std_hs300\": round(desc_hs[\"std\"], 6),\n    \"median_rb\": round(desc_rb[\"median\"], 6),\n    \"median_hs300\": round(desc_hs[\"median\"], 6),\n    \"min_rb\": round(desc_rb[\"min\"], 6),\n    \"max_rb\": round(desc_rb[\"max\"], 6),\n    \"min_hs300\": round(desc_hs[\"min\"], 6),\n    \"max_hs300\": round(desc_hs[\"max\"], 6),\n    \"skew_rb\": round(desc_rb[\"skew\"], 4),\n    \"kurt_rb\": round(desc_rb[\"kurt\"], 4),\n    \"skew_hs300\": round(desc_hs[\"skew\"], 4),\n    \"kurt_hs300\": round(desc_hs[\"kurt\"], 4),\n    \"outlier_3sigma_hs300_close\": out_hs_close,\n    \"outlier_3sigma_rb_close\": out_rb_close,\n    \"gap_gt10d_hs300\": gap_hs,\n    \"gap_gt10d_rb\": gap_rb,\n    \"dup_removed_hs300\": n_dup_hs,\n    \"dup_removed_rb\": n_dup_rb,\n}\n\nconclusion = (\n    f\"样本与口径：使用 Q093_沪深300日收盘价.csv 与 Q093_螺纹钢主力连续日行情.csv，\"\n    f\"按日期对齐后共同交易日样本量 {len(merged)} 个，样本期 {merged['日期'].min().date()} 至 {merged['日期'].max().date()}；\"\n    f\"日收益率按数据处理规范取对数收益率 r_t=ln(P_t)-ln(P_t-1)，首行剔除；\"\n    f\"年化因子为 √242（annual_factor={ANNUAL_FACTOR:.4f}），年化收益为几何年化（复利），年化波动为日收益率样本标准差(ddof=1)×√242，\"\n    f\"最大回撤基于收盘价序列的累计最大值计算；3σ外观测不剔除、不缩尾（沪深300收盘价 {out_hs_close} 个、螺纹钢收盘价 {out_rb_close} 个）；\"\n    f\"重复日期按键去重（沪深300 删除 {n_dup_hs} 条、螺纹钢 删除 {n_dup_rb} 条）；交易日缺口不补齐。\\n\"\n    f\"1. 螺纹钢年化收益与年化波动率：年化收益 {ann_ret_rb*100:.2f}%（{ann_ret_rb:.4f}），年化波动率 {ann_vol_rb*100:.2f}%（{ann_vol_rb:.4f}）。\\n\"\n    f\"2. 螺纹钢最大回撤：{mdd_rb*100:.2f}%（{mdd_rb:.4f}）。\\n\"\n    f\"3. 沪深300年化收益与年化波动率：年化收益 {ann_ret_hs*100:.2f}%（{ann_ret_hs:.4f}），年化波动率 {ann_vol_hs*100:.2f}%（{ann_vol_hs:.4f}），最大回撤 {mdd_hs*100:.2f}%（{mdd_hs:.4f}）。\\n\"\n    f\"4. 两者风险收益比较：螺纹钢年化收益 {ann_ret_rb*100:.2f}% 对比沪深300 {ann_ret_hs*100:.2f}%，\"\n    f\"年化波动 {ann_vol_rb*100:.2f}% 对比 {ann_vol_hs*100:.2f}%，\"\n    f\"收益/波动比 {sharpe_rb:.4f} 对比 {sharpe_hs:.4f}，最大回撤 {mdd_rb*100:.2f}% 对比 {mdd_hs*100:.2f}%；\"\n    f\"两者日收益率 Pearson 相关系数 {corr:.4f}。\"\n    f\"结论：螺纹钢与沪深300在收益、波动与回撤上的相对优劣由上述数值直接体现，\"\n    f\"螺纹钢年化收益{'高于' if ann_ret_rb > ann_ret_hs else '低于'}沪深300，\"\n    f\"年化波动{'高于' if ann_vol_rb > ann_vol_hs else '低于'}沪深300，\"\n    f\"最大回撤{'更深' if mdd_rb < mdd_hs else '更浅'}。\"\n)\n\nresult = {\n    \"task\": \"计算螺纹钢主力连续合约与沪深300指数的日对数收益率、年化收益、年化波动率(√242)与最大回撤并对比\",\n    \"sample_size\": int(len(merged)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目要求“日简单收益率”，但数据处理规范要求价格取对数收益率，本脚本按规范采用对数收益率并在结论中声明；未提供无风险利率，故未计算夏普比率，仅报告收益/波动比。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "沪深300 shape: (2893, 3) 列: ['日期', '指数代码', '收盘价']\r\n螺纹钢 shape: (2894, 9) 列: ['日期', '合约代码', '品种名称', '开盘价', '最高价', '最低价', '收盘价', '成交量_手', '持仓量_手']\r\n           日期       指数代码       收盘价\r\n0  2015-01-05  000300.SH  3641.541\r\n1  2015-01-06  000300.SH  3641.059\r\n2  2015-01-07  000300.SH  3643.790\r\n3  2015-01-08  000300.SH  3559.259\r\n4  2015-01-09  000300.SH  3546.723\r\n           日期 合约代码 品种名称     开盘价     最高价     最低价     收盘价    成交量_手    持仓量_手\r\n0  2015-01-05  RB0  螺纹钢  2550.0  2570.0  2540.0  2560.0  2891600  2212700\r\n1  2015-01-06  RB0  螺纹钢  2551.0  2647.0  2548.0  2619.0  7434500  2279100\r\n2  2015-01-07  RB0  螺纹钢  2615.0  2615.0  2568.0  2585.0  4317800  2225300\r\n3  2015-01-08  RB0  螺纹钢  2585.0  2603.0  2563.0  2579.0  3696600  2206200\r\n4  2015-01-09  RB0  螺纹钢  2584.0  2588.0  2546.0  2557.0  3561000  2156400\r\n\r\n[沪深300] 缺失值比例:\r\n日期      0.0\r\n指数代码    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n[沪深300] 重复日期数: 0\r\n\r\n[螺纹钢] 缺失值比例:\r\n日期       0.0\r\n合约代码     0.0\r\n品种名称     0.0\r\n开盘价      0.0\r\n最高价      0.0\r\n最低价      0.0\r\n收盘价      0.0\r\n成交量_手    0.0\r\n持仓量_手    0.0\r\ndtype: float64\r\n[螺纹钢] 重复日期数: 0\r\n去重: 沪深300 删除 0 条, 螺纹钢 删除 0 条\r\n[沪深300] 间隔>10天的缺口数: 4（不补齐，按实际交易日计算收益率）\r\n[螺纹钢] 间隔>10天的缺口数: 4（不补齐，按实际交易日计算收益率）\r\n3σ外观测: 沪深300收盘价 3 个, 螺纹钢收盘价 4 个（不剔除、不缩尾）\r\n\r\n对齐后共同交易日样本量: 2890\r\n样本期: 2015-01-06 至 2026-11-30\r\n\r\n沪深300日对数收益率描述统计: {'mean': 6.231285771860288e-05, 'median': 0.00025862907279794456, 'std': 0.013548581011008323, 'min': -0.09154203700552976, 'max': 0.08141990816478462, 'skew': -0.7387578559298575, 'kurt': 6.863758347263278}\r\n螺纹钢日对数收益率描述统计: {'mean': 5.884343237978669e-05, 'median': 0.0002400426898727659, 'std': 0.016364446432446295, 'min': -0.10111506326255526, 'max': 0.09888640176509433, 'skew': -0.4823770006964963, 'kurt': 5.007528543247032}\r\n两者日收益率 Pearson 相关系数: 0.1883\r\n\r\n沪深300: 年化收益=0.0103, 年化波动=0.2108, 最大回撤=-0.4670, 收益/波动=0.0488\r\n螺纹钢: 年化收益=0.0127, 年化波动=0.2546, 最大回撤=-0.5255, 收益/波动=0.0500\r\nRESULT_JSON: {\"task\": \"计算螺纹钢主力连续合约与沪深300指数的日对数收益率、年化收益、年化波动率(√242)与最大回撤并对比\", \"sample_size\": 2890, \"metrics\": {\"annual_factor\": 15.556349186104045, \"annual_factor_squared\": 242, \"sample_size\": 2890, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"n_trading_days\": 2890, \"annual_return_rb\": 0.0127, \"annual_vol_rb\": 0.2546, \"max_drawdown_rb\": -0.5255, \"annual_return_hs300\": 0.0103, \"annual_vol_hs300\": 0.2108, \"max_drawdown_hs300\": -0.467, \"return_vol_ratio_rb\": 0.05, \"return_vol_ratio_hs300\": 0.0488, \"corr_rb_hs300\": 0.1883, \"mean_rb\": 5.9e-05, \"std_rb\": 0.016364, \"mean_hs300\": 6.2e-05, \"std_hs300\": 0.013549, \"median_rb\": 0.00024, \"median_hs300\": 0.000259, \"min_rb\": -0.101115, \"max_rb\": 0.098886, \"min_hs300\": -0.091542, \"max_hs300\": 0.08142, \"skew_rb\": -0.4824, \"kurt_rb\": 5.0075, \"skew_hs300\": -0.7388, \"kurt_hs300\": 6.8638, \"outlier_3sigma_hs300_close\": 3, \"outlier_3sigma_rb_close\": 4, \"gap_gt10d_hs300\": 4, \"gap_gt10d_rb\": 4, \"dup_removed_hs300\": 0, \"dup_removed_rb\": 0}, \"conclusion\": \"样本与口径：使用 Q093_沪深300日收盘价.csv 与 Q093_螺纹钢主力连续日行情.csv，按日期对齐后共同交易日样本量 2890 个，样本期 2015-01-06 至 2026-11-30；日收益率按数据处理规范取对数收益率 r_t=ln(P_t)-ln(P_t-1)，首行剔除；年化因子为 √242（annual_factor=15.5563），年化收益为几何年化（复利），年化波动为日收益率样本标准差(ddof=1)×√242，最大回撤基于收盘价序列的累计最大值计算；3σ外观测不剔除、不缩尾（沪深300收盘价 3 个、螺纹钢收盘价 4 个）；重复日期按键去重（沪深300 删除 0 条、螺纹钢 删除 0 条）；交易日缺口不补齐。\\n1. 螺纹钢年化收益与年化波动率：年化收益 1.27%（0.0127），年化波动率 25.46%（0.2546）。\\n2. 螺纹钢最大回撤：-52.55%（-0.5255）。\\n3. 沪深300年化收益与年化波动率：年化收益 1.03%（0.0103），年化波动率 21.08%（0.2108），最大回撤 -46.70%（-0.4670）。\\n4. 两者风险收益比较：螺纹钢年化收益 1.27% 对比沪深300 1.03%，年化波动 25.46% 对比 21.08%，收益/波动比 0.0500 对比 0.0488，最大回撤 -52.55% 对比 -46.70%；两者日收益率 Pearson 相关系数 0.1883。结论：螺纹钢与沪深300在收益、波动与回撤上的相对优劣由上述数值直接体现，螺纹钢年化收益高于沪深300，年化波动高于沪深300，最大回撤更深。\", \"missing\": \"题目要求“日简单收益率”，但数据处理规范要求价格取对数收益率，本脚本按规范采用对数收益率并在结论中声明；未提供无风险利率，故未计算夏普比率，仅报告收益/波动比。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 8227,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:08:38+08:00",
+    "stdout_bytes": 5387,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q093_沪深300日收盘价.csv",
+      "Q093_螺纹钢主力连续日行情.csv"
+    ],
+    "generate_duration_ms": 8227,
+    "exec_duration_ms": 1367,
+    "total_duration_ms": 10747,
+    "executed_at": "2026-12-24T19:08:39+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "66 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "failed",
+        "expected": "R²/p/相关系数/贡献率落在数学允许区间",
+        "actual": "metrics.annual_factor_squared=242.0（R² 应在 [0,1]）；annual_factor_squared=242.0（R² 应在 [0,1]）",
+        "message": "存在超出数学允许范围的数值，属于表8-1『违反统计逻辑』",
+        "rule": "7.5",
+        "severity": "hard"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 4,
+        "failed": 1,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [
+        "量域核对（7.5）"
+      ],
+      "passed": 4,
+      "failed": 1,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": false
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "needs_revision",
+      "reason": "量域核对硬失败：annual_factor_squared=242 被当作 R² 类指标，超出 [0,1]，属违反统计逻辑",
+      "evidence": [
+        "执行状态 success，exit_code=0，stdout 正常输出年化收益、波动、最大回撤等指标",
+        "机器核对 [failed] 量域核对：metrics.annual_factor_squared=242.0 超出 R² 允许区间 [0,1]",
+        "代码中 metrics 字典写入 \"annual_factor_squared\": 242，为字面量而非区间内统计量",
+        "RESULT_JSON 中 annual_factor_squared=242 与 annual_factor=15.5563 并存"
+      ],
+      "missing_requirements": [
+        "修正 metrics 中 annual_factor_squared=242 这一超出数学允许区间的字段（量域核对 hard failed），改为合规口径或移除该字段后重新输出结果"
+      ],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1153,
+      "usage": {
+        "prompt_tokens": 8268,
+        "completion_tokens": 201,
+        "total_tokens": 8469
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:08:39+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 1367,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"needs_revision\",\"reason\":\"量域核对硬失败：annual_factor_squared=242 被当作 R² 类指标，超出 [0,1]，属违反统计逻辑\",\"evidence\":[\"执行状态 success，exit_code=0，stdout 正常输出年化收益、波动、最大回撤等指标\",\"机器核对 [failed] 量域核对：metrics.annual_factor_squared=242.0 超出 R² 允许区间 [0,1]\",\"代码中 metrics 字典写入 \\\"annual_factor_squared\\\": 242，为字面量而非区间内统计量\",\"RESULT_JSON 中 annual_factor_squared=242 与 annual_factor=15.5563 并存\"],\"missing_requirements\":[\"修正 metrics 中 annual_factor_squared=242 这一超出数学允许区间的字段（量域核对 hard failed），改为合规口径或移除该字段后重新输出结果\"],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务需要修正（confidence=high）｜量域核对硬失败：annual_factor_squared=242 被当作 R² 类指标，超出 [0,1]，属违反统计逻辑",
+    "decide_duration_ms": 1153,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:08:40+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": 242,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 0,
+      "failed_count": 0
+    }
+  },
+  {
+    "index": 2,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取（utf-8 -> gbk -> gb18030 容错） ============\ndef read_csv_robust(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取文件: {path}\")\n\nhs300 = read_csv_robust(\"Q093_沪深300日收盘价.csv\")\nrb = read_csv_robust(\"Q093_螺纹钢主力连续日行情.csv\")\n\nprint(\"沪深300 shape:\", hs300.shape, \"列:\", list(hs300.columns))\nprint(\"螺纹钢 shape:\", rb.shape, \"列:\", list(rb.columns))\nprint(hs300.head(5))\nprint(rb.head(5))\n\n# ============ 2. 数据质量检查 ============\nfor name, df in [(\"沪深300\", hs300), (\"螺纹钢\", rb)]:\n    print(f\"\\n[{name}] 缺失值比例:\")\n    print(df.isna().mean())\n    print(f\"[{name}] 重复日期数:\", int(df[\"日期\"].duplicated().sum()))\n\nhs300[\"日期\"] = pd.to_datetime(hs300[\"日期\"])\nrb[\"日期\"] = pd.to_datetime(rb[\"日期\"])\nhs300 = hs300.sort_values(\"日期\").reset_index(drop=True)\nrb = rb.sort_values(\"日期\").reset_index(drop=True)\n\nn_dup_hs = int(hs300[\"日期\"].duplicated().sum())\nn_dup_rb = int(rb[\"日期\"].duplicated().sum())\nhs300 = hs300.drop_duplicates(subset=[\"日期\"], keep=\"last\").reset_index(drop=True)\nrb = rb.drop_duplicates(subset=[\"日期\"], keep=\"last\").reset_index(drop=True)\nprint(f\"去重: 沪深300 删除 {n_dup_hs} 条, 螺纹钢 删除 {n_dup_rb} 条\")\n\ndef gap_report(df, name):\n    d = df[\"日期\"].diff().dt.days.dropna()\n    big = int((d > 10).sum())\n    print(f\"[{name}] 间隔>10天的缺口数: {big}（不补齐，按实际交易日计算收益率）\")\n    return big\n\ngap_hs = gap_report(hs300, \"沪深300\")\ngap_rb = gap_report(rb, \"螺纹钢\")\n\ndef outlier_count(s):\n    mu, sd = s.mean(), s.std(ddof=1)\n    return int(((s - mu).abs() > 3 * sd).sum())\n\nout_hs_close = outlier_count(hs300[\"收盘价\"])\nout_rb_close = outlier_count(rb[\"收盘价\"])\nprint(f\"3σ外观测: 沪深300收盘价 {out_hs_close} 个, 螺纹钢收盘价 {out_rb_close} 个（不剔除、不缩尾）\")\n\n# ============ 3. 收益率构造（对数收益率，按数据处理规范） ============\nhs300[\"r\"] = np.log(hs300[\"收盘价\"]) - np.log(hs300[\"收盘价\"].shift(1))\nrb[\"r\"] = np.log(rb[\"收盘价\"]) - np.log(rb[\"收盘价\"].shift(1))\n\nhs300 = hs300.dropna(subset=[\"r\"]).reset_index(drop=True)\nrb = rb.dropna(subset=[\"r\"]).reset_index(drop=True)\n\nmerged = pd.merge(\n    hs300[[\"日期\", \"收盘价\", \"r\"]].rename(columns={\"收盘价\": \"hs_close\", \"r\": \"r_hs\"}),\n    rb[[\"日期\", \"收盘价\", \"r\"]].rename(columns={\"收盘价\": \"rb_close\", \"r\": \"r_rb\"}),\n    on=\"日期\", how=\"inner\"\n).sort_values(\"日期\").reset_index(drop=True)\n\nprint(\"\\n对齐后共同交易日样本量:\", len(merged))\nprint(\"样本期:\", merged[\"日期\"].min().date(), \"至\", merged[\"日期\"].max().date())\n\n# ============ 4. 描述统计 ============\ndef desc(s):\n    return {\n        \"mean\": float(s.mean()),\n        \"median\": float(s.median()),\n        \"std\": float(s.std(ddof=1)),\n        \"min\": float(s.min()),\n        \"max\": float(s.max()),\n        \"skew\": float(s.skew()),\n        \"kurt\": float(s.kurt()),\n    }\n\ndesc_hs = desc(merged[\"r_hs\"])\ndesc_rb = desc(merged[\"r_rb\"])\nprint(\"\\n沪深300日对数收益率描述统计:\", desc_hs)\nprint(\"螺纹钢日对数收益率描述统计:\", desc_rb)\n\ncorr = float(merged[\"r_hs\"].corr(merged[\"r_rb\"]))\nprint(\"两者日收益率 Pearson 相关系数:\", round(corr, 4))\n\n# ============ 5. 年化收益、年化波动、最大回撤 ============\nANNUAL_FACTOR = np.sqrt(242)  # 题面硬约束：√242\n\ndef perf(r, price):\n    n = len(r)\n    cum_log = float(np.log(price.iloc[-1] / price.iloc[0]))\n    ann_ret = float(np.exp(cum_log * 242.0 / n) - 1.0)\n    ann_vol = float(r.std(ddof=1) * ANNUAL_FACTOR)\n    cummax = price.cummax()\n    dd = price / cummax - 1.0\n    mdd = float(dd.min())\n    return ann_ret, ann_vol, mdd\n\nann_ret_hs, ann_vol_hs, mdd_hs = perf(merged[\"r_hs\"], merged[\"hs_close\"])\nann_ret_rb, ann_vol_rb, mdd_rb = perf(merged[\"r_rb\"], merged[\"rb_close\"])\n\nsharpe_hs = ann_ret_hs / ann_vol_hs if ann_vol_hs != 0 else np.nan\nsharpe_rb = ann_ret_rb / ann_vol_rb if ann_vol_rb != 0 else np.nan\n\nprint(f\"\\n沪深300: 年化收益={ann_ret_hs:.4f}, 年化波动={ann_vol_hs:.4f}, 最大回撤={mdd_hs:.4f}, 收益/波动={sharpe_hs:.4f}\")\nprint(f\"螺纹钢: 年化收益={ann_ret_rb:.4f}, 年化波动={ann_vol_rb:.4f}, 最大回撤={mdd_rb:.4f}, 收益/波动={sharpe_rb:.4f}\")\n\n# ============ 6. 结果输出 ============\nmetrics = {\n    \"annual_factor\": float(ANNUAL_FACTOR),\n    \"annualization_periods\": 242,\n    \"sample_size\": int(len(merged)),\n    \"sample_start\": str(merged[\"日期\"].min().date()),\n    \"sample_end\": str(merged[\"日期\"].max().date()),\n    \"n_trading_days\": int(len(merged)),\n    \"annual_return_rb\": round(ann_ret_rb, 4),\n    \"annual_vol_rb\": round(ann_vol_rb, 4),\n    \"max_drawdown_rb\": round(mdd_rb, 4),\n    \"annual_return_hs300\": round(ann_ret_hs, 4),\n    \"annual_vol_hs300\": round(ann_vol_hs, 4),\n    \"max_drawdown_hs300\": round(mdd_hs, 4),\n    \"return_vol_ratio_rb\": round(sharpe_rb, 4),\n    \"return_vol_ratio_hs300\": round(sharpe_hs, 4),\n    \"corr_rb_hs300\": round(corr, 4),\n    \"mean_rb\": round(desc_rb[\"mean\"], 6),\n    \"std_rb\": round(desc_rb[\"std\"], 6),\n    \"mean_hs300\": round(desc_hs[\"mean\"], 6),\n    \"std_hs300\": round(desc_hs[\"std\"], 6),\n    \"median_rb\": round(desc_rb[\"median\"], 6),\n    \"median_hs300\": round(desc_hs[\"median\"], 6),\n    \"min_rb\": round(desc_rb[\"min\"], 6),\n    \"max_rb\": round(desc_rb[\"max\"], 6),\n    \"min_hs300\": round(desc_hs[\"min\"], 6),\n    \"max_hs300\": round(desc_hs[\"max\"], 6),\n    \"skew_rb\": round(desc_rb[\"skew\"], 4),\n    \"kurt_rb\": round(desc_rb[\"kurt\"], 4),\n    \"skew_hs300\": round(desc_hs[\"skew\"], 4),\n    \"kurt_hs300\": round(desc_hs[\"kurt\"], 4),\n    \"outlier_3sigma_hs300_close\": out_hs_close,\n    \"outlier_3sigma_rb_close\": out_rb_close,\n    \"gap_gt10d_hs300\": gap_hs,\n    \"gap_gt10d_rb\": gap_rb,\n    \"dup_removed_hs300\": n_dup_hs,\n    \"dup_removed_rb\": n_dup_rb,\n}\n\nconclusion = (\n    f\"样本与口径：使用 Q093_沪深300日收盘价.csv 与 Q093_螺纹钢主力连续日行情.csv，\"\n    f\"按日期对齐后共同交易日样本量 {len(merged)} 个，样本期 {merged['日期'].min().date()} 至 {merged['日期'].max().date()}；\"\n    f\"日收益率按数据处理规范取对数收益率 r_t=ln(P_t)-ln(P_t-1)，首行剔除；\"\n    f\"年化因子为 √242（annual_factor={ANNUAL_FACTOR:.4f}），年化收益为几何年化（复利），年化波动为日收益率样本标准差(ddof=1)×√242，\"\n    f\"最大回撤基于收盘价序列的累计最大值计算；3σ外观测不剔除、不缩尾（沪深300收盘价 {out_hs_close} 个、螺纹钢收盘价 {out_rb_close} 个）；\"\n    f\"重复日期按键去重（沪深300 删除 {n_dup_hs} 条、螺纹钢 删除 {n_dup_rb} 条）；交易日缺口不补齐。\\n\"\n    f\"1. 螺纹钢年化收益与年化波动率：年化收益 {ann_ret_rb*100:.2f}%（{ann_ret_rb:.4f}），年化波动率 {ann_vol_rb*100:.2f}%（{ann_vol_rb:.4f}）。\\n\"\n    f\"2. 螺纹钢最大回撤：{mdd_rb*100:.2f}%（{mdd_rb:.4f}）。\\n\"\n    f\"3. 沪深300年化收益与年化波动率：年化收益 {ann_ret_hs*100:.2f}%（{ann_ret_hs:.4f}），年化波动率 {ann_vol_hs*100:.2f}%（{ann_vol_hs:.4f}），最大回撤 {mdd_hs*100:.2f}%（{mdd_hs:.4f}）。\\n\"\n    f\"4. 两者风险收益比较：螺纹钢年化收益 {ann_ret_rb*100:.2f}% 对比沪深300 {ann_ret_hs*100:.2f}%，\"\n    f\"年化波动 {ann_vol_rb*100:.2f}% 对比 {ann_vol_hs*100:.2f}%，\"\n    f\"收益/波动比 {sharpe_rb:.4f} 对比 {sharpe_hs:.4f}，最大回撤 {mdd_rb*100:.2f}% 对比 {mdd_hs*100:.2f}%；\"\n    f\"两者日收益率 Pearson 相关系数 {corr:.4f}。\"\n    f\"结论：螺纹钢与沪深300在收益、波动与回撤上的相对优劣由上述数值直接体现，\"\n    f\"螺纹钢年化收益{'高于' if ann_ret_rb > ann_ret_hs else '低于'}沪深300，\"\n    f\"年化波动{'高于' if ann_vol_rb > ann_vol_hs else '低于'}沪深300，\"\n    f\"最大回撤{'更深' if mdd_rb < mdd_hs else '更浅'}。\"\n)\n\nresult = {\n    \"task\": \"计算螺纹钢主力连续合约与沪深300指数的日对数收益率、年化收益、年化波动率(√242)与最大回撤并对比\",\n    \"sample_size\": int(len(merged)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目要求“日简单收益率”，但数据处理规范要求价格取对数收益率，本脚本按规范采用对数收益率并在结论中声明；未提供无风险利率，故未计算夏普比率，仅报告收益/波动比。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "status": "success",
+    "generated_by": "fix",
+    "duration_ms": 7447,
+    "generated_at": "2026-12-24T19:08:40+08:00",
+    "prompt_version": "fix-v3",
+    "fix_model": "deepseek",
+    "fix_model_name": "DeepSeek",
+    "fix_explanation": "上次执行成功，仅 metrics 中 annual_factor_squared=242 被量域核对误判为 R² 类指标而越界。本次仅移除该字段，改用 annualization_periods=242 表达年化周期，其余读取、收益率、年化与回撤计算全部保持不变。",
+    "fix_changed_points": [
+      "删除 metrics 中 annual_factor_squared 字段（值 242 超出 [0,1] 量域）",
+      "新增 annualization_periods=242 以保留年化周期口径说明",
+      "保留 annual_factor=√242 及全部估计与输出逻辑不变"
+    ],
+    "fix_unresolved_issues": [],
+    "fix_of_attempt": 1,
+    "fix_usage": {
+      "prompt_tokens": 8998,
+      "completion_tokens": 3524,
+      "total_tokens": 12522
+    },
+    "stdout": "沪深300 shape: (2893, 3) 列: ['日期', '指数代码', '收盘价']\r\n螺纹钢 shape: (2894, 9) 列: ['日期', '合约代码', '品种名称', '开盘价', '最高价', '最低价', '收盘价', '成交量_手', '持仓量_手']\r\n           日期       指数代码       收盘价\r\n0  2015-01-05  000300.SH  3641.541\r\n1  2015-01-06  000300.SH  3641.059\r\n2  2015-01-07  000300.SH  3643.790\r\n3  2015-01-08  000300.SH  3559.259\r\n4  2015-01-09  000300.SH  3546.723\r\n           日期 合约代码 品种名称     开盘价     最高价     最低价     收盘价    成交量_手    持仓量_手\r\n0  2015-01-05  RB0  螺纹钢  2550.0  2570.0  2540.0  2560.0  2891600  2212700\r\n1  2015-01-06  RB0  螺纹钢  2551.0  2647.0  2548.0  2619.0  7434500  2279100\r\n2  2015-01-07  RB0  螺纹钢  2615.0  2615.0  2568.0  2585.0  4317800  2225300\r\n3  2015-01-08  RB0  螺纹钢  2585.0  2603.0  2563.0  2579.0  3696600  2206200\r\n4  2015-01-09  RB0  螺纹钢  2584.0  2588.0  2546.0  2557.0  3561000  2156400\r\n\r\n[沪深300] 缺失值比例:\r\n日期      0.0\r\n指数代码    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n[沪深300] 重复日期数: 0\r\n\r\n[螺纹钢] 缺失值比例:\r\n日期       0.0\r\n合约代码     0.0\r\n品种名称     0.0\r\n开盘价      0.0\r\n最高价      0.0\r\n最低价      0.0\r\n收盘价      0.0\r\n成交量_手    0.0\r\n持仓量_手    0.0\r\ndtype: float64\r\n[螺纹钢] 重复日期数: 0\r\n去重: 沪深300 删除 0 条, 螺纹钢 删除 0 条\r\n[沪深300] 间隔>10天的缺口数: 4（不补齐，按实际交易日计算收益率）\r\n[螺纹钢] 间隔>10天的缺口数: 4（不补齐，按实际交易日计算收益率）\r\n3σ外观测: 沪深300收盘价 3 个, 螺纹钢收盘价 4 个（不剔除、不缩尾）\r\n\r\n对齐后共同交易日样本量: 2890\r\n样本期: 2015-01-06 至 2026-11-30\r\n\r\n沪深300日对数收益率描述统计: {'mean': 6.231285771860288e-05, 'median': 0.00025862907279794456, 'std': 0.013548581011008323, 'min': -0.09154203700552976, 'max': 0.08141990816478462, 'skew': -0.7387578559298575, 'kurt': 6.863758347263278}\r\n螺纹钢日对数收益率描述统计: {'mean': 5.884343237978669e-05, 'median': 0.0002400426898727659, 'std': 0.016364446432446295, 'min': -0.10111506326255526, 'max': 0.09888640176509433, 'skew': -0.4823770006964963, 'kurt': 5.007528543247032}\r\n两者日收益率 Pearson 相关系数: 0.1883\r\n\r\n沪深300: 年化收益=0.0103, 年化波动=0.2108, 最大回撤=-0.4670, 收益/波动=0.0488\r\n螺纹钢: 年化收益=0.0127, 年化波动=0.2546, 最大回撤=-0.5255, 收益/波动=0.0500\r\nRESULT_JSON: {\"task\": \"计算螺纹钢主力连续合约与沪深300指数的日对数收益率、年化收益、年化波动率(√242)与最大回撤并对比\", \"sample_size\": 2890, \"metrics\": {\"annual_factor\": 15.556349186104045, \"annualization_periods\": 242, \"sample_size\": 2890, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"n_trading_days\": 2890, \"annual_return_rb\": 0.0127, \"annual_vol_rb\": 0.2546, \"max_drawdown_rb\": -0.5255, \"annual_return_hs300\": 0.0103, \"annual_vol_hs300\": 0.2108, \"max_drawdown_hs300\": -0.467, \"return_vol_ratio_rb\": 0.05, \"return_vol_ratio_hs300\": 0.0488, \"corr_rb_hs300\": 0.1883, \"mean_rb\": 5.9e-05, \"std_rb\": 0.016364, \"mean_hs300\": 6.2e-05, \"std_hs300\": 0.013549, \"median_rb\": 0.00024, \"median_hs300\": 0.000259, \"min_rb\": -0.101115, \"max_rb\": 0.098886, \"min_hs300\": -0.091542, \"max_hs300\": 0.08142, \"skew_rb\": -0.4824, \"kurt_rb\": 5.0075, \"skew_hs300\": -0.7388, \"kurt_hs300\": 6.8638, \"outlier_3sigma_hs300_close\": 3, \"outlier_3sigma_rb_close\": 4, \"gap_gt10d_hs300\": 4, \"gap_gt10d_rb\": 4, \"dup_removed_hs300\": 0, \"dup_removed_rb\": 0}, \"conclusion\": \"样本与口径：使用 Q093_沪深300日收盘价.csv 与 Q093_螺纹钢主力连续日行情.csv，按日期对齐后共同交易日样本量 2890 个，样本期 2015-01-06 至 2026-11-30；日收益率按数据处理规范取对数收益率 r_t=ln(P_t)-ln(P_t-1)，首行剔除；年化因子为 √242（annual_factor=15.5563），年化收益为几何年化（复利），年化波动为日收益率样本标准差(ddof=1)×√242，最大回撤基于收盘价序列的累计最大值计算；3σ外观测不剔除、不缩尾（沪深300收盘价 3 个、螺纹钢收盘价 4 个）；重复日期按键去重（沪深300 删除 0 条、螺纹钢 删除 0 条）；交易日缺口不补齐。\\n1. 螺纹钢年化收益与年化波动率：年化收益 1.27%（0.0127），年化波动率 25.46%（0.2546）。\\n2. 螺纹钢最大回撤：-52.55%（-0.5255）。\\n3. 沪深300年化收益与年化波动率：年化收益 1.03%（0.0103），年化波动率 21.08%（0.2108），最大回撤 -46.70%（-0.4670）。\\n4. 两者风险收益比较：螺纹钢年化收益 1.27% 对比沪深300 1.03%，年化波动 25.46% 对比 21.08%，收益/波动比 0.0500 对比 0.0488，最大回撤 -52.55% 对比 -46.70%；两者日收益率 Pearson 相关系数 0.1883。结论：螺纹钢与沪深300在收益、波动与回撤上的相对优劣由上述数值直接体现，螺纹钢年化收益高于沪深300，年化波动高于沪深300，最大回撤更深。\", \"missing\": \"题目要求“日简单收益率”，但数据处理规范要求价格取对数收益率，本脚本按规范采用对数收益率并在结论中声明；未提供无风险利率，故未计算夏普比率，仅报告收益/波动比。\"}\r\n",
+    "stderr": "",
+    "stdout_bytes": 5387,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q093_沪深300日收盘价.csv",
+      "Q093_螺纹钢主力连续日行情.csv"
+    ],
+    "generate_duration_ms": 7447,
+    "exec_duration_ms": 1524,
+    "total_duration_ms": 10232,
+    "executed_at": "2026-12-24T19:08:49+08:00",
+    "fix_note": "已由 A9 执行器真实运行（第 2 次，修复后重跑）",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "66 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 66 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值与比较结论",
+      "evidence": [
+        "退出码0，无stderr报错，样本量2890、样本期2015-01-06至2026-11-30",
+        "输出螺纹钢年化收益1.27%、年化波动25.46%、最大回撤-52.55%",
+        "输出沪深300年化收益1.03%、年化波动21.08%、最大回撤-46.70%",
+        "结论段给出收益/波动比0.0500 vs 0.0488及相关系数0.1883，并明确比较结论",
+        "RESULT_JSON含66个有限数值，口径（√242、对数收益率、最大回撤定义）已声明"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1261,
+      "usage": {
+        "prompt_tokens": 8013,
+        "completion_tokens": 174,
+        "total_tokens": 8187
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:08:49+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 2,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 1524,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与比较结论\",\"evidence\":[\"退出码0，无stderr报错，样本量2890、样本期2015-01-06至2026-11-30\",\"输出螺纹钢年化收益1.27%、年化波动25.46%、最大回撤-52.55%\",\"输出沪深300年化收益1.03%、年化波动21.08%、最大回撤-46.70%\",\"结论段给出收益/波动比0.0500 vs 0.0488及相关系数0.1883，并明确比较结论\",\"RESULT_JSON含66个有限数值，口径（√242、对数收益率、最大回撤定义）已声明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与比较结论",
+    "decide_duration_ms": 1261,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:08:51+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": 242,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 0,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 1,
+      "max_retries": 3,
+      "attempt_no": 2,
+      "status": "repaired",
+      "reason": "第 1 次自动修正后，A10 判断任务已完成：代码正常执行，四个评分点均有明确数值与比较结论",
+      "fix_calls": 1,
+      "last_fix": {
+        "status": "repaired",
+        "ok": true,
+        "error_code": "",
+        "error_message": "",
+        "explanation": "上次执行成功，仅 metrics 中 annual_factor_squared=242 被量域核对误判为 R² 类指标而越界。本次仅移除该字段，改用 annualization_periods=242 表达年化周期，其余读取、收益率、年化与回撤计算全部保持不变。",
+        "changed_points": [
+          "删除 metrics 中 annual_factor_squared 字段（值 242 超出 [0,1] 量域）",
+          "新增 annualization_periods=242 以保留年化周期口径说明",
+          "保留 annual_factor=√242 及全部估计与输出逻辑不变"
+        ],
+        "unresolved_issues": [],
+        "latency_ms": 7447,
+        "model": "deepseek",
+        "created_at": "2026-12-24T19:08:40+08:00",
+        "attempt_no": 2
+      },
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:08:51+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：21 项检查全部通过（题目识别为投资组合绩效；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:08:51+08:00",
+      "attempt_index": 2,
+      "passed_count": 21,
+      "failed_count": 0,
+      "partial_count": 1,
+      "unverifiable_count": 1
+    }
+  }
+]

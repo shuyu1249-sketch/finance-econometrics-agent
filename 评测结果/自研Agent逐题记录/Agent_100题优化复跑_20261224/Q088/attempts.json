@@ -1,0 +1,176 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom scipy import stats\n\n# ============ 参数（显式写出） ============\nEST_START, EST_END = -250, -11      # 估计窗\nEVT_START, EVT_END = -5, 10         # 事件窗\nALPHA = 0.05\nN_STOCKS_REQUIRED = 30\n\ndef read_csv_robust(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取 {path}\")\n\n# ============ 1. 读取与结构摘要 ============\ndiv = read_csv_robust(\"Q088_30只股票分红明细.csv\")\npx = read_csv_robust(\"Q088_30只股票日收盘价.csv\")\nidx = read_csv_robust(\"Q088_沪深300日收盘价.csv\")\n\nfor name, df in [(\"分红明细\", div), (\"个股日收盘价\", px), (\"沪深300\", idx)]:\n    print(f\"[{name}] shape={df.shape}, cols={list(df.columns)}\")\n    print(df.head(3).to_string())\n    print(f\"[{name}] 缺失比例:\\n{(df.isna().mean()).round(4).to_string()}\")\n\n# ============ 2. 数据质量检查 ============\ndiv[\"公告日期\"] = pd.to_datetime(div[\"公告日期\"], errors=\"coerce\")\ndiv[\"除权除息日\"] = pd.to_datetime(div[\"除权除息日\"], errors=\"coerce\")\npx[\"日期\"] = pd.to_datetime(px[\"日期\"], errors=\"coerce\")\nidx[\"日期\"] = pd.to_datetime(idx[\"日期\"], errors=\"coerce\")\n\nprint(\"分红明细 除权除息日缺失:\", int(div[\"除权除息日\"].isna().sum()))\nprint(\"分红明细 重复(code+除权除息日):\", int(div.duplicated(subset=[\"股票代码\", \"除权除息日\"]).sum()))\nprint(\"个股价格 重复(code+日期):\", int(px.duplicated(subset=[\"股票代码\", \"日期\"]).sum()))\nprint(\"指数 重复(日期):\", int(idx.duplicated(subset=[\"日期\"]).sum()))\n\n# 去重留痕\nn0 = len(div)\ndiv = div.drop_duplicates(subset=[\"股票代码\", \"除权除息日\"], keep=\"last\")\nprint(f\"分红明细去重: {n0} -> {len(div)}\")\nn0 = len(px)\npx = px.drop_duplicates(subset=[\"股票代码\", \"日期\"], keep=\"last\")\nprint(f\"个股价格去重: {n0} -> {len(px)}\")\nn0 = len(idx)\nidx = idx.drop_duplicates(subset=[\"日期\"], keep=\"last\")\nprint(f\"指数去重: {n0} -> {len(idx)}\")\n\n# 极端值说明（不自动剔除，仅报告）\nfor col, df, nm in [(\"派息比例_每10股元\", div, \"分红\"), (\"收盘价\", px, \"个股\"), (\"收盘价\", idx, \"指数\")]:\n    s = pd.to_numeric(df[col], errors=\"coerce\")\n    m, sd = s.mean(), s.std()\n    n_out = int(((s > m + 3 * sd) | (s < m - 3 * sd)).sum())\n    print(f\"{nm} {col} 超出均值±3σ 观测数: {n_out}（不剔除，未缩尾）\")\n\n# ============ 3. 预处理与变量构造 ============\npx[\"收盘价\"] = pd.to_numeric(px[\"收盘价\"], errors=\"coerce\")\nidx[\"收盘价\"] = pd.to_numeric(idx[\"收盘价\"], errors=\"coerce\")\npx = px.dropna(subset=[\"日期\", \"收盘价\"]).sort_values([\"股票代码\", \"日期\"])\nidx = idx.dropna(subset=[\"日期\", \"收盘价\"]).sort_values(\"日期\")\n\n# 交易日历（以指数日期为准）\ntrading_days = idx[\"日期\"].sort_values().reset_index(drop=True)\nday_pos = {d: i for i, d in enumerate(trading_days)}\n\n# 指数对数收益率\nidx = idx.set_index(\"日期\")\nidx[\"r_m\"] = np.log(idx[\"收盘价\"]) - np.log(idx[\"收盘价\"].shift(1))\nidx = idx.reset_index()\n\n# 个股对数收益率\npx = px.sort_values([\"股票代码\", \"日期\"])\npx[\"r_i\"] = px.groupby(\"股票代码\")[\"收盘价\"].transform(lambda s: np.log(s) - np.log(s.shift(1)))\npx = px.dropna(subset=[\"r_i\"])\n\n# 事件：每只股票最近一次除权除息日\ndiv = div.dropna(subset=[\"除权除息日\"])\nevents = div.sort_values(\"除权除息日\").groupby(\"股票代码\").tail(1).copy()\nprint(\"事件公司数:\", events[\"股票代码\"].nunique())\nprint(events[[\"股票代码\", \"股票名称\", \"除权除息日\"]].head(5).to_string())\n\n# ============ 4. 描述统计 ============\ndesc = px[\"r_i\"].describe()\nprint(\"个股日对数收益率描述统计:\\n\", desc.round(6).to_string())\nprint(\"指数日对数收益率描述统计:\\n\", idx[\"r_m\"].describe().round(6).to_string())\n\n# ============ 5. 事件研究：市场模型 ============\nmkt = idx.set_index(\"日期\")[\"r_m\"]\npx_by_code = {c: g.set_index(\"日期\")[\"r_i\"] for c, g in px.groupby(\"股票代码\")}\n\nar_records = []\nevent_info = []\nfor _, row in events.iterrows():\n    code = row[\"股票代码\"]\n    edate = row[\"除权除息日\"]\n    if code not in px_by_code:\n        print(f\"跳过 {code}: 无价格数据\")\n        continue\n    if edate not in day_pos:\n        # 事件日不在交易日历中，取其后最近交易日\n        later = trading_days[trading_days >= edate]\n        if len(later) == 0:\n            print(f\"跳过 {code}: 事件日超出交易日历\")\n            continue\n        edate = later.iloc[0]\n    t0 = day_pos[edate]\n    est_idx = [t0 + k for k in range(EST_START, EST_END + 1)]\n    evt_idx = [t0 + k for k in range(EVT_START, EVT_END + 1)]\n    if min(est_idx) < 0 or max(evt_idx) >= len(trading_days):\n        print(f\"跳过 {code}: 窗口越界\")\n        continue\n    est_dates = trading_days.iloc[est_idx]\n    evt_dates = trading_days.iloc[evt_idx]\n\n    ri = px_by_code[code]\n    est_df = pd.DataFrame({\"r_i\": ri.reindex(est_dates), \"r_m\": mkt.reindex(est_dates)}).dropna()\n    if len(est_df) < 60:\n        print(f\"跳过 {code}: 估计窗有效样本不足 ({len(est_df)})\")\n        continue\n    X = sm.add_constant(est_df[\"r_m\"])\n    ols = sm.OLS(est_df[\"r_i\"], X).fit()\n    alpha_hat, beta_hat = ols.params.iloc[0], ols.params.iloc[1]\n\n    evt_df = pd.DataFrame({\"r_i\": ri.reindex(evt_dates), \"r_m\": mkt.reindex(evt_dates)})\n    evt_df[\"AR\"] = evt_df[\"r_i\"] - (alpha_hat + beta_hat * evt_df[\"r_m\"])\n    evt_df[\"rel_day\"] = range(EVT_START, EVT_END + 1)\n    evt_df[\"code\"] = code\n    ar_records.append(evt_df[[\"code\", \"rel_day\", \"AR\"]])\n    event_info.append({\"code\": code, \"event_date\": str(edate.date()), \"n_est\": len(est_df),\n                       \"alpha\": alpha_hat, \"beta\": beta_hat, \"r2\": ols.rsquared})\n\nar_all = pd.concat(ar_records, ignore_index=True)\nn_events = ar_all[\"code\"].nunique()\nprint(\"有效事件公司数:\", n_events)\n\n# AAR / CAAR\naar = ar_all.groupby(\"rel_day\")[\"AR\"].mean()\naar_n = ar_all.groupby(\"rel_day\")[\"AR\"].count()\naar_sd = ar_all.groupby(\"rel_day\")[\"AR\"].std(ddof=1)\ncaar = aar.cumsum()\n\n# 事件窗平均 AAR（窗口内各日 AAR 的均值）\nmean_aar_window = float(aar.mean())\n# 事件窗 CAAR（窗口末累计）\ncaar_window = float(caar.iloc[-1])\n\n# CAAR 的 t 检验：以事件窗内各日 AAR 序列做单样本 t 检验（H0: 平均日异常收益=0）\nt_stat, p_val = stats.ttest_1samp(aar.values, 0.0)\n# 同时给出 CAAR 的 t 值（CAAR / (sd(AAR)*sqrt(T))）\nT = len(aar)\nse_caar = aar_sd.mean() / np.sqrt(T)\nt_caar = caar_window / se_caar if se_caar > 0 else np.nan\np_caar = 2 * (1 - stats.t.cdf(abs(t_caar), df=T - 1)) if not np.isnan(t_caar) else np.nan\n\nprint(\"\\nAAR 序列:\")\nprint(aar.round(6).to_string())\nprint(\"\\nCAAR 序列:\")\nprint(caar.round(6).to_string())\nprint(f\"\\n事件窗平均 AAR = {mean_aar_window:.6f}\")\nprint(f\"事件窗 CAAR = {caar_window:.6f}\")\nprint(f\"AAR 序列 t 检验: t = {t_stat:.4f}, p = {p_val:.4f}\")\nprint(f\"CAAR t 检验: t = {t_caar:.4f}, p = {p_caar:.4f}\")\n\nsignificant = bool(p_caar < ALPHA) if not np.isnan(p_caar) else False\n\n# ============ 6. 结果输出 ============\nmetrics = {\n    \"n_events\": int(n_events),\n    \"n_stocks\": int(events[\"股票代码\"].nunique()),\n    \"mean_aar_event_window\": round(mean_aar_window, 6),\n    \"caar_event_window\": round(caar_window, 6),\n    \"t_caar\": round(float(t_caar), 4) if not np.isnan(t_caar) else None,\n    \"p_caar\": round(float(p_caar), 4) if not np.isnan(p_caar) else None,\n    \"t_aar_series\": round(float(t_stat), 4),\n    \"p_aar_series\": round(float(p_val), 4),\n    \"aar_day_m5\": round(float(aar.loc[-5]), 6),\n    \"aar_day_0\": round(float(aar.loc[0]), 6),\n    \"aar_day_p10\": round(float(aar.loc[10]), 6),\n    \"caar_day_0\": round(float(caar.loc[0]), 6),\n    \"sample_size\": int(len(ar_all)),\n    \"est_window\": \"(-250,-11)\",\n    \"event_window\": \"(-5,+10)\",\n    \"alpha_level\": ALPHA,\n}\n\nconclusion = (\n    f\"1. 公司事件数：{n_events} 只股票（每只取最近一次除权除息日作为事件日），\"\n    f\"事件窗共 {len(ar_all)} 个公司-日观测。\\n\"\n    f\"2. 事件窗平均 AAR：{mean_aar_window:.6f}（日对数收益率口径，等权平均）。\\n\"\n    f\"3. 事件窗 CAAR：{caar_window:.6f}（事件窗 (-5,+10) 累计）。\\n\"\n    f\"4. CAAR 的 t 值与 p 值：t = {t_caar:.4f}，p = {p_caar:.4f}（AAR 序列 t 检验 t = {t_stat:.4f}，p = {p_val:.4f}）。\\n\"\n    f\"5. CAAR 显著性结论：在 {ALPHA:.0%} 显著性水平下，CAAR {'显著' if significant else '不显著'}\"\n    f\"（p = {p_caar:.4f} {'<' if significant else '>'} {ALPHA}）。\\n\"\n    f\"说明：正常收益用市场模型（沪深300为市场组合）估计，估计窗 (-250,-11)，事件窗 (-5,+10)；\"\n    f\"极端值未剔除、未缩尾；重复记录按键去重并留痕。\"\n)\n\nresult = {\n    \"task\": \"以30只股票最近一次除权除息日为事件，用市场模型计算AAR/CAAR并做t检验\",\n    \"sample_size\": int(len(ar_all)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，采用默认5%；未提供无风险利率，市场模型未含无风险利率项。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "[分红明细] shape=(453, 6), cols=['股票代码', '股票名称', '公告日期', '派息比例_每10股元', '除权除息日', '报告期']\r\n        股票代码 股票名称        公告日期  派息比例_每10股元       除权除息日     报告期\r\n0  000002.SZ  万科A  2015-07-14         5.0  2015-07-21  2014年报\r\n1  000002.SZ  万科A  2016-07-22         7.2  2016-07-29  2015年报\r\n2  000002.SZ  万科A  2017-08-22         7.9  2017-08-29  2016年报\r\n[分红明细] 缺失比例:\r\n股票代码          0.0000\r\n股票名称          0.0000\r\n公告日期          0.0000\r\n派息比例_每10股元    0.0000\r\n除权除息日         0.0000\r\n报告期           0.0066\r\n[个股日收盘价] shape=(84829, 4), cols=['日期', '股票代码', '股票名称', '收盘价']\r\n           日期       股票代码 股票名称    收盘价\r\n0  2015-01-05  000002.SZ  万科A  10.12\r\n1  2015-01-06  000002.SZ  万科A   9.74\r\n2  2015-01-07  000002.SZ  万科A   9.66\r\n[个股日收盘价] 缺失比例:\r\n日期      0.0\r\n股票代码    0.0\r\n股票名称    0.0\r\n收盘价     0.0\r\n[沪深300] shape=(2893, 3), cols=['日期', '指数代码', '收盘价']\r\n           日期       指数代码       收盘价\r\n0  2015-01-05  000300.SH  3641.541\r\n1  2015-01-06  000300.SH  3641.059\r\n2  2015-01-07  000300.SH  3643.790\r\n[沪深300] 缺失比例:\r\n日期      0.0\r\n指数代码    0.0\r\n收盘价     0.0\r\n分红明细 除权除息日缺失: 0\r\n分红明细 重复(code+除权除息日): 12\r\n个股价格 重复(code+日期): 0\r\n指数 重复(日期): 0\r\n分红明细去重: 453 -> 441\r\n个股价格去重: 84829 -> 84829\r\n指数去重: 2893 -> 2893\r\n分红 派息比例_每10股元 超出均值±3σ 观测数: 12（不剔除，未缩尾）\r\n个股 收盘价 超出均值±3σ 观测数: 1860（不剔除，未缩尾）\r\n指数 收盘价 超出均值±3σ 观测数: 3（不剔除，未缩尾）\r\n事件公司数: 30\r\n          股票代码  股票名称      除权除息日\r\n8    000002.SZ   万科A 2023-08-25\r\n307  601012.SH  隆基绿能 2024-07-15\r\n252  600276.SH  恒瑞医药 2026-05-27\r\n187  600030.SH  中信证券 2026-06-10\r\n66   000725.SZ  京东方A 2026-06-18\r\n个股日对数收益率描述统计:\r\n count    84799.000000\r\nmean         0.000324\r\nstd          0.021352\r\nmin         -0.159160\r\n25%         -0.009762\r\n50%          0.000000\r\n75%          0.009652\r\nmax          0.171447\r\n指数日对数收益率描述统计:\r\n count    2892.000000\r\nmean        0.000042\r\nstd         0.013566\r\nmin        -0.091542\r\n25%        -0.005968\r\n50%         0.000241\r\n75%         0.006617\r\nmax         0.081420\r\n跳过 000333.SZ: 窗口越界\r\n跳过 600887.SH: 事件日超出交易日历\r\n有效事件公司数: 28\r\n\r\nAAR 序列:\r\nrel_day\r\n-5    -0.001034\r\n-4    -0.000911\r\n-3    -0.001641\r\n-2     0.002335\r\n-1     0.003723\r\n 0     0.005831\r\n 1     0.006558\r\n 2    -0.000362\r\n 3     0.004821\r\n 4     0.003438\r\n 5     0.002209\r\n 6     0.002168\r\n 7     0.003315\r\n 8     0.006774\r\n 9     0.003488\r\n 10    0.003248\r\n\r\nCAAR 序列:\r\nrel_day\r\n-5    -0.001034\r\n-4    -0.001946\r\n-3    -0.003587\r\n-2    -0.001252\r\n-1     0.002471\r\n 0     0.008302\r\n 1     0.014860\r\n 2     0.014498\r\n 3     0.019319\r\n 4     0.022757\r\n 5     0.024966\r\n 6     0.027134\r\n 7     0.030449\r\n 8     0.037223\r\n 9     0.040711\r\n 10    0.043959\r\n\r\n事件窗平均 AAR = 0.002747\r\n事件窗 CAAR = 0.043959\r\nAAR 序列 t 检验: t = 4.1636, p = 0.0008\r\nCAAR t 检验: t = 9.2754, p = 0.0000\r\nRESULT_JSON: {\"task\": \"以30只股票最近一次除权除息日为事件，用市场模型计算AAR/CAAR并做t检验\", \"sample_size\": 448, \"metrics\": {\"n_events\": 28, \"n_stocks\": 30, \"mean_aar_event_window\": 0.002747, \"caar_event_window\": 0.043959, \"t_caar\": 9.2754, \"p_caar\": 0.0, \"t_aar_series\": 4.1636, \"p_aar_series\": 0.0008, \"aar_day_m5\": -0.001034, \"aar_day_0\": 0.005831, \"aar_day_p10\": 0.003248, \"caar_day_0\": 0.008302, \"sample_size\": 448, \"est_window\": \"(-250,-11)\", \"event_window\": \"(-5,+10)\", \"alpha_level\": 0.05}, \"conclusion\": \"1. 公司事件数：28 只股票（每只取最近一次除权除息日作为事件日），事件窗共 448 个公司-日观测。\\n2. 事件窗平均 AAR：0.002747（日对数收益率口径，等权平均）。\\n3. 事件窗 CAAR：0.043959（事件窗 (-5,+10) 累计）。\\n4. CAAR 的 t 值与 p 值：t = 9.2754，p = 0.0000（AAR 序列 t 检验 t = 4.1636，p = 0.0008）。\\n5. CAAR 显著性结论：在 5% 显著性水平下，CAAR 显著（p = 0.0000 < 0.05）。\\n说明：正常收益用市场模型（沪深300为市场组合）估计，估计窗 (-250,-11)，事件窗 (-5,+10)；极端值未剔除、未缩尾；重复记录按键去重并留痕。\", \"missing\": \"题目未指定显著性水平，采用默认5%；未提供无风险利率，市场模型未含无风险利率项。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 8226,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:08:10+08:00",
+    "stdout_bytes": 4818,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q088_30只股票分红明细.csv",
+      "Q088_30只股票日收盘价.csv",
+      "Q088_沪深300日收盘价.csv"
+    ],
+    "generate_duration_ms": 8226,
+    "exec_duration_ms": 5640,
+    "total_duration_ms": 14680,
+    "executed_at": "2026-12-24T19:08:16+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "28 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 28 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，五个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，无stderr报错",
+        "输出公司事件数28只、事件窗448个公司-日观测",
+        "输出事件窗平均AAR=0.002747、CAAR=0.043959",
+        "输出CAAR t=9.2754、p=0.0000及5%水平下显著的结论",
+        "RESULT_JSON含n_events、mean_aar、caar、t_caar、p_caar等字段"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 814,
+      "usage": {
+        "prompt_tokens": 7420,
+        "completion_tokens": 131,
+        "total_tokens": 7551
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:08:16+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 5640,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，五个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错\",\"输出公司事件数28只、事件窗448个公司-日观测\",\"输出事件窗平均AAR=0.002747、CAAR=0.043959\",\"输出CAAR t=9.2754、p=0.0000及5%水平下显著的结论\",\"RESULT_JSON含n_events、mean_aar、caar、t_caar、p_caar等字段\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，五个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 814,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:08:16+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": 30,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:08:16+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：33 项检查全部通过（题目识别为CAPM / 单因子回归、事件研究；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:08:16+08:00",
+      "attempt_index": 1,
+      "passed_count": 33,
+      "failed_count": 0,
+      "partial_count": 1,
+      "unverifiable_count": 2
+    }
+  }
+]

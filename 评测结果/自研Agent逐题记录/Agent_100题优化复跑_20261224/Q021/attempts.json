@@ -1,0 +1,164 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ============ 1. 读取数据（容错编码） ============\nfname = \"D02_沪深300日度收益_2016_2025.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(df.head(5))\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\nn_dup = int(df[\"日期\"].duplicated().sum())\nif n_dup > 0:\n    df = df.drop_duplicates(subset=[\"日期\"], keep=\"first\").reset_index(drop=True)\nprint(f\"重复日期数: {n_dup}，去重后 shape: {df.shape}\")\n\n# 时间连续性检查（交易日缺口）\ngap = df[\"日期\"].diff().dt.days\nn_gap = int((gap > 10).sum())\nprint(f\"间隔>10天的缺口数: {n_gap}（不补齐，按交易日序列处理）\")\n\n# 缺失值\nprint(\"缺失值统计:\\n\", df.isna().sum())\n\n# 极端值说明（不剔除）\nfor col in [\"收盘价_点\", \"日收益率\", \"日对数收益率\"]:\n    s = df[col].astype(float)\n    mu, sd = s.mean(), s.std(ddof=1)\n    n_out = int(((s - mu).abs() > 3 * sd).sum())\n    print(f\"{col}: 均值={mu:.6f}, 标准差(ddof=1)={sd:.6f}, 超3σ观测数={n_out}（不剔除、不缩尾）\")\n\n# ============ 3. 样本与损失 ============\nstart, end = pd.Timestamp(\"2016-01-04\"), pd.Timestamp(\"2025-12-31\")\nd = df[(df[\"日期\"] >= start) & (df[\"日期\"] <= end)].copy()\nd[\"r\"] = pd.to_numeric(d[\"日收益率\"], errors=\"coerce\")\nd = d.dropna(subset=[\"r\"]).reset_index(drop=True)\nd[\"L\"] = -d[\"r\"]  # 损失为正\n\nprint(f\"有效样本量: {len(d)}, 起始: {d['日期'].iloc[0].date()}, 结束: {d['日期'].iloc[-1].date()}\")\n\n# 描述统计\ndesc = {\n    \"mean_r\": float(d[\"r\"].mean()),\n    \"std_r\": float(d[\"r\"].std(ddof=1)),\n    \"min_r\": float(d[\"r\"].min()),\n    \"max_r\": float(d[\"r\"].max()),\n    \"median_r\": float(d[\"r\"].median()),\n    \"skew_r\": float(d[\"r\"].skew()),\n    \"kurt_r\": float(d[\"r\"].kurt()),\n}\nprint(\"收益率描述统计:\", desc)\n\n# ============ 4. 滚动历史模拟 VaR 与 ES ============\nW = 250\nalpha = 0.05\nr_arr = d[\"r\"].to_numpy()\nL_arr = d[\"L\"].to_numpy()\ndates = d[\"日期\"].to_numpy()\n\nn = len(r_arr)\nvar_list, es_list, idx_list = [], [], []\nfor t in range(W, n):\n    win = r_arr[t - W:t]           # 过去250个交易日收益\n    q = np.quantile(win, alpha)    # 5% 分位数（收益）\n    var_t = -q                     # 损失为正的 VaR\n    tail = win[win <= q]           # 收益 <= -VaR 的观测\n    es_t = -tail.mean() if len(tail) > 0 else var_t\n    var_list.append(var_t)\n    es_list.append(es_t)\n    idx_list.append(t)\n\nvar_arr = np.array(var_list)\nes_arr = np.array(es_list)\nL_pred = L_arr[idx_list]\ndates_pred = dates[idx_list]\n\nn_pred = len(var_arr)\navg_var = float(var_arr.mean())\navg_es = float(es_arr.mean())\nprint(f\"预测期数: {n_pred}, 平均VaR: {avg_var:.6f}, 平均ES: {avg_es:.6f}\")\n\n# ============ 5. 回溯检验 ============\nhit = (L_pred > var_arr).astype(int)\nn_hit = int(hit.sum())\nhit_rate = n_hit / n_pred\nprint(f\"突破次数: {n_hit}, 突破率: {hit_rate:.6f}\")\n\n# Kupiec 无条件覆盖检验\np0 = alpha\nT = n_pred\nx = n_hit\nif x == 0:\n    lr_uc = -2.0 * (T * np.log(1 - p0))\nelif x == T:\n    lr_uc = -2.0 * (T * np.log(p0))\nelse:\n    lr_uc = -2.0 * (np.log((1 - p0) ** (T - x) * p0 ** x)\n                    - np.log((1 - x / T) ** (T - x) * (x / T) ** x))\np_uc = float(1 - stats.chi2.cdf(lr_uc, df=1))\nprint(f\"Kupiec LR = {lr_uc:.4f}, p = {p_uc:.4f}\")\n\n# Christoffersen 独立性检验\nh = hit\nn00 = int(np.sum((h[:-1] == 0) & (h[1:] == 0)))\nn01 = int(np.sum((h[:-1] == 0) & (h[1:] == 1)))\nn10 = int(np.sum((h[:-1] == 1) & (h[1:] == 0)))\nn11 = int(np.sum((h[:-1] == 1) & (h[1:] == 1)))\npi01 = n01 / (n00 + n01) if (n00 + n01) > 0 else 0.0\npi11 = n11 / (n10 + n11) if (n10 + n11) > 0 else 0.0\npi = (n01 + n11) / (n00 + n01 + n10 + n11)\n\ndef _ll(p, a, b):\n    if p <= 0 or p >= 1:\n        return 0.0\n    return a * np.log(1 - p) + b * np.log(p)\n\nll_ind = _ll(pi01, n00, n01) + _ll(pi11, n10, n11)\nll_pool = _ll(pi, n00 + n10, n01 + n11)\nlr_ind = -2.0 * (ll_pool - ll_ind)\np_ind = float(1 - stats.chi2.cdf(lr_ind, df=1))\nprint(f\"Christoffersen 独立性 LR = {lr_ind:.4f}, p = {p_ind:.4f}\")\n\n# 联合检验（可选）\nlr_cc = lr_uc + lr_ind\np_cc = float(1 - stats.chi2.cdf(lr_cc, df=2))\nprint(f\"Christoffersen 联合 LR = {lr_cc:.4f}, p = {p_cc:.4f}\")\n\npass_uc = p_uc > 0.05\npass_ind = p_ind > 0.05\npass_all = pass_uc and pass_ind\n\n# ============ 6. 突破明细表 ============\nbt = pd.DataFrame({\n    \"日期\": pd.to_datetime(dates_pred),\n    \"VaR\": var_arr,\n    \"损失\": L_pred,\n    \"是否突破\": hit,\n})\nprint(\"\\n突破明细（前10行）:\")\nprint(bt.head(10))\nprint(\"\\n突破明细（仅突破日，前10行）:\")\nprint(bt[bt[\"是否突破\"] == 1].head(10))\n\n# 回溯检验表\nbacktest_tbl = pd.DataFrame([\n    {\"检验\": \"Kupiec 无条件覆盖\", \"统计量\": lr_uc, \"p值\": p_uc, \"5%显著性\": \"通过\" if pass_uc else \"拒绝\"},\n    {\"检验\": \"Christoffersen 独立性\", \"统计量\": lr_ind, \"p值\": p_ind, \"5%显著性\": \"通过\" if pass_ind else \"拒绝\"},\n    {\"检验\": \"Christoffersen 联合\", \"统计量\": lr_cc, \"p值\": p_cc, \"5%显著性\": \"通过\" if p_cc > 0.05 else \"拒绝\"},\n])\nprint(\"\\n回溯检验表:\")\nprint(backtest_tbl)\n\n# ============ 7. 走势图 ============\nfig, ax = plt.subplots(figsize=(12, 5))\nax.plot(pd.to_datetime(dates_pred), L_pred, label=\"损失 L_t\", lw=0.8)\nax.plot(pd.to_datetime(dates_pred), var_arr, label=\"滚动VaR(95%)\", lw=1.2)\nax.scatter(pd.to_datetime(dates_pred)[hit == 1], L_pred[hit == 1], color=\"red\", s=12, label=\"突破\")\nax.set_title(\"沪深300 损失与滚动历史模拟VaR(250日, 95%)\")\nax.legend()\nplt.tight_layout()\nplt.savefig(\"var_backtest.png\", dpi=100)\nplt.close()\n\n# ============ 8. RESULT_JSON ============\nconclusion = (\n    f\"样本与损失：使用2016-01-04至2025-12-31沪深300日收益率，有效样本量{len(d)}个交易日；\"\n    f\"损失定义为L_t=-r_t（损失为正）。收益率均值{desc['mean_r']:.6f}、标准差(ddof=1){desc['std_r']:.6f}、\"\n    f\"最小{desc['min_r']:.6f}、最大{desc['max_r']:.6f}、中位数{desc['median_r']:.6f}、偏度{desc['skew_r']:.3f}、峰度{desc['kurt_r']:.3f}。\"\n    f\"滚动VaR：窗口250个交易日、取5%分位数，滚动步长1日，预测期数{n_pred}，平均VaR={avg_var:.6f}（单位：日收益率小数，即约{avg_var*100:.3f}%）。\"\n    f\"回溯检验：突破次数{n_hit}，突破率{hit_rate:.6f}（约{hit_rate*100:.3f}%，理论值5%）；\"\n    f\"Kupiec无条件覆盖LR={lr_uc:.4f}，p={p_uc:.4f}，5%显著性下{'通过' if pass_uc else '拒绝'}；\"\n    f\"Christoffersen独立性LR={lr_ind:.4f}，p={p_ind:.4f}，5%显著性下{'通过' if pass_ind else '拒绝'}；\"\n    f\"联合检验LR={lr_cc:.4f}，p={p_cc:.4f}，{'通过' if p_cc>0.05 else '拒绝'}。\"\n    f\"模型是否通过5%检验：{'通过（无条件覆盖与独立性均不拒绝原假设）' if pass_all else '未完全通过（至少一项检验拒绝原假设）'}。\"\n    f\"期望损失ES：在同一250日窗口内取收益<=-VaR的观测，其损失均值作为ES，平均ES={avg_es:.6f}（约{avg_es*100:.3f}%）；\"\n    f\"ES与VaR的区别：VaR是给定置信水平下的分位数（阈值），只说明损失超过该值的概率为5%，不刻画超过后的幅度；\"\n    f\"ES是超过VaR的尾部损失的条件期望，反映极端损失的严重程度，且满足次可加性，是更保守的风险度量。\"\n    f\"解释：突破率接近5%不等于模型完美，因为突破率只检验无条件覆盖，未检验突破是否聚集；\"\n    f\"历史模拟法依赖窗口长度与窗口内样本，窗口内不含未来信息，无法预测波动聚集（如危机期波动上升时VaR反应滞后）；\"\n    f\"VaR不是最大损失，它只是分位数阈值，实际损失可能远超VaR（尾部风险）。\"\n)\n\nresult = {\n    \"task\": \"沪深300日收益率滚动历史模拟法95%VaR估计、Kupiec与Christoffersen回溯检验及ES计算\",\n    \"sample_size\": int(len(d)),\n    \"sample_start\": str(d[\"日期\"].iloc[0].date()),\n    \"sample_end\": str(d[\"日期\"].iloc[-1].date()),\n    \"n_pred\": int(n_pred),\n    \"window\": W,\n    \"alpha\": alpha,\n    \"metrics\": {\n        \"mean_r\": desc[\"mean_r\"],\n        \"std_r\": desc[\"std_r\"],\n        \"min_r\": desc[\"min_r\"],\n        \"max_r\": desc[\"max_r\"],\n        \"median_r\": desc[\"median_r\"],\n        \"skew_r\": desc[\"skew_r\"],\n        \"kurt_r\": desc[\"kurt_r\"],\n        \"avg_var\": avg_var,\n        \"avg_es\": avg_es,\n        \"n_hit\": n_hit,\n        \"hit_rate\": hit_rate,\n        \"kupiec_lr\": float(lr_uc),\n        \"kupiec_p\": p_uc,\n        \"christoffersen_ind_lr\": float(lr_ind),\n        \"christoffersen_ind_p\": p_ind,\n        \"christoffersen_cc_lr\": float(lr_cc),\n        \"christoffersen_cc_p\": p_cc,\n        \"pass_kupiec\": bool(pass_uc),\n        \"pass_christoffersen_ind\": bool(pass_ind),\n        \"pass_all\": bool(pass_all),\n        \"n00\": n00, \"n01\": n01, \"n10\": n10, \"n11\": n11,\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定VaR置信水平以外的其他参数；已按95%VaR（alpha=5%）、窗口250日、滚动步长1日执行；未做缩尾（极端值保留并说明）。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "原始 shape: (2430, 6)\r\n列名: ['日期', '代码', '名称', '收盘价_点', '日收益率', '日对数收益率']\r\n           日期   代码     名称     收盘价_点      日收益率    日对数收益率\r\n0  2016-01-04  300  沪深300  3469.066 -0.070206 -0.072792\r\n1  2016-01-05  300  沪深300  3478.780  0.002800  0.002796\r\n2  2016-01-06  300  沪深300  3539.808  0.017543  0.017391\r\n3  2016-01-07  300  沪深300  3294.384 -0.069333 -0.071853\r\n4  2016-01-08  300  沪深300  3361.563  0.020392  0.020187\r\n重复日期数: 0，去重后 shape: (2430, 6)\r\n间隔>10天的缺口数: 3（不补齐，按交易日序列处理）\r\n缺失值统计:\r\n 日期        0\r\n代码        0\r\n名称        0\r\n收盘价_点     0\r\n日收益率      0\r\n日对数收益率    0\r\ndtype: int64\r\n收盘价_点: 均值=3944.159236, 标准差(ddof=1)=577.559539, 超3σ观测数=4（不剔除、不缩尾）\r\n日收益率: 均值=0.000161, 标准差(ddof=1)=0.011963, 超3σ观测数=31（不剔除、不缩尾）\r\n日对数收益率: 均值=0.000089, 标准差(ddof=1)=0.011994, 超3σ观测数=31（不剔除、不缩尾）\r\n有效样本量: 2430, 起始: 2016-01-04, 结束: 2025-12-31\r\n收益率描述统计: {'mean_r': 0.00016060451063176832, 'std_r': 0.011963345034893802, 'min_r': -0.07880889162843929, 'max_r': 0.08482632837295823, 'median_r': 0.00019296054367978765, 'skew_r': -0.3564800610332017, 'kurt_r': 5.929120199840872}\r\n预测期数: 2180, 平均VaR: 0.016897, 平均ES: 0.025638\r\n突破次数: 114, 突破率: 0.052294\r\nKupiec LR = 0.2380, p = 0.6256\r\nChristoffersen 独立性 LR = 2.5783, p = 0.1083\r\nChristoffersen 联合 LR = 2.8163, p = 0.2446\r\n\r\n突破明细（前10行）:\r\n          日期       VaR        损失  是否突破\r\n0 2017-01-11  0.019982  0.007080     0\r\n1 2017-01-12  0.018893  0.005060     0\r\n2 2017-01-13  0.018893 -0.000690     0\r\n3 2017-01-16  0.018893  0.000140     0\r\n4 2017-01-17  0.018193 -0.002082     0\r\n5 2017-01-18  0.018193 -0.003911     0\r\n6 2017-01-19  0.017336  0.003017     0\r\n7 2017-01-20  0.017336 -0.007689     0\r\n8 2017-01-23  0.016892 -0.002740     0\r\n9 2017-01-24  0.016892 -0.000110     0\r\n\r\n突破明细（仅突破日，前10行）:\r\n            日期       VaR        损失  是否突破\r\n66  2017-04-24  0.010194  0.010248     1\r\n100 2017-06-14  0.008440  0.013111     1\r\n114 2017-07-04  0.008440  0.008453     1\r\n123 2017-07-17  0.008437  0.010676     1\r\n136 2017-08-03  0.008457  0.008782     1\r\n142 2017-08-11  0.008437  0.018453     1\r\n211 2017-11-23  0.008106  0.029608     1\r\n213 2017-11-27  0.008321  0.013219     1\r\n216 2017-11-30  0.008437  0.011756     1\r\n221 2017-12-07  0.008634  0.011147     1\r\n\r\n回溯检验表:\r\n                   检验       统计量        p值 5%显著性\r\n0        Kupiec 无条件覆盖  0.238010  0.625647    通过\r\n1  Christoffersen 独立性  2.578265  0.108340    通过\r\n2   Christoffersen 联合  2.816275  0.244598    通过\r\nRESULT_JSON: {\"task\": \"沪深300日收益率滚动历史模拟法95%VaR估计、Kupiec与Christoffersen回溯检验及ES计算\", \"sample_size\": 2430, \"sample_start\": \"2016-01-04\", \"sample_end\": \"2025-12-31\", \"n_pred\": 2180, \"window\": 250, \"alpha\": 0.05, \"metrics\": {\"mean_r\": 0.00016060451063176832, \"std_r\": 0.011963345034893802, \"min_r\": -0.07880889162843929, \"max_r\": 0.08482632837295823, \"median_r\": 0.00019296054367978765, \"skew_r\": -0.3564800610332017, \"kurt_r\": 5.929120199840872, \"avg_var\": 0.016897017615299152, \"avg_es\": 0.025637661998082952, \"n_hit\": 114, \"hit_rate\": 0.05229357798165138, \"kupiec_lr\": 0.2380102751872073, \"kupiec_p\": 0.6256469066906967, \"christoffersen_ind_lr\": 2.578264901726129, \"christoffersen_ind_p\": 0.1083403607315423, \"christoffersen_cc_lr\": 2.8162751769133365, \"christoffersen_cc_p\": 0.24459840210004757, \"pass_kupiec\": true, \"pass_christoffersen_ind\": true, \"pass_all\": true, \"n00\": 1961, \"n01\": 104, \"n10\": 104, \"n11\": 10}, \"conclusion\": \"样本与损失：使用2016-01-04至2025-12-31沪深300日收益率，有效样本量2430个交易日；损失定义为L_t=-r_t（损失为正）。收益率均值0.000161、标准差(ddof=1)0.011963、最小-0.078809、最大0.084826、中位数0.000193、偏度-0.356、峰度5.929。滚动VaR：窗口250个交易日、取5%分位数，滚动步长1日，预测期数2180，平均VaR=0.016897（单位：日收益率小数，即约1.690%）。回溯检验：突破次数114，突破率0.052294（约5.229%，理论值5%）；Kupiec无条件覆盖LR=0.2380，p=0.6256，5%显著性下通过；Christoffersen独立性LR=2.5783，p=0.1083，5%显著性下通过；联合检验LR=2.8163，p=0.2446，通过。模型是否通过5%检验：通过（无条件覆盖与独立性均不拒绝原假设）。期望损失ES：在同一250日窗口内取收益<=-VaR的观测，其损失均值作为ES，平均ES=0.025638（约2.564%）；ES与VaR的区别：VaR是给定置信水平下的分位数（阈值），只说明损失超过该值的概率为5%，不刻画超过后的幅度；ES是超过VaR的尾部损失的条件期望，反映极端损失的严重程度，且满足次可加性，是更保守的风险度量。解释：突破率接近5%不等于模型完美，因为突破率只检验无条件覆盖，未检验突破是否聚集；历史模拟法依赖窗口长度与窗口内样本，窗口内不含未来信息，无法预测波动聚集（如危机期波动上升时VaR反应滞后）；VaR不是最大损失，它只是分位数阈值，实际损失可能远超VaR（尾部风险）。\", \"missing\": \"题目未指定VaR置信水平以外的其他参数；已按95%VaR（alpha=5%）、窗口250日、滚动步长1日执行；未做缩尾（极端值保留并说明）。\"}\r\n",
+    "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 27818 (\\N{CJK UNIFIED IDEOGRAPH-6CAA}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 28145 (\\N{CJK UNIFIED IDEOGRAPH-6DF1}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 25439 (\\N{CJK UNIFIED IDEOGRAPH-635F}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 22833 (\\N{CJK UNIFIED IDEOGRAPH-5931}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 19982 (\\N{CJK UNIFIED IDEOGRAPH-4E0E}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 28378 (\\N{CJK UNIFIED IDEOGRAPH-6EDA}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 21160 (\\N{CJK UNIFIED IDEOGRAPH-52A8}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 21382 (\\N{CJK UNIFIED IDEOGRAPH-5386}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 21490 (\\N{CJK UNIFIED IDEOGRAPH-53F2}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 27169 (\\N{CJK UNIFIED IDEOGRAPH-6A21}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 25311 (\\N{CJK UNIFIED IDEOGRAPH-62DF}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 26085 (\\N{CJK UNIFIED IDEOGRAPH-65E5}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 31361 (\\N{CJK UNIFIED IDEOGRAPH-7A81}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0146_43f74bde\\main.py:177: UserWarning: Glyph 30772 (\\N{CJK UNIFIED IDEOGRAPH-7834}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\n",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 8998,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:54:56+08:00",
+    "stdout_bytes": 5698,
+    "stderr_bytes": 3262,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D02_沪深300日度收益_2016_2025.csv"
+    ],
+    "generate_duration_ms": 8998,
+    "exec_duration_ms": 6600,
+    "total_duration_ms": 16670,
+    "executed_at": "2026-12-24T18:55:03+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、matplotlib、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_mpl",
+        "name": "matplotlib 后端",
+        "status": "passed",
+        "expected": "先 matplotlib.use(\"Agg\")",
+        "actual": "已设置",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "46 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 46 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 6,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，VaR、ES、突破统计与两项回溯检验及结论均已产出",
+      "evidence": [
+        "退出码0，stdout完整输出样本量2430、预测期数2180",
+        "输出平均VaR=0.016897、平均ES=0.025638",
+        "输出突破次数114、突破率0.052294",
+        "输出Kupiec LR=0.2380 p=0.6256、Christoffersen独立性LR=2.5783 p=0.1083",
+        "回溯检验表与结论给出5%显著性下通过判断，并含ES与VaR区别及历史模拟法局限说明"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1072,
+      "usage": {
+        "prompt_tokens": 9685,
+        "completion_tokens": 151,
+        "total_tokens": 9836
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:55:03+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 6600,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，VaR、ES、突破统计与两项回溯检验及结论均已产出\",\"evidence\":[\"退出码0，stdout完整输出样本量2430、预测期数2180\",\"输出平均VaR=0.016897、平均ES=0.025638\",\"输出突破次数114、突破率0.052294\",\"输出Kupiec LR=0.2380 p=0.6256、Christoffersen独立性LR=2.5783 p=0.1083\",\"回溯检验表与结论给出5%显著性下通过判断，并含ES与VaR区别及历史模拟法局限说明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，VaR、ES、突破统计与两项回溯检验及结论均已产出",
+    "decide_duration_ms": 1072,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:55:04+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：34 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:55:04+08:00",
+      "attempt_index": 1,
+      "passed_count": 34,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 3
+    }
+  }
+]

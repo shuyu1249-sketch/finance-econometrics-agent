@@ -1,0 +1,176 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport warnings\nimport numpy as np\nimport pandas as pd\nfrom statsmodels.tsa.stattools import adfuller, acf\nfrom statsmodels.stats.diagnostic import acorr_ljungbox\n\nwarnings.filterwarnings(\"ignore\")\n\n# ---------- 1. 读取数据（utf-8 -> gbk -> gb18030 依次尝试） ----------\nFILE = \"Q070_贵州茅台日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(FILE, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"三种编码均无法读取数据文件\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head())\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\nn_bad_date = int(df[\"日期\"].isna().sum())\nprint(\"日期解析失败数:\", n_bad_date)\n\ndf = df.sort_values(\"日期\").reset_index(drop=True)\nn_dup = int(df.duplicated(subset=[\"股票代码\", \"日期\"]).sum())\nprint(\"重复(code+date)条数:\", n_dup)\nif n_dup > 0:\n    df = df.drop_duplicates(subset=[\"股票代码\", \"日期\"], keep=\"last\").reset_index(drop=True)\n    print(\"已按键去重，保留最后一条，剩余行数:\", len(df))\n\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nn_na_price = int(df[\"收盘价\"].isna().sum())\nprint(\"收盘价缺失数:\", n_na_price)\nif n_na_price > 0:\n    df = df.dropna(subset=[\"收盘价\"]).reset_index(drop=True)\n    print(\"已整行删除收盘价缺失，剩余行数:\", len(df))\n\n# 交易日缺口检查（不补齐，仅说明）\ngap = df[\"日期\"].diff().dt.days\nn_gap = int((gap > 10).sum())\nprint(\"间隔>10天的缺口数（停牌/长假，不补齐）:\", n_gap)\n\n# 极端值：3倍标准差以外观测不自动剔除，仅统计\np = df[\"收盘价\"].astype(float)\nmu, sd = p.mean(), p.std(ddof=1)\nn_out = int(((p - mu).abs() > 3 * sd).sum())\nprint(f\"收盘价3倍标准差外观测数: {n_out}（不剔除、不缩尾，仅说明）\")\n\n# ---------- 3. 变量构造 ----------\ndf[\"logP\"] = np.log(df[\"收盘价\"])\ndf[\"logR\"] = df[\"logP\"].diff()\nn_first_na = int(df[\"logR\"].isna().sum())\ndf = df.dropna(subset=[\"logR\"]).reset_index(drop=True)\nprint(\"对数收益率首行缺失剔除数:\", n_first_na, \"有效样本:\", len(df))\n\nlogP = df[\"logP\"].astype(float)\nlogR = df[\"logR\"].astype(float)\n\nprint(\"描述统计 logP:\\n\", logP.describe())\nprint(\"描述统计 logR:\\n\", logR.describe())\nprint(\"logP 与 logR 相关系数:\", float(np.corrcoef(logP, logR)[0, 1]))\n\n# ---------- 4. ADF 检验（含常数、无趋势；滞后阶数 AIC 自动选择，最大12阶） ----------\ndef adf_report(series, name, maxlag=12):\n    res = adfuller(series, maxlag=maxlag, regression=\"c\", autolag=\"AIC\")\n    stat, pval, usedlag, nobs, crit, icbest = res\n    print(f\"[{name}] ADF stat={stat:.4f}, p={pval:.4f}, lag={usedlag}, nobs={nobs}\")\n    print(f\"[{name}] 临界值: {crit}\")\n    return {\"stat\": float(stat), \"p\": float(pval), \"lag\": int(usedlag), \"nobs\": int(nobs)}\n\nadf_logP = adf_report(logP, \"logP\")\nadf_logR = adf_report(logR, \"logR\")\n\n# ---------- 5. 差分序列自相关特征与过度差分诊断 ----------\nacf_vals = acf(logR, nlags=12, fft=False)\nrho1 = float(acf_vals[1])\nprint(\"logR 自相关(1-12阶):\", np.round(acf_vals[1:13], 4))\nprint(f\"一阶自相关系数 rho1 = {rho1:.4f}\")\n\n# Ljung-Box 检验（残差/序列自相关）\nlb = acorr_ljungbox(logR, lags=[5, 10], return_df=True)\nprint(\"Ljung-Box:\\n\", lb)\nlb5_stat = float(lb.loc[5, \"lb_stat\"])\nlb5_p = float(lb.loc[5, \"lb_pvalue\"])\nlb10_stat = float(lb.loc[10, \"lb_stat\"])\nlb10_p = float(lb.loc[10, \"lb_pvalue\"])\n\n# 过度差分：rho1 接近 -0.5 视为过度差分信号\noverdiff = bool(abs(rho1 + 0.5) < 0.15)\nprint(\"是否过度差分信号(rho1≈-0.5):\", overdiff)\n\n# ---------- 6. 结论 ----------\nrw_conclusion = (\n    \"对数价格不拒绝随机游走\" if adf_logP[\"p\"] > 0.05 else \"对数价格拒绝随机游走\"\n)\ndiff_conclusion = (\n    \"对数收益率平稳\" if adf_logR[\"p\"] < 0.05 else \"对数收益率不平稳\"\n)\noverdiff_text = (\n    \"存在过度差分迹象（rho1 接近 -0.5）\" if overdiff else \"未见明显过度差分（rho1 未接近 -0.5）\"\n)\n\nconclusion = \"\\n\".join([\n    f\"样本期：{df['日期'].min().date()} 至 {df['日期'].max().date()}，有效样本量：{len(df)}（对数收益率首行剔除 {n_first_na} 个观测）\",\n    f\"数据处理：按 code+date 去重 {n_dup} 条；收盘价缺失 {n_na_price} 条整行删除；交易日缺口 {n_gap} 处（停牌/长假）不补齐；3倍标准差外观测 {n_out} 个不剔除不缩尾\",\n    f\"对数价格 ADF 统计量：{adf_logP['stat']:.4f}，p 值：{adf_logP['p']:.4f}，滞后阶数：{adf_logP['lag']}（AIC 自动选择，最大12阶），有效样本：{adf_logP['nobs']}\",\n    f\"对数收益率 ADF 统计量：{adf_logR['stat']:.4f}，p 值：{adf_logR['p']:.4f}，滞后阶数：{adf_logR['lag']}（AIC 自动选择，最大12阶），有效样本：{adf_logR['nobs']}\",\n    f\"差分序列自相关：rho1={rho1:.4f}，1-12阶 ACF={np.round(acf_vals[1:13], 4).tolist()}；Ljung-Box(5) stat={lb5_stat:.4f}, p={lb5_p:.4f}；Ljung-Box(10) stat={lb10_stat:.4f}, p={lb10_p:.4f}\",\n    f\"随机游走结论：{rw_conclusion}（H0：存在单位根；5%显著性水平）\",\n    f\"一阶差分平稳性结论：{diff_conclusion}（H0：存在单位根；5%显著性水平）\",\n    f\"过度差分诊断：{overdiff_text}\",\n])\n\nresult = {\n    \"task\": \"对贵州茅台日收盘价构造对数价格与对数收益率，做 ADF 检验、自相关诊断与过度差分诊断\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": {\n        \"sample_size\": int(len(df)),\n        \"sample_start\": str(df[\"日期\"].min().date()),\n        \"sample_end\": str(df[\"日期\"].max().date()),\n        \"n_obs_logP\": int(len(logP)),\n        \"n_obs_logR\": int(len(logR)),\n        \"adf_stat_logP\": adf_logP[\"stat\"],\n        \"adf_p_logP\": adf_logP[\"p\"],\n        \"adf_lag_logP\": adf_logP[\"lag\"],\n        \"adf_nobs_logP\": adf_logP[\"nobs\"],\n        \"adf_stat_logR\": adf_logR[\"stat\"],\n        \"adf_p_logR\": adf_logR[\"p\"],\n        \"adf_lag_logR\": adf_logR[\"lag\"],\n        \"adf_nobs_logR\": adf_logR[\"nobs\"],\n        \"rho1_logR\": rho1,\n        \"acf_logR_lag1\": float(acf_vals[1]),\n        \"acf_logR_lag2\": float(acf_vals[2]),\n        \"acf_logR_lag3\": float(acf_vals[3]),\n        \"acf_logR_lag5\": float(acf_vals[5]),\n        \"acf_logR_lag10\": float(acf_vals[10]),\n        \"ljungbox5_stat\": lb5_stat,\n        \"ljungbox5_p\": lb5_p,\n        \"ljungbox10_stat\": lb10_stat,\n        \"ljungbox10_p\": lb10_p,\n        \"overdifferencing_flag\": bool(overdiff),\n        \"n_dup_removed\": n_dup,\n        \"n_price_na_removed\": n_na_price,\n        \"n_gaps\": n_gap,\n        \"n_outliers_3sd\": n_out,\n        \"mean_logP\": float(logP.mean()),\n        \"std_logP\": float(logP.std(ddof=1)),\n        \"mean_logR\": float(logR.mean()),\n        \"std_logR\": float(logR.std(ddof=1)),\n        \"corr_logP_logR\": float(np.corrcoef(logP, logR)[0, 1]),\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，采用默认 5%；ADF 采用含常数项、无趋势项，滞后阶数按 AIC 自动选择（最大12阶）；交易日缺口（停牌/长假）未补齐。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码：utf-8\r\nshape: (2893, 4)\r\ncolumns: ['日期', '股票代码', '股票名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n股票代码        str\r\n股票名称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 日期      0.0\r\n股票代码    0.0\r\n股票名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n前5行:\r\n            日期       股票代码  股票名称     收盘价\r\n0  2015-01-05  600519.SH  贵州茅台  141.03\r\n1  2015-01-06  600519.SH  贵州茅台  137.76\r\n2  2015-01-07  600519.SH  贵州茅台  134.36\r\n3  2015-01-08  600519.SH  贵州茅台  133.54\r\n4  2015-01-09  600519.SH  贵州茅台  132.53\r\n日期解析失败数: 0\r\n重复(code+date)条数: 0\r\n收盘价缺失数: 0\r\n间隔>10天的缺口数（停牌/长假，不补齐）: 4\r\n收盘价3倍标准差外观测数: 0（不剔除、不缩尾，仅说明）\r\n对数收益率首行缺失剔除数: 1 有效样本: 2892\r\n描述统计 logP:\r\n count    2892.000000\r\nmean        6.677175\r\nstd         0.805377\r\nmin         4.797442\r\n25%         6.184241\r\n50%         7.155022\r\n75%         7.299360\r\nmax         7.691401\r\nName: logP, dtype: float64\r\n描述统计 logR:\r\n count    2892.000000\r\nmean        0.000804\r\nstd         0.018545\r\nmin        -0.105376\r\n25%        -0.008585\r\n50%        -0.000198\r\n75%         0.009836\r\nmax         0.095348\r\nName: logR, dtype: float64\r\nlogP 与 logR 相关系数: -0.01894035372175848\r\n[logP] ADF stat=-2.3109, p=0.1685, lag=0, nobs=2891\r\n[logP] 临界值: {'1%': np.float64(-3.4326139625732837), '5%': np.float64(-2.862540266114088), '10%': np.float64(-2.5673024702995892)}\r\n[logR] ADF stat=-53.8565, p=0.0000, lag=0, nobs=2891\r\n[logR] 临界值: {'1%': np.float64(-3.4326139625732837), '5%': np.float64(-2.862540266114088), '10%': np.float64(-2.5673024702995892)}\r\nlogR 自相关(1-12阶): [-0.0017 -0.0139  0.0001 -0.0003 -0.0077 -0.0488  0.0027 -0.0067 -0.0094\r\n  0.0155 -0.022   0.0421]\r\n一阶自相关系数 rho1 = -0.0017\r\nLjung-Box:\r\n      lb_stat  lb_pvalue\r\n5   0.739435   0.980735\r\n10  8.751317   0.555856\r\n是否过度差分信号(rho1≈-0.5): False\r\nRESULT_JSON: {\"task\": \"对贵州茅台日收盘价构造对数价格与对数收益率，做 ADF 检验、自相关诊断与过度差分诊断\", \"sample_size\": 2892, \"metrics\": {\"sample_size\": 2892, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"n_obs_logP\": 2892, \"n_obs_logR\": 2892, \"adf_stat_logP\": -2.310928384340197, \"adf_p_logP\": 0.16846757132562912, \"adf_lag_logP\": 0, \"adf_nobs_logP\": 2891, \"adf_stat_logR\": -53.856542838614416, \"adf_p_logR\": 0.0, \"adf_lag_logR\": 0, \"adf_nobs_logR\": 2891, \"rho1_logR\": -0.001709770746839976, \"acf_logR_lag1\": -0.001709770746839976, \"acf_logR_lag2\": -0.013868243393528861, \"acf_logR_lag3\": 9.826042564536445e-05, \"acf_logR_lag5\": -0.007742062125696347, \"acf_logR_lag10\": 0.015526076057553125, \"ljungbox5_stat\": 0.739434670274451, \"ljungbox5_p\": 0.9807345141711772, \"ljungbox10_stat\": 8.751317075494141, \"ljungbox10_p\": 0.5558560160461306, \"overdifferencing_flag\": false, \"n_dup_removed\": 0, \"n_price_na_removed\": 0, \"n_gaps\": 4, \"n_outliers_3sd\": 0, \"mean_logP\": 6.677174623146734, \"std_logP\": 0.8053772821016608, \"mean_logR\": 0.0008035632125756832, \"std_logR\": 0.018545159552594948, \"corr_logP_logR\": -0.01894035372175848}, \"conclusion\": \"样本期：2015-01-06 至 2026-11-30，有效样本量：2892（对数收益率首行剔除 1 个观测）\\n数据处理：按 code+date 去重 0 条；收盘价缺失 0 条整行删除；交易日缺口 4 处（停牌/长假）不补齐；3倍标准差外观测 0 个不剔除不缩尾\\n对数价格 ADF 统计量：-2.3109，p 值：0.1685，滞后阶数：0（AIC 自动选择，最大12阶），有效样本：2891\\n对数收益率 ADF 统计量：-53.8565，p 值：0.0000，滞后阶数：0（AIC 自动选择，最大12阶），有效样本：2891\\n差分序列自相关：rho1=-0.0017，1-12阶 ACF=[-0.0017, -0.0139, 0.0001, -0.0003, -0.0077, -0.0488, 0.0027, -0.0067, -0.0094, 0.0155, -0.022, 0.0421]；Ljung-Box(5) stat=0.7394, p=0.9807；Ljung-Box(10) stat=8.7513, p=0.5559\\n随机游走结论：对数价格不拒绝随机游走（H0：存在单位根；5%显著性水平）\\n一阶差分平稳性结论：对数收益率平稳（H0：存在单位根；5%显著性水平）\\n过度差分诊断：未见明显过度差分（rho1 未接近 -0.5）\", \"missing\": \"题目未指定显著性水平，采用默认 5%；ADF 采用含常数项、无趋势项，滞后阶数按 AIC 自动选择（最大12阶）；交易日缺口（停牌/长假）未补齐。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7398,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:03:32+08:00",
+    "stdout_bytes": 4575,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q070_贵州茅台日收盘价.csv"
+    ],
+    "generate_duration_ms": 7398,
+    "exec_duration_ms": 3733,
+    "total_duration_ms": 12050,
+    "executed_at": "2026-12-24T19:03:36+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、statsmodels、warnings",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "60 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 60 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有对应数值与结论输出",
+      "evidence": [
+        "退出码0，无stderr报错，RESULT_JSON正常输出",
+        "对数价格ADF统计量-2.3109、p=0.1685，滞后阶数0（AIC，最大12阶）",
+        "对数收益率ADF统计量-53.8565、p=0.0000",
+        "差分序列rho1=-0.0017、1-12阶ACF及Ljung-Box(5/10)结果均给出",
+        "结论明确给出不拒绝随机游走、一阶差分平稳、未见过度差分"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 919,
+      "usage": {
+        "prompt_tokens": 7166,
+        "completion_tokens": 151,
+        "total_tokens": 7317
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:03:36+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 3733,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有对应数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON正常输出\",\"对数价格ADF统计量-2.3109、p=0.1685，滞后阶数0（AIC，最大12阶）\",\"对数收益率ADF统计量-53.8565、p=0.0000\",\"差分序列rho1=-0.0017、1-12阶ACF及Ljung-Box(5/10)结果均给出\",\"结论明确给出不拒绝随机游走、一阶差分平稳、未见过度差分\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有对应数值与结论输出",
+    "decide_duration_ms": 919,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:03:37+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [
+          "adf"
+        ],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:03:37+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：21 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:03:37+08:00",
+      "attempt_index": 1,
+      "passed_count": 21,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 0
+    }
+  }
+]

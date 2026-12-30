@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ---------- 1. 读取数据（容错编码） ----------\nfname = \"Q055_银行与电子行业指数日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        df = None\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\ndf[\"行业名称\"] = df[\"行业名称\"].astype(str).str.strip()\n\nn_missing_before = int(df.isna().sum().sum())\nprint(\"缺失值总数(清洗前):\", n_missing_before)\nprint(\"缺失比例:\\n\", df.isna().mean())\n\ndup_cnt = int(df.duplicated(subset=[\"日期\", \"指数代码\"]).sum())\nprint(\"重复(日期+指数代码)条数:\", dup_cnt)\ndf = df.drop_duplicates(subset=[\"日期\", \"指数代码\"], keep=\"first\").copy()\n\ndf = df.dropna(subset=[\"日期\", \"收盘价\", \"行业名称\"])\ndf = df.sort_values([\"行业名称\", \"日期\"]).reset_index(drop=True)\n\nprint(\"行业列表:\", df[\"行业名称\"].unique().tolist())\nprint(\"样本期:\", df[\"日期\"].min(), \"至\", df[\"日期\"].max())\n\n# 交易日缺口检查（按行业）\nfor ind, g in df.groupby(\"行业名称\"):\n    g = g.sort_values(\"日期\")\n    gaps = g[\"日期\"].diff().dt.days.dropna()\n    print(f\"{ind}: 观测数={len(g)}, 最大日间隔={gaps.max() if len(gaps) else 'NA'}\")\n\n# ---------- 3. 构造对数收益率 ----------\ndf[\"logp\"] = np.log(df[\"收盘价\"])\ndf[\"ret\"] = df.groupby(\"行业名称\")[\"logp\"].diff()\nn_before_ret = len(df)\ndf = df.dropna(subset=[\"ret\"]).reset_index(drop=True)\nprint(\"构造收益率后剔除首行观测数:\", n_before_ret - len(df))\n\n# 极端值说明（不剔除，仅统计）\nfor ind, g in df.groupby(\"行业名称\"):\n    mu, sd = g[\"ret\"].mean(), g[\"ret\"].std(ddof=1)\n    out = int(((g[\"ret\"] - mu).abs() > 3 * sd).sum())\n    print(f\"{ind}: 收益率均值={mu:.6f}, 标准差(ddof=1)={sd:.6f}, 超3σ观测数={out}\")\n\n# ---------- 4. 描述统计 ----------\ndesc_rows = []\nfor ind, g in df.groupby(\"行业名称\"):\n    r = g[\"ret\"]\n    desc_rows.append({\n        \"行业\": ind, \"n\": int(r.count()), \"mean\": r.mean(), \"median\": r.median(),\n        \"std_ddof1\": r.std(ddof=1), \"min\": r.min(), \"max\": r.max(),\n        \"skew\": r.skew(), \"kurt\": r.kurt(),\n    })\ndesc = pd.DataFrame(desc_rows)\nprint(\"\\n描述统计(对数日收益率, 小数口径, 标准差ddof=1):\")\nprint(desc.to_string(index=False))\n\n# ---------- 5. 独立双样本 t 检验 ----------\nbank = df.loc[df[\"行业名称\"] == \"银行\", \"ret\"].dropna()\nelec = df.loc[df[\"行业名称\"] == \"电子\", \"ret\"].dropna()\nprint(\"\\n银行样本量:\", len(bank), \" 电子样本量:\", len(elec))\n\nmean_bank = float(bank.mean())\nmean_elec = float(elec.mean())\ndiff = mean_bank - mean_elec\n\nt_eq, p_eq = stats.ttest_ind(bank, elec, equal_var=True)\nt_welch, p_welch = stats.ttest_ind(bank, elec, equal_var=False)\n\n# 自由度（Welch）\nv1, v2 = bank.var(ddof=1), elec.var(ddof=1)\nn1, n2 = len(bank), len(elec)\ndf_welch = (v1 / n1 + v2 / n2) ** 2 / ((v1 / n1) ** 2 / (n1 - 1) + (v2 / n2) ** 2 / (n2 - 1))\ndf_eq = n1 + n2 - 2\n\nprint(f\"银行均值={mean_bank:.6f}, 电子均值={mean_elec:.6f}, 均值差(银行-电子)={diff:.6f}\")\nprint(f\"等方差 t={t_eq:.4f}, df={df_eq}, p={p_eq:.6f}\")\nprint(f\"Welch  t={t_welch:.4f}, df={df_welch:.2f}, p={p_welch:.6f}\")\n\nalpha = 0.05\nsig_eq = \"显著\" if p_eq < alpha else \"不显著\"\nsig_welch = \"显著\" if p_welch < alpha else \"不显著\"\n\n# ---------- 6. 结果输出 ----------\nmetrics = {\n    \"mean_bank\": mean_bank,\n    \"mean_elec\": mean_elec,\n    \"mean_diff_bank_minus_elec\": diff,\n    \"std_bank\": float(bank.std(ddof=1)),\n    \"std_elec\": float(elec.std(ddof=1)),\n    \"median_bank\": float(bank.median()),\n    \"median_elec\": float(elec.median()),\n    \"n_bank\": int(n1),\n    \"n_elec\": int(n2),\n    \"t_equal_var\": float(t_eq),\n    \"p_equal_var\": float(p_eq),\n    \"df_equal_var\": float(df_eq),\n    \"t_welch\": float(t_welch),\n    \"p_welch\": float(p_welch),\n    \"df_welch\": float(df_welch),\n    \"alpha\": alpha,\n}\n\nconclusion = (\n    f\"1. 两个行业收益率均值：银行={mean_bank:.6f}（日对数收益率，小数口径，n={n1}），\"\n    f\"电子={mean_elec:.6f}（n={n2}）。\\n\"\n    f\"2. 均值差（银行-电子）={diff:.6f}。\\n\"\n    f\"3. 等方差 t 检验：t={t_eq:.2f}，df={df_eq}，p={p_eq:.4f}，在5%水平下{sig_eq}。\\n\"\n    f\"4. 不等方差 Welch t 检验：t={t_welch:.2f}，df={df_welch:.2f}，p={p_welch:.4f}，在5%水平下{sig_welch}。\\n\"\n    f\"5. 结论：H0 为两行业日收益率均值相等，H1 为不等（双侧，α=0.05）。\"\n    f\"等方差设定下 p={p_eq:.4f}、Welch 设定下 p={p_welch:.4f}，\"\n    f\"两种设定均{'拒绝' if (p_eq < alpha and p_welch < alpha) else '不能一致拒绝'}原假设，\"\n    f\"即银行与电子行业指数日收益率均值差异在5%水平下{sig_eq if p_eq < alpha else '不显著'}（等方差）/ {sig_welch}（Welch）。\"\n    f\"数据处理：按日期+指数代码去重保留首条，剔除收益率首行缺失，未剔除3σ极端值（仅统计），\"\n    f\"标准差口径为样本标准差 ddof=1。\"\n)\n\nresult = {\n    \"task\": \"对银行与电子行业指数日对数收益率做独立双样本t检验（等方差与Welch），双侧5%显著性水平\",\n    \"sample_size\": int(n1 + n2),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，采用默认5%；未指定收益率口径，按规范采用对数收益率（小数）。\",\n}\n\nprint(\"\\n\" + conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (5742, 4)\r\ncolumns: ['日期', '指数代码', '行业名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n指数代码      int64\r\n行业名称        str\r\n收盘价     float64\r\ndtype: object\r\n           日期    指数代码 行业名称      收盘价\r\n0  2015-01-05  801080   电子  2050.59\r\n1  2015-01-06  801080   电子  2101.89\r\n2  2015-01-07  801080   电子  2085.99\r\n3  2015-01-08  801080   电子  2089.58\r\n4  2015-01-09  801080   电子  2086.54\r\n缺失值总数(清洗前): 0\r\n缺失比例:\r\n 日期      0.0\r\n指数代码    0.0\r\n行业名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n重复(日期+指数代码)条数: 0\r\n行业列表: ['电子', '银行']\r\n样本期: 2015-01-05 00:00:00 至 2026-11-30 00:00:00\r\n电子: 观测数=2871, 最大日间隔=11.0\r\n银行: 观测数=2871, 最大日间隔=11.0\r\n构造收益率后剔除首行观测数: 2\r\n电子: 收益率均值=0.000420, 标准差(ddof=1)=0.021608, 超3σ观测数=37\r\n银行: 收益率均值=0.000085, 标准差(ddof=1)=0.013111, 超3σ观测数=46\r\n\r\n描述统计(对数日收益率, 小数口径, 标准差ddof=1):\r\n行业    n     mean    median  std_ddof1       min      max      skew     kurt\r\n电子 2870 0.000420  0.000730   0.021608 -0.117026 0.123914 -0.277555 3.109100\r\n银行 2870 0.000085 -0.000468   0.013111 -0.105057 0.087311 -0.136365 6.848778\r\n\r\n银行样本量: 2870  电子样本量: 2870\r\n银行均值=0.000085, 电子均值=0.000420, 均值差(银行-电子)=-0.000336\r\n等方差 t=-0.7118, df=5738, p=0.476619\r\nWelch  t=-0.7118, df=4729.42, p=0.476625\r\n\r\n1. 两个行业收益率均值：银行=0.000085（日对数收益率，小数口径，n=2870），电子=0.000420（n=2870）。\r\n2. 均值差（银行-电子）=-0.000336。\r\n3. 等方差 t 检验：t=-0.71，df=5738，p=0.4766，在5%水平下不显著。\r\n4. 不等方差 Welch t 检验：t=-0.71，df=4729.42，p=0.4766，在5%水平下不显著。\r\n5. 结论：H0 为两行业日收益率均值相等，H1 为不等（双侧，α=0.05）。等方差设定下 p=0.4766、Welch 设定下 p=0.4766，两种设定均不能一致拒绝原假设，即银行与电子行业指数日收益率均值差异在5%水平下不显著（等方差）/ 不显著（Welch）。数据处理：按日期+指数代码去重保留首条，剔除收益率首行缺失，未剔除3σ极端值（仅统计），标准差口径为样本标准差 ddof=1。\r\nRESULT_JSON: {\"task\": \"对银行与电子行业指数日对数收益率做独立双样本t检验（等方差与Welch），双侧5%显著性水平\", \"sample_size\": 5740, \"metrics\": {\"mean_bank\": 8.457410937844136e-05, \"mean_elec\": 0.00042038602165713325, \"mean_diff_bank_minus_elec\": -0.0003358119122786919, \"std_bank\": 0.013111066153289302, \"std_elec\": 0.021607715290653407, \"median_bank\": -0.0004679240956253494, \"median_elec\": 0.0007299688088320266, \"n_bank\": 2870, \"n_elec\": 2870, \"t_equal_var\": -0.7117981102442246, \"p_equal_var\": 0.4766187403286152, \"df_equal_var\": 5738.0, \"t_welch\": -0.7117981102442246, \"p_welch\": 0.4766249111481778, \"df_welch\": 4729.418110816914, \"alpha\": 0.05}, \"conclusion\": \"1. 两个行业收益率均值：银行=0.000085（日对数收益率，小数口径，n=2870），电子=0.000420（n=2870）。\\n2. 均值差（银行-电子）=-0.000336。\\n3. 等方差 t 检验：t=-0.71，df=5738，p=0.4766，在5%水平下不显著。\\n4. 不等方差 Welch t 检验：t=-0.71，df=4729.42，p=0.4766，在5%水平下不显著。\\n5. 结论：H0 为两行业日收益率均值相等，H1 为不等（双侧，α=0.05）。等方差设定下 p=0.4766、Welch 设定下 p=0.4766，两种设定均不能一致拒绝原假设，即银行与电子行业指数日收益率均值差异在5%水平下不显著（等方差）/ 不显著（Welch）。数据处理：按日期+指数代码去重保留首条，剔除收益率首行缺失，未剔除3σ极端值（仅统计），标准差口径为样本标准差 ddof=1。\", \"missing\": \"题目未指定显著性水平，采用默认5%；未指定收益率口径，按规范采用对数收益率（小数）。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 5805,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:01:06+08:00",
+    "stdout_bytes": 4086,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q055_银行与电子行业指数日收盘价.csv"
+    ],
+    "generate_duration_ms": 5805,
+    "exec_duration_ms": 2441,
+    "total_duration_ms": 9354,
+    "executed_at": "2026-12-24T19:01:08+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "33 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 33 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，五个评分点均有对应数值与结论输出",
+      "evidence": [
+        "退出码0，stderr为空，执行状态success",
+        "输出银行均值0.000085、电子均值0.000420、均值差-0.000336",
+        "输出等方差t=-0.71、p=0.4766，Welch t=-0.71、p=0.4766",
+        "结论段给出H0/H1、α=0.05及不显著的判断",
+        "RESULT_JSON含全部关键统计量且无NaN"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1108,
+      "usage": {
+        "prompt_tokens": 5920,
+        "completion_tokens": 132,
+        "total_tokens": 6052
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:01:08+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2441,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，五个评分点均有对应数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，执行状态success\",\"输出银行均值0.000085、电子均值0.000420、均值差-0.000336\",\"输出等方差t=-0.71、p=0.4766，Welch t=-0.71、p=0.4766\",\"结论段给出H0/H1、α=0.05及不显著的判断\",\"RESULT_JSON含全部关键统计量且无NaN\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，五个评分点均有对应数值与结论输出",
+    "decide_duration_ms": 1108,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:01:10+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：22 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:01:10+08:00",
+      "attempt_index": 1,
+      "passed_count": 22,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 1
+    }
+  }
+]

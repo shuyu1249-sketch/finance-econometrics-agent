@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport statsmodels.api as sm\nfrom statsmodels.stats.diagnostic import acorr_ljungbox\nfrom statsmodels.tsa.stattools import acf\n\n# ---------- 1. 读取数据（utf-8 -> gbk -> gb18030） ----------\nfname = \"Q044_上证综指日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"无法读取数据文件\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(\"dtype:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nn_bad_date = int(df[\"日期\"].isna().sum())\nn_bad_price = int(df[\"收盘价\"].isna().sum())\nprint(f\"日期解析失败: {n_bad_date}, 收盘价解析失败: {n_bad_price}\")\n\ndf = df.dropna(subset=[\"日期\", \"收盘价\"]).copy()\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\n# 重复日期检查（按键 指数代码+日期 去重，保留最后一条）\ndup_mask = df.duplicated(subset=[\"指数代码\", \"日期\"], keep=\"last\")\nn_dup = int(dup_mask.sum())\ndf = df[~dup_mask].reset_index(drop=True)\nprint(f\"重复(指数代码+日期)记录数: {n_dup}，已去重保留最后一条\")\n\n# 交易日缺口检查\ngap = df[\"日期\"].diff().dt.days\nn_gap = int((gap > 10).sum())\nprint(f\"间隔>10天的缺口处数: {n_gap}（不补齐，按实际交易日滚动）\")\n\n# 极端值检查（收盘价 均值±3σ）\nmu_p, sd_p = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nn_out = int(((df[\"收盘价\"] - mu_p).abs() > 3 * sd_p).sum())\nprint(f\"收盘价超出均值±3σ的观测数: {n_out}（不剔除、不缩尾，仅声明）\")\n\n# ---------- 3. 收益率构造 ----------\ndf[\"logP\"] = np.log(df[\"收盘价\"])\ndf[\"ret\"] = df[\"logP\"].diff()\nn_ret_na = int(df[\"ret\"].isna().sum())\ndf = df.dropna(subset=[\"ret\"]).reset_index(drop=True)\nprint(f\"对数收益率首行缺失剔除: {n_ret_na} 行；有效样本量: {len(df)}\")\n\n# ---------- 4. 描述统计 ----------\nret = df[\"ret\"]\ndesc = {\n    \"mean\": float(ret.mean()),\n    \"median\": float(ret.median()),\n    \"std\": float(ret.std(ddof=1)),\n    \"min\": float(ret.min()),\n    \"max\": float(ret.max()),\n    \"skew\": float(ret.skew()),\n    \"kurt\": float(ret.kurt()),\n    \"q25\": float(ret.quantile(0.25)),\n    \"q75\": float(ret.quantile(0.75)),\n}\nprint(\"收益率描述统计(ddof=1):\", {k: round(v, 6) for k, v in desc.items()})\n\n# ---------- 5. 60日滚动年化波动率 ----------\nWINDOW = 60\nANNUAL_FACTOR = 252\ndf[\"roll_vol\"] = df[\"ret\"].rolling(WINDOW).std(ddof=1) * np.sqrt(ANNUAL_FACTOR)\nrv = df[\"roll_vol\"].dropna()\nrv_dates = df.loc[rv.index, \"日期\"]\n\nmean_vol = float(rv.mean())\nmax_vol = float(rv.max())\nmax_vol_date = str(rv_dates.loc[rv.idxmax()].date())\nmin_vol = float(rv.min())\nmin_vol_date = str(rv_dates.loc[rv.idxmin()].date())\nmedian_vol = float(rv.median())\nq75_vol = float(rv.quantile(0.75))\nq90_vol = float(rv.quantile(0.90))\nprint(f\"滚动年化波动率: 均值={mean_vol:.4f}, 中位数={median_vol:.4f}, \"\n      f\"最大={max_vol:.4f} ({max_vol_date}), 最小={min_vol:.4f} ({min_vol_date})\")\n\n# 高波动时段：滚动年化波动率 > 全样本75分位（并给出>90分位的极端时段）\nhigh_thr = q75_vol\nhigh_mask = df[\"roll_vol\"] > high_thr\nhigh_df = df.loc[high_mask, [\"日期\", \"roll_vol\"]].copy()\n\n# 合并连续高波动区间\nsegments = []\nif len(high_df) > 0:\n    idx = high_df.index.to_numpy()\n    start = idx[0]\n    prev = idx[0]\n    for i in idx[1:]:\n        if i == prev + 1:\n            prev = i\n        else:\n            segments.append((start, prev))\n            start = i\n            prev = i\n    segments.append((start, prev))\n\nseg_list = []\nfor s, e in segments:\n    seg_list.append({\n        \"start\": str(df.loc[s, \"日期\"].date()),\n        \"end\": str(df.loc[e, \"日期\"].date()),\n        \"days\": int(e - s + 1),\n        \"peak_vol\": float(df.loc[s:e, \"roll_vol\"].max()),\n    })\nseg_list_sorted = sorted(seg_list, key=lambda x: -x[\"peak_vol\"])\nprint(\"高波动时段(滚动年化波动率>75分位) 前5段:\")\nfor s in seg_list_sorted[:5]:\n    print(\"  \", s)\n\n# 极端高波动（>90分位）峰值日期\nextreme_mask = df[\"roll_vol\"] > q90_vol\nextreme_dates = df.loc[extreme_mask, \"日期\"]\nextreme_first = str(extreme_dates.min().date()) if len(extreme_dates) else \"\"\nextreme_last = str(extreme_dates.max().date()) if len(extreme_dates) else \"\"\n\n# ---------- 6. 波动率聚集检验 ----------\n# (a) 收益率平方/绝对值自相关（Ljung-Box）\nlb_abs = acorr_ljungbox(df[\"ret\"].abs(), lags=[5, 10, 20], return_df=True)\nlb_sq = acorr_ljungbox(df[\"ret\"] ** 2, lags=[5, 10, 20], return_df=True)\nprint(\"Ljung-Box |r|:\\n\", lb_abs)\nprint(\"Ljung-Box r^2:\\n\", lb_sq)\n\n# (b) 滚动波动率自身自相关\nrv_series = df[\"roll_vol\"].dropna()\nacf_vals = acf(rv_series, nlags=10, fft=False)\nlb_vol = acorr_ljungbox(rv_series, lags=[5, 10], return_df=True)\nprint(\"滚动波动率 ACF(1..5):\", np.round(acf_vals[1:6], 4))\nprint(\"Ljung-Box 滚动波动率:\\n\", lb_vol)\n\n# (c) ARCH-LM 检验（对收益率）\narch_lm = sm.stats.diagnostic.het_arch(df[\"ret\"], nlags=5)\narch_lm_stat, arch_lm_p = float(arch_lm[0]), float(arch_lm[1])\nprint(f\"ARCH-LM(5): LM={arch_lm_stat:.4f}, p={arch_lm_p:.4g}\")\n\n# (d) 波动率持续性：滚动波动率一阶自回归\nrv_lag = rv_series.shift(1).dropna()\nrv_cur = rv_series.loc[rv_lag.index]\nX = sm.add_constant(rv_lag.values)\nols = sm.OLS(rv_cur.values, X).fit()\nols_hc1 = ols.get_robustcov_results(cov_type=\"HC1\")\nprint(f\"滚动波动率AR(1): phi={ols.params[1]:.4f}, se={ols.bse[1]:.4f}, \"\n      f\"t={ols.tvalues[1]:.2f}, p={ols.pvalues[1]:.4g}, R2={ols.rsquared:.4f}\")\n\n# ---------- 7. 汇总输出 ----------\nmetrics = {\n    \"sample_size\": int(len(df)),\n    \"sample_start\": str(df[\"日期\"].min().date()),\n    \"sample_end\": str(df[\"日期\"].max().date()),\n    \"n_stocks\": int(df[\"指数代码\"].nunique()),\n    \"annual_factor\": ANNUAL_FACTOR,\n    \"window\": WINDOW,\n    \"ret_mean\": desc[\"mean\"],\n    \"ret_median\": desc[\"median\"],\n    \"ret_std\": desc[\"std\"],\n    \"ret_min\": desc[\"min\"],\n    \"ret_max\": desc[\"max\"],\n    \"ret_skew\": desc[\"skew\"],\n    \"ret_kurt\": desc[\"kurt\"],\n    \"ret_q25\": desc[\"q25\"],\n    \"ret_q75\": desc[\"q75\"],\n    \"roll_vol_mean\": mean_vol,\n    \"roll_vol_median\": median_vol,\n    \"roll_vol_max\": max_vol,\n    \"roll_vol_max_date\": max_vol_date,\n    \"roll_vol_min\": min_vol,\n    \"roll_vol_min_date\": min_vol_date,\n    \"roll_vol_q75\": q75_vol,\n    \"roll_vol_q90\": q90_vol,\n    \"high_vol_threshold\": high_thr,\n    \"high_vol_days\": int(high_mask.sum()),\n    \"high_vol_segments\": len(seg_list),\n    \"high_vol_top_segment_start\": seg_list_sorted[0][\"start\"] if seg_list_sorted else \"\",\n    \"high_vol_top_segment_end\": seg_list_sorted[0][\"end\"] if seg_list_sorted else \"\",\n    \"high_vol_top_segment_peak\": seg_list_sorted[0][\"peak_vol\"] if seg_list_sorted else float(\"nan\"),\n    \"extreme_vol_first_date\": extreme_first,\n    \"extreme_vol_last_date\": extreme_last,\n    \"lb_abs5_stat\": float(lb_abs.loc[5, \"lb_stat\"]),\n    \"lb_abs5_p\": float(lb_abs.loc[5, \"lb_pvalue\"]),\n    \"lb_sq5_stat\": float(lb_sq.loc[5, \"lb_stat\"]),\n    \"lb_sq5_p\": float(lb_sq.loc[5, \"lb_pvalue\"]),\n    \"lb_sq10_stat\": float(lb_sq.loc[10, \"lb_stat\"]),\n    \"lb_sq10_p\": float(lb_sq.loc[10, \"lb_pvalue\"]),\n    \"lb_vol5_stat\": float(lb_vol.loc[5, \"lb_stat\"]),\n    \"lb_vol5_p\": float(lb_vol.loc[5, \"lb_pvalue\"]),\n    \"acf_vol_lag1\": float(acf_vals[1]),\n    \"acf_vol_lag2\": float(acf_vals[2]),\n    \"arch_lm_stat\": arch_lm_stat,\n    \"arch_lm_p\": arch_lm_p,\n    \"vol_ar1_phi\": float(ols.params[1]),\n    \"vol_ar1_se\": float(ols.bse[1]),\n    \"vol_ar1_t\": float(ols.tvalues[1]),\n    \"vol_ar1_p\": float(ols.pvalues[1]),\n    \"vol_ar1_r2\": float(ols.rsquared),\n    \"vol_ar1_phi_hc1_se\": float(ols_hc1.bse[1]),\n    \"vol_ar1_phi_hc1_t\": float(ols_hc1.tvalues[1]),\n    \"vol_ar1_phi_hc1_p\": float(ols_hc1.pvalues[1]),\n}\n\nseg_lines = []\nfor i, s in enumerate(seg_list_sorted[:5], 1):\n    seg_lines.append(\n        f\"  第{i}段：{s['start']} 至 {s['end']}（{s['days']}个交易日），峰值年化波动率 {s['peak_vol']:.4f}\"\n    )\nseg_text = \"\\n\".join(seg_lines) if seg_lines else \"  无\"\n\nconclusion = (\n    f\"样本与口径：上证综指（000001.SH）日收盘价，样本期 {metrics['sample_start']} 至 {metrics['sample_end']}，\"\n    f\"有效交易日 {metrics['sample_size']} 个；对数收益率 r_t=ln(P_t)-ln(P_t-1)，首行缺失剔除；\"\n    f\"滚动窗口 60 个交易日，样本标准差 ddof=1，年化因子 252（波动率单位：年化小数，如 0.25 表示 25%）。\\n\"\n    f\"1. 滚动年化波动率均值：{mean_vol:.4f}（中位数 {median_vol:.4f}，75分位 {q75_vol:.4f}，90分位 {q90_vol:.4f}）。\\n\"\n    f\"2. 滚动年化波动率最大值：{max_vol:.4f}，出现日期 {max_vol_date}；最小值 {min_vol:.4f}，日期 {min_vol_date}。\\n\"\n    f\"3. 高波动时段：以滚动年化波动率超过全样本75分位（{high_thr:.4f}）为高波动标准，共 {int(high_mask.sum())} 个交易日、\"\n    f\"合并为 {len(seg_list)} 个连续时段；峰值最高的前5段为：\\n{seg_text}\\n\"\n    f\"   超过90分位（{q90_vol:.4f}）的极端高波动区间为 {extreme_first} 至 {extreme_last}。\\n\"\n    f\"4. 波动率聚集的自相关证据：收益率绝对值 Ljung-Box(5) 统计量 {metrics['lb_abs5_stat']:.2f}，p={metrics['lb_abs5_p']:.4g}；\"\n    f\"收益率平方 Ljung-Box(5) 统计量 {metrics['lb_sq5_stat']:.2f}，p={metrics['lb_sq5_p']:.4g}（lag10 p={metrics['lb_sq10_p']:.4g}）；\"\n    f\"ARCH-LM(5) LM={arch_lm_stat:.2f}，p={arch_lm_p:.4g}；滚动波动率自身 Ljung-Box(5) 统计量 {metrics['lb_vol5_stat']:.2f}，\"\n    f\"p={metrics['lb_vol5_p']:.4g}，ACF(1)={metrics['acf_vol_lag1']:.4f}、ACF(2)={metrics['acf_vol_lag2']:.4f}；\"\n    f\"滚动波动率 AR(1) 系数 phi={metrics['vol_ar1_phi']:.3f}（经典 se={metrics['vol_ar1_se']:.3f}，t={metrics['vol_ar1_t']:.2f}，\"\n    f\"p={metrics['vol_ar1_p']:.4g}；HC1 se={metrics['vol_ar1_phi_hc1_se']:.3f}，t={metrics['vol_ar1_phi_hc1_t']:.2f}，\"\n    f\"p={metrics['vol_ar1_phi_hc1_p']:.4g}），R²={metrics['vol_ar1_r2']:.4f}。\"\n    f\"上述检验在5%显著性水平下均拒绝“无自相关/无ARCH效应”的原假设，表明波动率存在显著聚集与持续性。\\n\"\n    f\"数据处理声明：日期/收盘价解析失败各 {n_bad_date}/{n_bad_price} 条已剔除；按（指数代码+日期）去重 {n_dup} 条；\"\n    f\"间隔>10天的缺口 {n_gap} 处未补齐（按实际交易日滚动）；收盘价超出均值±3σ的 {n_out} 个观测未剔除、未缩尾；\"\n    f\"收益率首行缺失剔除 {n_ret_na} 行。\"\n)\n\nresult = {\n    \"task\": \"用60日滚动窗口估计上证综指时变年化波动率，识别高波动时段并检验波动率聚集\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，采用默认5%；未提供无风险利率，本题不涉及。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "原始 shape: (2893, 4)\r\n列名: ['日期', '指数代码', '指数名称', '收盘价']\r\ndtype:\r\n 日期          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 日期      0.0\r\n指数代码    0.0\r\n指数名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n           日期       指数代码    指数名称       收盘价\r\n0  2015-01-05  000001.SH  上证综合指数  3350.519\r\n1  2015-01-06  000001.SH  上证综合指数  3351.446\r\n2  2015-01-07  000001.SH  上证综合指数  3373.954\r\n3  2015-01-08  000001.SH  上证综合指数  3293.456\r\n4  2015-01-09  000001.SH  上证综合指数  3285.412\r\n日期解析失败: 0, 收盘价解析失败: 0\r\n重复(指数代码+日期)记录数: 0，已去重保留最后一条\r\n间隔>10天的缺口处数: 4（不补齐，按实际交易日滚动）\r\n收盘价超出均值±3σ的观测数: 29（不剔除、不缩尾，仅声明）\r\n对数收益率首行缺失剔除: 1 行；有效样本量: 2892\r\n收益率描述统计(ddof=1): {'mean': 3.2e-05, 'median': 0.000503, 'std': 0.012606, 'min': -0.088732, 'max': 0.07755, 'skew': -1.051918, 'kurt': 8.721039, 'q25': -0.005081, 'q75': 0.005845}\r\n滚动年化波动率: 均值=0.1768, 中位数=0.1528, 最大=0.5884 (2015-09-09), 最小=0.0645 (2017-11-13)\r\n高波动时段(滚动年化波动率>75分位) 前5段:\r\n   {'start': '2015-04-07', 'end': '2016-05-24', 'days': 279, 'peak_vol': 0.5884447999155731}\r\n   {'start': '2024-09-30', 'end': '2024-12-31', 'days': 62, 'peak_vol': 0.31724440421721767}\r\n   {'start': '2020-02-03', 'end': '2020-05-28', 'days': 80, 'peak_vol': 0.28708047792980346}\r\n   {'start': '2019-03-08', 'end': '2019-07-29', 'days': 97, 'peak_vol': 0.28016731068624484}\r\n   {'start': '2022-04-07', 'end': '2022-06-17', 'days': 48, 'peak_vol': 0.2552003043773151}\r\nLjung-Box |r|:\r\n         lb_stat      lb_pvalue\r\n5    990.213940  7.897734e-212\r\n10  1551.818379   0.000000e+00\r\n20  2418.520850   0.000000e+00\r\nLjung-Box r^2:\r\n         lb_stat      lb_pvalue\r\n5    735.765817  9.061095e-157\r\n10   981.454538  1.847361e-204\r\n20  1476.128462  5.262385e-301\r\n滚动波动率 ACF(1..5): [0.9975 0.9945 0.9907 0.9864 0.9816]\r\nLjung-Box 滚动波动率:\r\n          lb_stat  lb_pvalue\r\n5   13912.592191        0.0\r\n10  27147.630135        0.0\r\nARCH-LM(5): LM=386.0089, p=3.071e-81\r\n滚动波动率AR(1): phi=0.9975, se=0.0012, t=798.63, p=0, R2=0.9956\r\nRESULT_JSON: {\"task\": \"用60日滚动窗口估计上证综指时变年化波动率，识别高波动时段并检验波动率聚集\", \"sample_size\": 2892, \"metrics\": {\"sample_size\": 2892, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"n_stocks\": 1, \"annual_factor\": 252, \"window\": 60, \"ret_mean\": 3.1915502284593585e-05, \"ret_median\": 0.00050314772335458, \"ret_std\": 0.012605957419441967, \"ret_min\": -0.08873175410391632, \"ret_max\": 0.07755035959277379, \"ret_skew\": -1.0519179219738022, \"ret_kurt\": 8.721039430729817, \"ret_q25\": -0.00508133603857619, \"ret_q75\": 0.005844824503542512, \"roll_vol_mean\": 0.1767771290941787, \"roll_vol_median\": 0.15282855449282592, \"roll_vol_max\": 0.5884447999155731, \"roll_vol_max_date\": \"2015-09-09\", \"roll_vol_min\": 0.06454253426485337, \"roll_vol_min_date\": \"2017-11-13\", \"roll_vol_q75\": 0.20533073494358645, \"roll_vol_q90\": 0.2853001824822878, \"high_vol_threshold\": 0.20533073494358645, \"high_vol_days\": 708, \"high_vol_segments\": 11, \"high_vol_top_segment_start\": \"2015-04-07\", \"high_vol_top_segment_end\": \"2016-05-24\", \"high_vol_top_segment_peak\": 0.5884447999155731, \"extreme_vol_first_date\": \"2015-04-07\", \"extreme_vol_last_date\": \"2024-12-27\", \"lb_abs5_stat\": 990.2139397974665, \"lb_abs5_p\": 7.89773351149016e-212, \"lb_sq5_stat\": 735.7658168115883, \"lb_sq5_p\": 9.061095107941373e-157, \"lb_sq10_stat\": 981.454537708941, \"lb_sq10_p\": 1.8473609224435323e-204, \"lb_vol5_stat\": 13912.59219073291, \"lb_vol5_p\": 0.0, \"acf_vol_lag1\": 0.9975124625479949, \"acf_vol_lag2\": 0.9945094944232379, \"arch_lm_stat\": 386.00893701727995, \"arch_lm_p\": 3.0712138929304963e-81, \"vol_ar1_phi\": 0.9975341703468884, \"vol_ar1_se\": 0.00124906202005966, \"vol_ar1_t\": 798.6266128716669, \"vol_ar1_p\": 0.0, \"vol_ar1_r2\": 0.9955825043035945, \"vol_ar1_phi_hc1_se\": 0.0016125281930375187, \"vol_ar1_phi_hc1_t\": 618.6150261768965, \"vol_ar1_phi_hc1_p\": 0.0}, \"conclusion\": \"样本与口径：上证综指（000001.SH）日收盘价，样本期 2015-01-06 至 2026-11-30，有效交易日 2892 个；对数收益率 r_t=ln(P_t)-ln(P_t-1)，首行缺失剔除；滚动窗口 60 个交易日，样本标准差 ddof=1，年化因子 252（波动率单位：年化小数，如 0.25 表示 25%）。\\n1. 滚动年化波动率均值：0.1768（中位数 0.1528，75分位 0.2053，90分位 0.2853）。\\n2. 滚动年化波动率最大值：0.5884，出现日期 2015-09-09；最小值 0.0645，日期 2017-11-13。\\n3. 高波动时段：以滚动年化波动率超过全样本75分位（0.2053）为高波动标准，共 708 个交易日、合并为 11 个连续时段；峰值最高的前5段为：\\n  第1段：2015-04-07 至 2016-05-24（279个交易日），峰值年化波动率 0.5884\\n  第2段：2024-09-30 至 2024-12-31（62个交易日），峰值年化波动率 0.3172\\n  第3段：2020-02-03 至 2020-05-28（80个交易日），峰值年化波动率 0.2871\\n  第4段：2019-03-08 至 2019-07-29（97个交易日），峰值年化波动率 0.2802\\n  第5段：2022-04-07 至 2022-06-17（48个交易日），峰值年化波动率 0.2552\\n   超过90分位（0.2853）的极端高波动区间为 2015-04-07 至 2024-12-27。\\n4. 波动率聚集的自相关证据：收益率绝对值 Ljung-Box(5) 统计量 990.21，p=7.898e-212；收益率平方 Ljung-Box(5) 统计量 735.77，p=9.061e-157（lag10 p=1.847e-204）；ARCH-LM(5) LM=386.01，p=3.071e-81；滚动波动率自身 Ljung-Box(5) 统计量 13912.59，p=0，ACF(1)=0.9975、ACF(2)=0.9945；滚动波动率 AR(1) 系数 phi=0.998（经典 se=0.001，t=798.63，p=0；HC1 se=0.002，t=618.62，p=0），R²=0.9956。上述检验在5%显著性水平下均拒绝“无自相关/无ARCH效应”的原假设，表明波动率存在显著聚集与持续性。\\n数据处理声明：日期/收盘价解析失败各 0/0 条已剔除；按（指数代码+日期）去重 0 条；间隔>10天的缺口 4 处未补齐（按实际交易日滚动）；收盘价超出均值±3σ的 29 个观测未剔除、未缩尾；收益率首行缺失剔除 1 行。\", \"missing\": \"题目未指定显著性水平，采用默认5%；未提供无风险利率，本题不涉及。\"}\r\n",
+    "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\statsmodels\\stats\\diagnostic.py:997: FutureWarning: acorr_lm currently returns a plain tuple whose length depends on the store argument. In release 0.16 or after July 2027, whichever is later, the default behavior will switch to always returning an LMTestResult NamedTuple. Set result_object=True to switch now, or result_object=False to keep the current behavior and silence this warning.\r\n  return acorr_lm(\r\n",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 10369,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:59:54+08:00",
+    "stdout_bytes": 6553,
+    "stderr_bytes": 499,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q044_上证综指日收盘价.csv"
+    ],
+    "generate_duration_ms": 10369,
+    "exec_duration_ms": 5304,
+    "total_duration_ms": 17225,
+    "executed_at": "2026-12-24T18:59:59+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "86 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 86 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，执行状态success，无异常中断",
+        "输出滚动年化波动率均值0.1768、最大值0.5884及日期2015-09-09",
+        "输出高波动时段（>75分位共708日、11段，列出前5段及极端区间）",
+        "输出Ljung-Box、ARCH-LM、滚动波动率ACF与AR(1)等自相关证据及结论",
+        "RESULT_JSON含完整metrics与conclusion，覆盖全部评分点"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1552,
+      "usage": {
+        "prompt_tokens": 9881,
+        "completion_tokens": 141,
+        "total_tokens": 10022
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:59:59+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 5304,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，执行状态success，无异常中断\",\"输出滚动年化波动率均值0.1768、最大值0.5884及日期2015-09-09\",\"输出高波动时段（>75分位共708日、11段，列出前5段及极端区间）\",\"输出Ljung-Box、ARCH-LM、滚动波动率ACF与AR(1)等自相关证据及结论\",\"RESULT_JSON含完整metrics与conclusion，覆盖全部评分点\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 1552,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:00:01+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：30 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:00:01+08:00",
+      "attempt_index": 1,
+      "passed_count": 30,
+      "failed_count": 0,
+      "partial_count": 3,
+      "unverifiable_count": 1
+    }
+  }
+]

@@ -1,0 +1,175 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 参数（显式写出） ============\nANNUAL_FACTOR = 242          # 年化交易日因子（题目硬约束：√242）\nRF_ANNUAL = 0.0222           # 无风险利率年化常数 2.22%\nDDof = 1                     # 样本标准差口径 ddof=1\n\n# ============ 1. 读取数据（容错编码） ============\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取文件: {path}\")\n\nrf_df = read_csv_flex(\"Q040_一年期国债收益率.csv\")\npx_df = read_csv_flex(\"Q040_五只股票日收盘价.csv\")\n\nprint(\"=== 结构摘要 ===\")\nprint(\"rf_df shape:\", rf_df.shape, \"cols:\", list(rf_df.columns))\nprint(\"px_df shape:\", px_df.shape, \"cols:\", list(px_df.columns))\nprint(rf_df.dtypes.to_dict())\nprint(px_df.dtypes.to_dict())\nprint(\"rf_df 缺失比例:\\n\", rf_df.isna().mean())\nprint(\"px_df 缺失比例:\\n\", px_df.isna().mean())\nprint(\"px_df 前5行:\\n\", px_df.head(5))\n\n# ============ 2. 数据质量检查 ============\nrf_df[\"日期\"] = pd.to_datetime(rf_df[\"日期\"], errors=\"coerce\")\npx_df[\"日期\"] = pd.to_datetime(px_df[\"日期\"], errors=\"coerce\")\n\nprint(\"\\n=== 质量检查 ===\")\nprint(\"rf 日期解析失败数:\", rf_df[\"日期\"].isna().sum())\nprint(\"px 日期解析失败数:\", px_df[\"日期\"].isna().sum())\nprint(\"rf 重复日期数:\", rf_df[\"日期\"].duplicated().sum())\nprint(\"px 重复(code,date)数:\", px_df.duplicated(subset=[\"股票代码\", \"日期\"]).sum())\n\n# 去重留痕（按键去重，保留首条）\nn_rf_before = len(rf_df)\nrf_df = rf_df.drop_duplicates(subset=[\"日期\"], keep=\"first\").sort_values(\"日期\").reset_index(drop=True)\nn_px_before = len(px_df)\npx_df = px_df.drop_duplicates(subset=[\"股票代码\", \"日期\"], keep=\"first\").sort_values([\"股票代码\", \"日期\"]).reset_index(drop=True)\nprint(f\"rf 去重: {n_rf_before} -> {len(rf_df)}\")\nprint(f\"px 去重: {n_px_before} -> {len(px_df)}\")\n\n# 时间连续性检查（交易日缺口，仅说明，不补齐）\nrf_gap = rf_df[\"日期\"].diff().dt.days\nprint(\"rf 日期间隔>10天的处数:\", int((rf_gap > 10).sum()))\npx_gap = px_df.groupby(\"股票代码\")[\"日期\"].diff().dt.days\nprint(\"px 日期间隔>10天的处数:\", int((px_gap > 10).sum()))\n\n# 异常值检查（均值±3σ，不剔除，仅报告）\npx_mu, px_sd = px_df[\"收盘价\"].mean(), px_df[\"收盘价\"].std(ddof=DDof)\nn_out_px = int(((px_df[\"收盘价\"] - px_mu).abs() > 3 * px_sd).sum())\nprint(f\"收盘价超出均值±3σ的观测数: {n_out_px}（不剔除、不缩尾）\")\n\n# 缺失处理：整行删除（并留痕）\nn_px_na = px_df[[\"日期\", \"股票代码\", \"收盘价\"]].isna().any(axis=1).sum()\npx_df = px_df.dropna(subset=[\"日期\", \"股票代码\", \"收盘价\"]).reset_index(drop=True)\nprint(f\"px 缺失整行删除数: {n_px_na}\")\n\n# ============ 3. 收益率构造（日简单收益率） ============\npx_df = px_df.sort_values([\"股票代码\", \"日期\"]).reset_index(drop=True)\npx_df[\"ret\"] = px_df.groupby(\"股票代码\")[\"收盘价\"].pct_change()\nn_ret_na = int(px_df[\"ret\"].isna().sum())\npx_df = px_df.dropna(subset=[\"ret\"]).reset_index(drop=True)\nprint(f\"收益率首行缺失剔除数: {n_ret_na}\")\n\n# ============ 4. 描述统计（收益率） ============\ndesc_rows = []\nfor code, g in px_df.groupby(\"股票代码\"):\n    r = g[\"ret\"]\n    desc_rows.append({\n        \"股票代码\": code,\n        \"股票名称\": g[\"股票名称\"].iloc[0],\n        \"n\": int(r.count()),\n        \"mean\": r.mean(),\n        \"median\": r.median(),\n        \"std\": r.std(ddof=DDof),\n        \"min\": r.min(),\n        \"max\": r.max(),\n        \"skew\": r.skew(),\n        \"kurt\": r.kurt(),\n    })\ndesc_df = pd.DataFrame(desc_rows)\nprint(\"\\n=== 日收益率描述统计（ddof=1） ===\")\nprint(desc_df.to_string(index=False))\n\n# ============ 5. 年化收益、年化波动、夏普比率 ============\nres_rows = []\nfor code, g in px_df.groupby(\"股票代码\"):\n    g = g.sort_values(\"日期\")\n    r = g[\"ret\"].values\n    n = len(r)\n    cum = np.prod(1.0 + r) - 1.0                 # 累计收益率\n    ann_ret = (1.0 + cum) ** (ANNUAL_FACTOR / n) - 1.0\n    ann_vol = np.std(r, ddof=DDof) * np.sqrt(ANNUAL_FACTOR)\n    sharpe = (ann_ret - RF_ANNUAL) / ann_vol\n    res_rows.append({\n        \"股票代码\": code,\n        \"股票名称\": g[\"股票名称\"].iloc[0],\n        \"n\": n,\n        \"start\": g[\"日期\"].min().strftime(\"%Y-%m-%d\"),\n        \"end\": g[\"日期\"].max().strftime(\"%Y-%m-%d\"),\n        \"cum_ret\": cum,\n        \"ann_ret\": ann_ret,\n        \"ann_vol\": ann_vol,\n        \"sharpe\": sharpe,\n    })\n\nres_df = pd.DataFrame(res_rows).sort_values(\"sharpe\", ascending=False).reset_index(drop=True)\nres_df[\"rank\"] = np.arange(1, len(res_df) + 1)\n\nprint(\"\\n=== 年化收益 / 年化波动 / 夏普比率（年化因子=242） ===\")\nprint(res_df.to_string(index=False))\n\n# ============ 6. 汇总指标 ============\nmetrics = {\n    \"annual_factor\": ANNUAL_FACTOR,\n    \"rf_annual\": RF_ANNUAL,\n    \"sample_size\": int(len(px_df)),\n    \"n_stocks\": int(px_df[\"股票代码\"].nunique()),\n    \"sample_start\": px_df[\"日期\"].min().strftime(\"%Y-%m-%d\"),\n    \"sample_end\": px_df[\"日期\"].max().strftime(\"%Y-%m-%d\"),\n    \"ann_ret_min\": float(res_df[\"ann_ret\"].min()),\n    \"ann_ret_max\": float(res_df[\"ann_ret\"].max()),\n    \"ann_vol_min\": float(res_df[\"ann_vol\"].min()),\n    \"ann_vol_max\": float(res_df[\"ann_vol\"].max()),\n    \"sharpe_max\": float(res_df[\"sharpe\"].max()),\n    \"sharpe_min\": float(res_df[\"sharpe\"].min()),\n    \"sharpe_max_stock\": str(res_df.loc[res_df[\"sharpe\"].idxmax(), \"股票名称\"]),\n    \"sharpe_min_stock\": str(res_df.loc[res_df[\"sharpe\"].idxmin(), \"股票名称\"]),\n}\nfor _, row in res_df.iterrows():\n    nm = row[\"股票名称\"]\n    metrics[f\"ann_ret_{nm}\"] = float(row[\"ann_ret\"])\n    metrics[f\"ann_vol_{nm}\"] = float(row[\"ann_vol\"])\n    metrics[f\"sharpe_{nm}\"] = float(row[\"sharpe\"])\n    metrics[f\"rank_{nm}\"] = int(row[\"rank\"])\n    metrics[f\"n_{nm}\"] = int(row[\"n\"])\n\n# ============ 7. 结论（答题卡） ============\nlines = []\nlines.append(f\"1. 无风险利率取值：年化常数 rf = {RF_ANNUAL:.4f}（即 2.22%），直接使用，未做日频折算。\")\nlines.append(\n    f\"2. 五只股票年化收益率区间：{res_df['ann_ret'].min():.4f} 至 {res_df['ann_ret'].max():.4f}；\"\n    f\"年化波动率区间：{res_df['ann_vol'].min():.4f} 至 {res_df['ann_vol'].max():.4f}\"\n    f\"（年化因子 √{ANNUAL_FACTOR}，日简单收益率样本标准差 ddof=1）。\"\n)\nlines.append(\n    f\"3. 夏普比率最高：{res_df.loc[res_df['sharpe'].idxmax(), '股票名称']}\"\n    f\"（{res_df.loc[res_df['sharpe'].idxmax(), '股票代码']}），夏普比率 = {res_df['sharpe'].max():.4f}。\"\n)\nlines.append(\n    f\"4. 夏普比率最低：{res_df.loc[res_df['sharpe'].idxmin(), '股票名称']}\"\n    f\"（{res_df.loc[res_df['sharpe'].idxmin(), '股票代码']}），夏普比率 = {res_df['sharpe'].min():.4f}。\"\n)\nlines.append(\"5. 五只股票夏普比率排序（由高到低）：\")\nfor _, row in res_df.iterrows():\n    lines.append(\n        f\"   第{int(row['rank'])}名 {row['股票名称']}（{row['股票代码']}）：\"\n        f\"年化收益 {row['ann_ret']:.4f}，年化波动 {row['ann_vol']:.4f}，夏普比率 {row['sharpe']:.4f}\"\n    )\nlines.append(\n    f\"6. 样本与口径：样本期 {metrics['sample_start']} 至 {metrics['sample_end']}，\"\n    f\"有效日收益率观测 {metrics['sample_size']} 条，股票数 {metrics['n_stocks']}；\"\n    f\"年化收益率 = (1+累计收益率)^(242/n)−1，年化波动率 = 日收益率样本标准差×√242，\"\n    f\"夏普比率 = (年化收益率−0.0222)/年化波动率。\"\n)\nlines.append(\n    \"7. 数据处理说明：按 股票代码+日期 去重（保留首条）；收益率首行缺失剔除；\"\n    \"收盘价超出均值±3σ 的观测仅报告不剔除、不缩尾；日期缺口仅报告不补齐。\"\n)\nconclusion = \"\\n\".join(lines)\n\nprint(\"\\n=== 结论 ===\")\nprint(conclusion)\n\nresult = {\n    \"task\": \"比较五只股票的年化收益率、年化波动率与夏普比率并给出风险调整后表现排序（年化因子 √242，rf=2.22%）\",\n    \"sample_size\": int(len(px_df)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平（本题为描述性统计，不涉及假设检验）；无风险利率按题面给定年化常数 2.22% 直接使用，未使用数据文件中的 rf 列做日频折算。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "=== 结构摘要 ===\r\nrf_df shape: (2975, 3) cols: ['日期', '收益率_1年', 'rf']\r\npx_df shape: (14331, 4) cols: ['日期', '股票代码', '股票名称', '收盘价']\r\n{'日期': <StringDtype(storage='python', na_value=nan)>, '收益率_1年': dtype('float64'), 'rf': dtype('float64')}\r\n{'日期': <StringDtype(storage='python', na_value=nan)>, '股票代码': <StringDtype(storage='python', na_value=nan)>, '股票名称': <StringDtype(storage='python', na_value=nan)>, '收盘价': dtype('float64')}\r\nrf_df 缺失比例:\r\n 日期        0.0\r\n收益率_1年    0.0\r\nrf        0.0\r\ndtype: float64\r\npx_df 缺失比例:\r\n 日期      0.0\r\n股票代码    0.0\r\n股票名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\npx_df 前5行:\r\n            日期       股票代码 股票名称    收盘价\r\n0  2015-01-05  002594.SZ  比亚迪  12.74\r\n1  2015-01-06  002594.SZ  比亚迪  12.77\r\n2  2015-01-07  002594.SZ  比亚迪  12.33\r\n3  2015-01-08  002594.SZ  比亚迪  12.19\r\n4  2015-01-09  002594.SZ  比亚迪  12.17\r\n\r\n=== 质量检查 ===\r\nrf 日期解析失败数: 0\r\npx 日期解析失败数: 0\r\nrf 重复日期数: 0\r\npx 重复(code,date)数: 0\r\nrf 去重: 2975 -> 2975\r\npx 去重: 14331 -> 14331\r\nrf 日期间隔>10天的处数: 1\r\npx 日期间隔>10天的处数: 24\r\n收盘价超出均值±3σ的观测数: 246（不剔除、不缩尾）\r\npx 缺失整行删除数: 0\r\n收益率首行缺失剔除数: 5\r\n\r\n=== 日收益率描述统计（ddof=1） ===\r\n     股票代码 股票名称    n     mean    median      std       min      max     skew     kurt\r\n002594.SZ  比亚迪 2882 0.000989 -0.000420 0.027248 -0.100309 0.100536 0.400537 2.855343\r\n600036.SH 招商银行 2887 0.000641 -0.000329 0.017738 -0.098912 0.100513 0.374314 3.897799\r\n600519.SH 贵州茅台 2892 0.000976 -0.000198 0.018614 -0.100014 0.100042 0.392784 3.375750\r\n600900.SH 长江电力 2773 0.000589  0.000000 0.011901 -0.094828 0.068278 0.022404 5.622537\r\n601318.SH 中国平安 2892 0.000444 -0.000246 0.018369 -0.100358 0.100514 0.392662 4.067776\r\n\r\n=== 年化收益 / 年化波动 / 夏普比率（年化因子=242） ===\r\n     股票代码 股票名称    n      start        end  cum_ret  ann_ret  ann_vol   sharpe  rank\r\n600519.SH 贵州茅台 2892 2015-01-06 2026-11-30 9.215486 0.214658 0.289558 0.664659     1\r\n600900.SH 长江电力 2773 2015-01-06 2026-11-30 3.210312 0.133663 0.185134 0.602067     2\r\n600036.SH 招商银行 2887 2015-01-06 2026-11-30 3.045279 0.124286 0.275944 0.369953     3\r\n002594.SZ  比亚迪 2882 2015-01-06 2026-11-30 4.963893 0.161772 0.423886 0.329267     4\r\n601318.SH 中国平安 2892 2015-01-06 2026-11-30 1.219570 0.068995 0.285757 0.163756     5\r\n\r\n=== 结论 ===\r\n1. 无风险利率取值：年化常数 rf = 0.0222（即 2.22%），直接使用，未做日频折算。\r\n2. 五只股票年化收益率区间：0.0690 至 0.2147；年化波动率区间：0.1851 至 0.4239（年化因子 √242，日简单收益率样本标准差 ddof=1）。\r\n3. 夏普比率最高：贵州茅台（600519.SH），夏普比率 = 0.6647。\r\n4. 夏普比率最低：中国平安（601318.SH），夏普比率 = 0.1638。\r\n5. 五只股票夏普比率排序（由高到低）：\r\n   第1名 贵州茅台（600519.SH）：年化收益 0.2147，年化波动 0.2896，夏普比率 0.6647\r\n   第2名 长江电力（600900.SH）：年化收益 0.1337，年化波动 0.1851，夏普比率 0.6021\r\n   第3名 招商银行（600036.SH）：年化收益 0.1243，年化波动 0.2759，夏普比率 0.3700\r\n   第4名 比亚迪（002594.SZ）：年化收益 0.1618，年化波动 0.4239，夏普比率 0.3293\r\n   第5名 中国平安（601318.SH）：年化收益 0.0690，年化波动 0.2858，夏普比率 0.1638\r\n6. 样本与口径：样本期 2015-01-06 至 2026-11-30，有效日收益率观测 14326 条，股票数 5；年化收益率 = (1+累计收益率)^(242/n)−1，年化波动率 = 日收益率样本标准差×√242，夏普比率 = (年化收益率−0.0222)/年化波动率。\r\n7. 数据处理说明：按 股票代码+日期 去重（保留首条）；收益率首行缺失剔除；收盘价超出均值±3σ 的观测仅报告不剔除、不缩尾；日期缺口仅报告不补齐。\r\nRESULT_JSON: {\"task\": \"比较五只股票的年化收益率、年化波动率与夏普比率并给出风险调整后表现排序（年化因子 √242，rf=2.22%）\", \"sample_size\": 14326, \"metrics\": {\"annual_factor\": 242, \"rf_annual\": 0.0222, \"sample_size\": 14326, \"n_stocks\": 5, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"ann_ret_min\": 0.06899451579212057, \"ann_ret_max\": 0.2146576863214542, \"ann_vol_min\": 0.18513378741470768, \"ann_vol_max\": 0.4238861931585709, \"sharpe_max\": 0.6646592949616027, \"sharpe_min\": 0.16375608508207054, \"sharpe_max_stock\": \"贵州茅台\", \"sharpe_min_stock\": \"中国平安\", \"ann_ret_贵州茅台\": 0.2146576863214542, \"ann_vol_贵州茅台\": 0.2895584065104701, \"sharpe_贵州茅台\": 0.6646592949616027, \"rank_贵州茅台\": 1, \"n_贵州茅台\": 2892, \"ann_ret_长江电力\": 0.133663001636543, \"ann_vol_长江电力\": 0.18513378741470768, \"sharpe_长江电力\": 0.60206731139174, \"rank_长江电力\": 2, \"n_长江电力\": 2773, \"ann_ret_招商银行\": 0.12428619071237779, \"ann_vol_招商银行\": 0.27594399032387945, \"sharpe_招商银行\": 0.3699525783930201, \"rank_招商银行\": 3, \"n_招商银行\": 2887, \"ann_ret_比亚迪\": 0.16177179336627034, \"ann_vol_比亚迪\": 0.4238861931585709, \"sharpe_比亚迪\": 0.3292671373093253, \"rank_比亚迪\": 4, \"n_比亚迪\": 2882, \"ann_ret_中国平安\": 0.06899451579212057, \"ann_vol_中国平安\": 0.2857574163956613, \"sharpe_中国平安\": 0.16375608508207054, \"rank_中国平安\": 5, \"n_中国平安\": 2892}, \"conclusion\": \"1. 无风险利率取值：年化常数 rf = 0.0222（即 2.22%），直接使用，未做日频折算。\\n2. 五只股票年化收益率区间：0.0690 至 0.2147；年化波动率区间：0.1851 至 0.4239（年化因子 √242，日简单收益率样本标准差 ddof=1）。\\n3. 夏普比率最高：贵州茅台（600519.SH），夏普比率 = 0.6647。\\n4. 夏普比率最低：中国平安（601318.SH），夏普比率 = 0.1638。\\n5. 五只股票夏普比率排序（由高到低）：\\n   第1名 贵州茅台（600519.SH）：年化收益 0.2147，年化波动 0.2896，夏普比率 0.6647\\n   第2名 长江电力（600900.SH）：年化收益 0.1337，年化波动 0.1851，夏普比率 0.6021\\n   第3名 招商银行（600036.SH）：年化收益 0.1243，年化波动 0.2759，夏普比率 0.3700\\n   第4名 比亚迪（002594.SZ）：年化收益 0.1618，年化波动 0.4239，夏普比率 0.3293\\n   第5名 中国平安（601318.SH）：年化收益 0.0690，年化波动 0.2858，夏普比率 0.1638\\n6. 样本与口径：样本期 2015-01-06 至 2026-11-30，有效日收益率观测 14326 条，股票数 5；年化收益率 = (1+累计收益率)^(242/n)−1，年化波动率 = 日收益率样本标准差×√242，夏普比率 = (年化收益率−0.0222)/年化波动率。\\n7. 数据处理说明：按 股票代码+日期 去重（保留首条）；收益率首行缺失剔除；收盘价超出均值±3σ 的观测仅报告不剔除、不缩尾；日期缺口仅报告不补齐。\", \"missing\": \"题目未指定显著性水平（本题为描述性统计，不涉及假设检验）；无风险利率按题面给定年化常数 2.22% 直接使用，未使用数据文件中的 rf 列做日频折算。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7251,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:59:26+08:00",
+    "stdout_bytes": 7454,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q040_一年期国债收益率.csv",
+      "Q040_五只股票日收盘价.csv"
+    ],
+    "generate_duration_ms": 7251,
+    "exec_duration_ms": 1287,
+    "total_duration_ms": 9447,
+    "executed_at": "2026-12-24T18:59:28+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "70 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 70 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，五个评分点均在结论中逐项给出数值与排序。",
+      "evidence": [
+        "退出码 0，stderr 为空，RESULT_JSON 正常输出",
+        "结论第1条给出无风险利率 rf=0.0222（2.22%）",
+        "结论第2条给出年化收益率区间 0.0690~0.2147、年化波动率区间 0.1851~0.4239",
+        "结论第3、4条给出夏普最高贵州茅台 0.6647、最低中国平安 0.1638",
+        "结论第5条给出五只股票夏普比率由高到低完整排序"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 909,
+      "usage": {
+        "prompt_tokens": 8236,
+        "completion_tokens": 167,
+        "total_tokens": 8403
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:59:28+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 1287,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\": \"completed\", \"reason\": \"代码正常执行，五个评分点均在结论中逐项给出数值与排序。\", \"evidence\": [\"退出码 0，stderr 为空，RESULT_JSON 正常输出\", \"结论第1条给出无风险利率 rf=0.0222（2.22%）\", \"结论第2条给出年化收益率区间 0.0690~0.2147、年化波动率区间 0.1851~0.4239\", \"结论第3、4条给出夏普最高贵州茅台 0.6647、最低中国平安 0.1638\", \"结论第5条给出五只股票夏普比率由高到低完整排序\"], \"missing_requirements\": [], \"confidence\": \"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，五个评分点均在结论中逐项给出数值与排序。",
+    "decide_duration_ms": 909,
+    "contract_gate": {
+      "checked_at": "2026-12-24T18:59:29+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": 242,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 0,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:59:29+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：30 项检查全部通过（题目识别为投资组合绩效；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:59:29+08:00",
+      "attempt_index": 1,
+      "passed_count": 30,
+      "failed_count": 0,
+      "partial_count": 4,
+      "unverifiable_count": 1
+    }
+  }
+]

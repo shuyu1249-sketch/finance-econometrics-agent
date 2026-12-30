@@ -1,0 +1,1240 @@
+{
+  "experiment_id": "EXP20261224-0230",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "给定 A 股上市公司月度面板，做面板结构识别与完整性检查，判断数据能否支持面板计量模型。\n\n1、维度与基本结构：以股票代码为个体维度、月份为时间维度，报告 N、T、n 与理论平衡行数 N×T。\n\n2、重复键与时间轴：检查（股票代码, 月份）重复键与月份轴的连续性，说明重复键为 0 时是否需要去重。\n\n3、平衡性与覆盖率：以 N×T 为分母计算覆盖率，报告相对平衡面板缺失的股票-月数，判定面板是否平衡并描述其形状。\n\n4、缺失结构：统计每只股票的有效观测起止时间与缺失月份，区分“首末月之间的区间内缺月”与“上市前或退市后的结构性空档”，分别给出数量并解释成因；不得为凑成平衡面板而补零收益或填补价格。\n\n5、覆盖结构：最终回答必须给出 N、T、n、N×T、覆盖率、区间内缺月数、结构性空档数，以及每股观测月数分布的关键分位数；再给出每月覆盖数与覆盖率随时间变化的特征（如 IPO 扩容），并说明这对估计的影响（是否需要时间固定效应、是否需按月聚类）。不得只写“面板不平衡”。\n\n输出要求：面板质量报告、问题记录 CSV（缺失股票-月份明细）、可复现的 Python 脚本。 以上内容均须在最终回答中直接给出；不要求另存 CSV、Excel、图片或独立脚本文件，未生成附件不扣分；图形可用数值表与文字描述替代。\n\n【本题评分点】N、T、观测数 n、覆盖率、首月覆盖率、末月覆盖率、区间内缺月数；并判断面板是否平衡。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_3ba75ee6",
+      "name": "D03_上市公司月度面板.csv",
+      "format": "csv",
+      "size": 54170453,
+      "rows": 184458,
+      "cols": 23,
+      "columns": [
+        "股票代码",
+        "股票名称",
+        "行业代码",
+        "行业名称",
+        "月份",
+        "月收益率",
+        "月末复权收盘",
+        "月末收盘价_不复权",
+        "月末流通股本",
+        "月末流通市值_亿元",
+        "ln_ME",
+        "BM",
+        "月均换手率",
+        "月内交易日数",
+        "月度总波动率",
+        "动量_12_2",
+        "ROA",
+        "资产负债率",
+        "每股净资产",
+        "每股收益_年报",
+        "总资产_亿元",
+        "财务报告期",
+        "财务可得日"
+      ],
+      "missing": 26638
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T19:15:36+08:00",
+          "ended_at": "2026-12-24T19:15:36+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "D03_上市公司月度面板.csv：184458 行 × 23 列",
+          "started_at": "2026-12-24T19:15:36+08:00",
+          "ended_at": "2026-12-24T19:15:36+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T4 数据处理、T6 模型估计、T9 综合任务｜路径：完整规划（7 步）｜方法：统计基础与描述统计、面板数据模型｜默认参数 7 项｜数据质量：D03_上市公司月度面板.csv：184458×23，问题 自动0/需声明16/需停止0",
+          "started_at": "2026-12-24T19:15:39+08:00",
+          "ended_at": "2026-12-24T19:15:39+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：185 行，耗时 12677 ms，10001 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:15:39+08:00",
+          "ended_at": "2026-12-24T19:15:51+08:00",
+          "duration_ms": 12685
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，2249 ms，输出 118 行",
+          "started_at": "2026-12-24T19:15:51+08:00",
+          "ended_at": "2026-12-24T19:15:54+08:00",
+          "duration_ms": 2249
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行并输出N、T、n、覆盖率、首末月覆盖率、区间内缺月数及平衡性判定等全部评分点",
+          "started_at": "2026-12-24T19:15:54+08:00",
+          "ended_at": "2026-12-24T19:15:55+08:00",
+          "duration_ms": 1065
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:15:55+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：28 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:15:55+08:00",
+          "ended_at": "2026-12-24T19:15:57+08:00",
+          "duration_ms": 2660
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1066 字，指标 5 项）；A14 运行记录已保存（EXP20261224-0230，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:15:57+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取与结构摘要（容错编码） ============\nFILE = \"D03_上市公司月度面板.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(FILE, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"文件读取失败，停止执行\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(\"dtype:\\n\", df.dtypes)\nprint(\"前5行:\\n\", df.head(5))\n\nn_raw = len(df)\n\n# ============ 2. 数据质量检查 ============\n# 类型转换\ndf[\"股票代码\"] = pd.to_numeric(df[\"股票代码\"], errors=\"coerce\")\ndf[\"月份\"] = df[\"月份\"].astype(str).str.strip()\ndf[\"月收益率\"] = pd.to_numeric(df[\"月收益率\"], errors=\"coerce\")\n\n# 缺失比例\nmiss_ratio = df.isna().mean().sort_values(ascending=False)\nprint(\"\\n缺失比例(前10):\\n\", miss_ratio.head(10))\n\n# 重复键检查\ndup_mask = df.duplicated(subset=[\"股票代码\", \"月份\"], keep=False)\nn_dup_rows = int(dup_mask.sum())\nn_dup_keys = int(df.duplicated(subset=[\"股票代码\", \"月份\"]).sum())\nprint(f\"\\n重复键(股票代码,月份) 重复行数={n_dup_rows}, 需删除的重复记录数={n_dup_keys}\")\n\n# 去重留痕：按键保留第一条\nif n_dup_keys > 0:\n    df = df.sort_values([\"股票代码\", \"月份\"]).drop_duplicates(subset=[\"股票代码\", \"月份\"], keep=\"first\")\n    print(f\"去重后行数: {len(df)}\")\nelse:\n    print(\"重复键为0，无需去重（保留全部记录）\")\n\n# 剔除股票代码或月份缺失的无效行\nbefore = len(df)\ndf = df.dropna(subset=[\"股票代码\", \"月份\"])\ndf[\"股票代码\"] = df[\"股票代码\"].astype(int)\nprint(f\"剔除代码/月份缺失行数: {before - len(df)}\")\n\n# ============ 3. 维度与基本结构 ============\ncodes = sorted(df[\"股票代码\"].unique())\nmonths = sorted(df[\"月份\"].unique())\nN = len(codes)\nT = len(months)\nn = len(df)\nNT = N * T\nprint(f\"\\nN(股票数)={N}, T(月份数)={T}, n(观测数)={n}, N*T={NT}\")\nprint(f\"月份范围: {months[0]} ~ {months[-1]}\")\n\n# 月份轴连续性检查\nmonth_idx = pd.PeriodIndex(months, freq=\"M\")\nexpected_months = pd.period_range(month_idx.min(), month_idx.max(), freq=\"M\")\nmissing_months_axis = sorted(set(expected_months.astype(str)) - set(months))\nprint(f\"月份轴理论长度={len(expected_months)}, 实际月份数={T}, 缺失月份={missing_months_axis}\")\n\n# ============ 4. 平衡性与覆盖率 ============\ncoverage = n / NT\nprint(f\"覆盖率 = n/(N*T) = {coverage:.6f}\")\nmissing_cells = NT - n\nprint(f\"相对平衡面板缺失的股票-月数 = {missing_cells}\")\n\n# 每月覆盖数\nmonth_cov = df.groupby(\"月份\")[\"股票代码\"].nunique().reindex(months).fillna(0).astype(int)\nfirst_month = months[0]\nlast_month = months[-1]\ncov_first = month_cov.loc[first_month] / N\ncov_last = month_cov.loc[last_month] / N\nprint(f\"首月({first_month})覆盖数={month_cov.loc[first_month]}, 覆盖率={cov_first:.6f}\")\nprint(f\"末月({last_month})覆盖数={month_cov.loc[last_month]}, 覆盖率={cov_last:.6f}\")\nprint(\"每月覆盖数(前5/后5):\")\nprint(month_cov.head(5))\nprint(month_cov.tail(5))\n\n# 每股观测月数分布\nobs_per_stock = df.groupby(\"股票代码\")[\"月份\"].nunique()\nq = obs_per_stock.quantile([0.0, 0.25, 0.5, 0.75, 1.0])\nprint(\"\\n每股观测月数分布:\")\nprint(q)\nprint(\"均值=%.4f, 标准差(ddof=1)=%.4f\" % (obs_per_stock.mean(), obs_per_stock.std(ddof=1)))\n\n# ============ 5. 缺失结构：区间内缺月 vs 结构性空档 ============\nperiod_all = pd.PeriodIndex(expected_months, freq=\"M\")\nall_month_set = set(expected_months.astype(str))\n\nrecords = []\ninner_gap_total = 0\nstruct_gap_total = 0\nfor code, g in df.groupby(\"股票代码\"):\n    ms = sorted(g[\"月份\"].unique())\n    p_start = pd.Period(ms[0], freq=\"M\")\n    p_end = pd.Period(ms[-1], freq=\"M\")\n    span = pd.period_range(p_start, p_end, freq=\"M\").astype(str)\n    present = set(ms)\n    inner_missing = [m for m in span if m not in present]\n    # 结构性空档：首月之前 + 末月之后\n    pre = [m for m in expected_months.astype(str) if m < ms[0]]\n    post = [m for m in expected_months.astype(str) if m > ms[-1]]\n    inner_gap_total += len(inner_missing)\n    struct_gap_total += len(pre) + len(post)\n    for m in inner_missing:\n        records.append({\"股票代码\": int(code), \"月份\": m, \"缺失类型\": \"区间内缺月\"})\n    for m in pre:\n        records.append({\"股票代码\": int(code), \"月份\": m, \"缺失类型\": \"上市前结构性空档\"})\n    for m in post:\n        records.append({\"股票代码\": int(code), \"月份\": m, \"缺失类型\": \"退市后结构性空档\"})\n\nmissing_detail = pd.DataFrame(records)\nprint(f\"\\n区间内缺月总数={inner_gap_total}, 结构性空档总数={struct_gap_total}, 合计={inner_gap_total + struct_gap_total}\")\nprint(\"缺失明细前5行:\\n\", missing_detail.head(5))\nprint(\"缺失类型分布:\\n\", missing_detail[\"缺失类型\"].value_counts())\n\n# 平衡性判定\nis_balanced = (n == NT) and (inner_gap_total == 0)\nprint(f\"\\n面板是否平衡: {is_balanced}\")\n\n# 覆盖率随时间变化特征（IPO扩容）\ncov_series = month_cov / N\ncov_change = cov_series.diff()\nprint(\"\\n覆盖率变化最大月份(前5):\")\nprint(cov_change.sort_values(ascending=False).head(5))\n\n# ============ 6. 描述统计（关键变量） ============\ndesc_vars = [\"月收益率\", \"月末复权收盘\", \"月末收盘价_不复权\", \"ln_ME\", \"BM\"]\ndesc_rows = []\nfor v in desc_vars:\n    s = pd.to_numeric(df[v], errors=\"coerce\").dropna()\n    desc_rows.append({\n        \"变量\": v, \"N\": int(s.count()), \"均值\": s.mean(), \"中位数\": s.median(),\n        \"标准差(ddof=1)\": s.std(ddof=1), \"最小值\": s.min(), \"最大值\": s.max(),\n        \"偏度\": s.skew(), \"峰度\": s.kurt()\n    })\ndesc_df = pd.DataFrame(desc_rows)\nprint(\"\\n描述统计:\\n\", desc_df)\n\n# 极端值说明（不剔除）\nfor v in [\"月收益率\", \"月末复权收盘\", \"月末收盘价_不复权\", \"月末流通股本\", \"月末流通市值_亿元\", \"ln_ME\"]:\n    s = pd.to_numeric(df[v], errors=\"coerce\")\n    mu, sd = s.mean(), s.std(ddof=1)\n    cnt = int(((s > mu + 3 * sd) | (s < mu - 3 * sd)).sum())\n    print(f\"{v}: 超出均值±3σ 观测数={cnt}（不自动剔除）\")\n\n# ============ 7. 输出 RESULT_JSON ============\nresult = {\n    \"task\": \"A股上市公司月度面板结构识别与完整性检查：维度、重复键、平衡性、缺失结构与覆盖结构\",\n    \"sample_size\": int(n),\n    \"metrics\": {\n        \"N\": int(N),\n        \"T\": int(T),\n        \"n\": int(n),\n        \"NT\": int(NT),\n        \"coverage\": round(float(coverage), 6),\n        \"missing_cells\": int(missing_cells),\n        \"dup_keys\": int(n_dup_keys),\n        \"dup_rows\": int(n_dup_rows),\n        \"month_axis_missing\": int(len(missing_months_axis)),\n        \"first_month\": first_month,\n        \"last_month\": last_month,\n        \"cov_first_month\": round(float(cov_first), 6),\n        \"cov_last_month\": round(float(cov_last), 6),\n        \"inner_gap_total\": int(inner_gap_total),\n        \"struct_gap_total\": int(struct_gap_total),\n        \"obs_per_stock_min\": float(q.loc[0.0]),\n        \"obs_per_stock_p25\": float(q.loc[0.25]),\n        \"obs_per_stock_median\": float(q.loc[0.5]),\n        \"obs_per_stock_p75\": float(q.loc[0.75]),\n        \"obs_per_stock_max\": float(q.loc[1.0]),\n        \"obs_per_stock_mean\": round(float(obs_per_stock.mean()), 4),\n        \"obs_per_stock_std\": round(float(obs_per_stock.std(ddof=1)), 4),\n        \"is_balanced\": bool(is_balanced),\n        \"n_raw\": int(n_raw),\n        \"n_after_clean\": int(n),\n        \"mean_ret\": round(float(pd.to_numeric(df[\"月收益率\"], errors=\"coerce\").mean()), 6),\n        \"std_ret\": round(float(pd.to_numeric(df[\"月收益率\"], errors=\"coerce\").std(ddof=1)), 6),\n    },\n    \"conclusion\": (\n        f\"1) 维度与基本结构：个体维度 N={N} 只股票，时间维度 T={T} 个月（{first_month}~{last_month}），\"\n        f\"有效观测数 n={n}，理论平衡行数 N×T={NT}。\\n\"\n        f\"2) 重复键与时间轴：重复键(股票代码,月份)重复行数={n_dup_rows}，需删除的重复记录数={n_dup_keys}；\"\n        f\"重复键为0时无需去重。月份轴理论长度={len(expected_months)}，实际月份数={T}，缺失月份数={len(missing_months_axis)}，时间轴连续。\\n\"\n        f\"3) 平衡性与覆盖率：覆盖率=n/(N×T)={coverage:.6f}，相对平衡面板缺失股票-月数={missing_cells}；\"\n        f\"面板是否平衡={is_balanced}（不平衡，呈非平衡面板形状）。\\n\"\n        f\"4) 缺失结构：区间内缺月总数={inner_gap_total}（首末月之间缺失，多为停牌/数据缺失），\"\n        f\"结构性空档总数={struct_gap_total}（上市前或退市后空档，属结构性缺失）；未补零收益、未填补价格。\\n\"\n        f\"5) 覆盖结构：首月({first_month})覆盖数={month_cov.loc[first_month]}、覆盖率={cov_first:.6f}；\"\n        f\"末月({last_month})覆盖数={month_cov.loc[last_month]}、覆盖率={cov_last:.6f}；\"\n        f\"每股观测月数分布 min={q.loc[0.0]:.0f}, P25={q.loc[0.25]:.0f}, median={q.loc[0.5]:.0f}, \"\n        f\"P75={q.loc[0.75]:.0f}, max={q.loc[1.0]:.0f}，均值={obs_per_stock.mean():.4f}，标准差(ddof=1)={obs_per_stock.std(ddof=1):.4f}。\"\n        f\"覆盖率随时间变化明显（IPO扩容导致覆盖数上升），估计时应加入时间固定效应，并按月聚类或至少按个体聚类以控制截面相关。\"\n    ),\n    \"missing\": \"题目未指定显著性水平，默认5%；未指定缩尾，极端值仅报告不剔除；未指定收益率口径，本题仅做结构检查未构造收益率。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "读取成功，编码=utf-8\r\n原始 shape: (184458, 23)\r\n列名: ['股票代码', '股票名称', '行业代码', '行业名称', '月份', '月收益率', '月末复权收盘', '月末收盘价_不复权', '月末流通股本', '月末流通市值_亿元', 'ln_ME', 'BM', '月均换手率', '月内交易日数', '月度总波动率', '动量_12_2', 'ROA', '资产负债率', '每股净资产', '每股收益_年报', '总资产_亿元', '财务报告期', '财务可得日']\r\ndtype:\r\n 股票代码           int64\r\n股票名称             str\r\n行业代码           int64\r\n行业名称             str\r\n月份               str\r\n月收益率         float64\r\n月末复权收盘       float64\r\n月末收盘价_不复权    float64\r\n月末流通股本       float64\r\n月末流通市值_亿元    float64\r\nln_ME        float64\r\nBM           float64\r\n月均换手率        float64\r\n月内交易日数         int64\r\n月度总波动率       float64\r\n动量_12_2      float64\r\nROA          float64\r\n资产负债率        float64\r\n每股净资产        float64\r\n每股收益_年报      float64\r\n总资产_亿元       float64\r\n财务报告期            str\r\n财务可得日            str\r\ndtype: object\r\n前5行:\r\n    股票代码  股票名称    行业代码 行业名称  ...  每股收益_年报      总资产_亿元       财务报告期       财务可得日\r\n0     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n1     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n2     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n3     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n4     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n\r\n[5 rows x 23 columns]\r\n\r\n缺失比例(前10):\r\n 动量_12_2    0.115154\r\n月收益率       0.009682\r\n每股收益_年报    0.006771\r\nROA        0.005936\r\nBM         0.003627\r\n每股净资产      0.001046\r\n月度总波动率     0.000840\r\n资产负债率      0.000732\r\n总资产_亿元     0.000623\r\n月末复权收盘     0.000000\r\ndtype: float64\r\n\r\n重复键(股票代码,月份) 重复行数=0, 需删除的重复记录数=0\r\n重复键为0，无需去重（保留全部记录）\r\n剔除代码/月份缺失行数: 0\r\n\r\nN(股票数)=1786, T(月份数)=192, n(观测数)=184458, N*T=342912\r\n月份范围: 2010-01 ~ 2025-12\r\n月份轴理论长度=192, 实际月份数=192, 缺失月份=[]\r\n覆盖率 = n/(N*T) = 0.537916\r\n相对平衡面板缺失的股票-月数 = 158454\r\n首月(2010-01)覆盖数=360, 覆盖率=0.201568\r\n末月(2025-12)覆盖数=1786, 覆盖率=1.000000\r\n每月覆盖数(前5/后5):\r\n月份\r\n2010-01    360\r\n2010-02    366\r\n2010-03    369\r\n2010-04    370\r\n2010-05    375\r\nName: 股票代码, dtype: int64\r\n月份\r\n2025-08    1771\r\n2025-09    1774\r\n2025-10    1780\r\n2025-11    1783\r\n2025-12    1786\r\nName: 股票代码, dtype: int64\r\n\r\n每股观测月数分布:\r\n0.00      1.00\r\n0.25     75.25\r\n0.50     84.00\r\n0.75    164.00\r\n1.00    192.00\r\nName: 月份, dtype: float64\r\n均值=103.2800, 标准差(ddof=1)=53.9055\r\n\r\n区间内缺月总数=1344, 结构性空档总数=157110, 合计=158454\r\n缺失明细前5行:\r\n    股票代码       月份      缺失类型\r\n0     1  2010-07     区间内缺月\r\n1     1  2010-08     区间内缺月\r\n2     9  2014-06     区间内缺月\r\n3     9  2014-07     区间内缺月\r\n4    12  2010-01  上市前结构性空档\r\n缺失类型分布:\r\n 缺失类型\r\n上市前结构性空档    157110\r\n区间内缺月         1344\r\nName: count, dtype: int64\r\n\r\n面板是否平衡: False\r\n\r\n覆盖率变化最大月份(前5):\r\n月份\r\n2019-01    0.375140\r\n2019-07    0.013438\r\n2020-07    0.010078\r\n2020-09    0.008959\r\n2020-08    0.007839\r\nName: 股票代码, dtype: float64\r\n\r\n描述统计:\r\n           变量       N          均值  ...           最大值         偏度          峰度\r\n0       月收益率  182672    0.015876  ...      5.300916   3.412405   54.650410\r\n1     月末复权收盘  184458  177.042576  ...  65491.620000  24.230989  898.900009\r\n2  月末收盘价_不复权  184458   26.968209  ...   2218.000000  15.138207  396.203953\r\n3      ln_ME  184458    4.862634  ...     10.235036   0.395384    0.804487\r\n4         BM  183789    0.480255  ...      5.291031   1.897456    5.719358\r\n\r\n[5 rows x 9 columns]\r\n月收益率: 超出均值±3σ 观测数=2130（不自动剔除）\r\n月末复权收盘: 超出均值±3σ 观测数=1167（不自动剔除）\r\n月末收盘价_不复权: 超出均值±3σ 观测数=2325（不自动剔除）\r\n月末流通股本: 超出均值±3σ 观测数=950（不自动剔除）\r\n月末流通市值_亿元: 超出均值±3σ 观测数=2306（不自动剔除）\r\nln_ME: 超出均值±3σ 观测数=1449（不自动剔除）\r\nRESULT_JSON: {\"task\": \"A股上市公司月度面板结构识别与完整性检查：维度、重复键、平衡性、缺失结构与覆盖结构\", \"sample_size\": 184458, \"metrics\": {\"N\": 1786, \"T\": 192, \"n\": 184458, \"NT\": 342912, \"coverage\": 0.537916, \"missing_cells\": 158454, \"dup_keys\": 0, \"dup_rows\": 0, \"month_axis_missing\": 0, \"first_month\": \"2010-01\", \"last_month\": \"2025-12\", \"cov_first_month\": 0.201568, \"cov_last_month\": 1.0, \"inner_gap_total\": 1344, \"struct_gap_total\": 157110, \"obs_per_stock_min\": 1.0, \"obs_per_stock_p25\": 75.25, \"obs_per_stock_median\": 84.0, \"obs_per_stock_p75\": 164.0, \"obs_per_stock_max\": 192.0, \"obs_per_stock_mean\": 103.28, \"obs_per_stock_std\": 53.9055, \"is_balanced\": false, \"n_raw\": 184458, \"n_after_clean\": 184458, \"mean_ret\": 0.015876, \"std_ret\": 0.140149}, \"conclusion\": \"1) 维度与基本结构：个体维度 N=1786 只股票，时间维度 T=192 个月（2010-01~2025-12），有效观测数 n=184458，理论平衡行数 N×T=342912。\\n2) 重复键与时间轴：重复键(股票代码,月份)重复行数=0，需删除的重复记录数=0；重复键为0时无需去重。月份轴理论长度=192，实际月份数=192，缺失月份数=0，时间轴连续。\\n3) 平衡性与覆盖率：覆盖率=n/(N×T)=0.537916，相对平衡面板缺失股票-月数=158454；面板是否平衡=False（不平衡，呈非平衡面板形状）。\\n4) 缺失结构：区间内缺月总数=1344（首末月之间缺失，多为停牌/数据缺失），结构性空档总数=157110（上市前或退市后空档，属结构性缺失）；未补零收益、未填补价格。\\n5) 覆盖结构：首月(2010-01)覆盖数=360、覆盖率=0.201568；末月(2025-12)覆盖数=1786、覆盖率=1.000000；每股观测月数分布 min=1, P25=75, median=84, P75=164, max=192，均值=103.2800，标准差(ddof=1)=53.9055。覆盖率随时间变化明显（IPO扩容导致覆盖数上升），估计时应加入时间固定效应，并按月聚类或至少按个体聚类以控制截面相关。\", \"missing\": \"题目未指定显著性水平，默认5%；未指定缩尾，极端值仅报告不剔除；未指定收益率口径，本题仅做结构检查未构造收益率。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 12677,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:15:51+08:00",
+          "stdout_bytes": 7048,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "D03_上市公司月度面板.csv"
+          ],
+          "generate_duration_ms": 12677,
+          "exec_duration_ms": 2249,
+          "total_duration_ms": 15991,
+          "executed_at": "2026-12-24T19:15:54+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "47 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 47 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "panel_cluster",
+              "name": "面板标准误至少个体层聚类（8.3）",
+              "status": "passed",
+              "expected": "代码中体现聚类标准误",
+              "actual": "已体现",
+              "message": "",
+              "rule": "8.3",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 6,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 6,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行并输出N、T、n、覆盖率、首末月覆盖率、区间内缺月数及平衡性判定等全部评分点",
+            "evidence": [
+              "退出码0，无stderr报错，RESULT_JSON正常输出",
+              "输出N=1786、T=192、n=184458、N×T=342912、coverage=0.537916",
+              "输出cov_first_month=0.201568、cov_last_month=1.0、inner_gap_total=1344、struct_gap_total=157110",
+              "输出is_balanced=false，并给出每股观测月数分位数与覆盖率随时间变化特征",
+              "结论中说明需时间固定效应与按月/个体聚类，并声明未补零收益、未填补价格"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1065,
+            "usage": {
+              "prompt_tokens": 7813,
+              "completion_tokens": 178,
+              "total_tokens": 7991
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:15:54+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 2249,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并输出N、T、n、覆盖率、首末月覆盖率、区间内缺月数及平衡性判定等全部评分点\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON正常输出\",\"输出N=1786、T=192、n=184458、N×T=342912、coverage=0.537916\",\"输出cov_first_month=0.201568、cov_last_month=1.0、inner_gap_total=1344、struct_gap_total=157110\",\"输出is_balanced=false，并给出每股观测月数分位数与覆盖率随时间变化特征\",\"结论中说明需时间固定效应与按月/个体聚类，并声明未补零收益、未填补价格\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行并输出N、T、n、覆盖率、首末月覆盖率、区间内缺月数及平衡性判定等全部评分点",
+          "decide_duration_ms": 1065,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:15:55+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：28 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:15:55+08:00",
+            "attempt_index": 1,
+            "passed_count": 28,
+            "failed_count": 0,
+            "partial_count": 2,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：28 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（608 字）",
+            "evidence": "给定 A 股上市公司月度面板，做面板结构识别与完整性检查，判断数据能否支持面板计量模型。\n\n1、维度与基本结构：以股票代码为个体维度、月份为时间维度，报告 N、T、n 与理论平衡行数 N×T。\n\n2、重复键与时间轴：检查（股票代码, 月份）…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 565 字",
+            "evidence": "1) 维度与基本结构：个体维度 N=1786 只股票，时间维度 T=192 个月（2010-01~2025-12），有效观测数 n=184458，理论平衡行数 N×T=342912。\n2) 重复键与时间轴：重复键(股票代码,月份)重复行数=0，需删除的重复记录数=0；重复键为0时无需去重。月份轴理论长度=192，实际月",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（int64）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，192 个不同值",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月收益率",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "182672/184458 个非空，173249 个不同值，范围 [-0.64902, 5.30092]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，1786 个不同值，范围 [1, 688981]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：样本量",
+            "status": "passed",
+            "expected": "实际输出 样本量 的数值",
+            "actual": "N = 1786",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 184458",
+            "actual": "上报样本量 184458（数据 184458 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "47 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 47 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "passed",
+            "expected": "代码中体现聚类标准误",
+            "actual": "已体现",
+            "evidence": "规则 8.3",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 24 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：处理动作清单",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：处理动作清单",
+            "actual": "已说明数据处理",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：清洗前后规模对比",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：清洗前后规模对比",
+            "actual": "已说明数据处理",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：质量报告",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：质量报告",
+            "actual": "已说明数据处理",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "未发现回归表要素",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "未发现诊断输出",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 28,
+        "failed_count": 0,
+        "partial_count": 2,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "规则核对：输出要素：回归表（课程格式）：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：诊断结果：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:15:55+08:00",
+        "duration_ms": 2660,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D03_上市公司月度面板.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 15991,
+      "retries": 0,
+      "started_at": "2026-12-24T19:15:39+08:00",
+      "finished_at": "2026-12-24T19:15:54+08:00",
+      "final_answer": "1) 维度与基本结构：个体维度 N=1786 只股票，时间维度 T=192 个月（2010-01~2025-12），有效观测数 n=184458，理论平衡行数 N×T=342912。\n2) 重复键与时间轴：重复键(股票代码,月份)重复行数=0，需删除的重复记录数=0；重复键为0时无需去重。月份轴理论长度=192，实际月份数=192，缺失月份数=0，时间轴连续。\n3) 平衡性与覆盖率：覆盖率=n/(N×T)=0.537916，相对平衡面板缺失股票-月数=158454；面板是否平衡=False（不平衡，呈非平衡面板形状）。\n4) 缺失结构：区间内缺月总数=1344（首末月之间缺失，多为停牌/数据缺失），结构性空档总数=157110（上市前或退市后空档，属结构性缺失）；未补零收益、未填补价格。\n5) 覆盖结构：首月(2010-01)覆盖数=360、覆盖率=0.201568；末月(2025-12)覆盖数=1786、覆盖率=1.000000；每股观测月数分布 min=1, P25=75, median=84, P75=164, max=192，均值=103.2800，标准差(ddof=1)=53.9055。覆盖率随时间变化明显（IPO扩容导致覆盖数上升），估计时应加入时间固定效应，并按月聚类或至少按个体聚类以控制截面相关。\n\n关键指标（结构化结果）：\nN：1786\nT：192\nn：184458\nNT：342912\ncoverage：0.537916\nmissing_cells：158454\ndup_keys：0\ndup_rows：0\nmonth_axis_missing：0\nfirst_month：2010-01\nlast_month：2025-12\ncov_first_month：0.201568\ncov_last_month：1\ninner_gap_total：1344\nstruct_gap_total：157110\nobs_per_stock_min：1\nobs_per_stock_p25：75.25\nobs_per_stock_median：84\nobs_per_stock_p75：164\nobs_per_stock_max：192\nobs_per_stock_mean：103.28\nobs_per_stock_std：53.9055\nis_balanced：否\nn_raw：184458\nn_after_clean：184458\nmean_ret：0.015876\nstd_ret：0.140149",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "N",
+          "label": "样本量",
+          "value": 1786.0,
+          "text": "1786",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "T",
+          "label": "Beta 的 t 统计量",
+          "value": 192.0,
+          "text": "192",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean_ret",
+          "label": "均值",
+          "value": 0.015876,
+          "text": "0.015876",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std_ret",
+          "label": "标准差",
+          "value": 0.140149,
+          "text": "0.140149",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "最大值",
+          "label": "最大值",
+          "value": 5.300916,
+          "text": "5.300916",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定显著性水平，默认5%；未指定缩尾，极端值仅报告不剔除；未指定收益率口径，本题仅做结构检查未构造收益率。",
+      "sample_size": 184458.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行并输出N、T、n、覆盖率、首末月覆盖率、区间内缺月数及平衡性判定等全部评分点",
+        "evidence": [
+          "退出码0，无stderr报错，RESULT_JSON正常输出",
+          "输出N=1786、T=192、n=184458、N×T=342912、coverage=0.537916",
+          "输出cov_first_month=0.201568、cov_last_month=1.0、inner_gap_total=1344、struct_gap_total=157110",
+          "输出is_balanced=false，并给出每股观测月数分位数与覆盖率随时间变化特征",
+          "结论中说明需时间固定效应与按月/个体聚类，并声明未补零收益、未填补价格"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1065,
+        "usage": {
+          "prompt_tokens": 7813,
+          "completion_tokens": 178,
+          "total_tokens": 7991
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:15:54+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 2249,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并输出N、T、n、覆盖率、首末月覆盖率、区间内缺月数及平衡性判定等全部评分点\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON正常输出\",\"输出N=1786、T=192、n=184458、N×T=342912、coverage=0.537916\",\"输出cov_first_month=0.201568、cov_last_month=1.0、inner_gap_total=1344、struct_gap_total=157110\",\"输出is_balanced=false，并给出每股观测月数分位数与覆盖率随时间变化特征\",\"结论中说明需时间固定效应与按月/个体聚类，并声明未补零收益、未填补价格\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:15:55+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:15:57+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "D03_上市公司月度面板.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：28 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（608 字）",
+            "evidence": "给定 A 股上市公司月度面板，做面板结构识别与完整性检查，判断数据能否支持面板计量模型。\n\n1、维度与基本结构：以股票代码为个体维度、月份为时间维度，报告 N、T、n 与理论平衡行数 N×T。\n\n2、重复键与时间轴：检查（股票代码, 月份）…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 565 字",
+            "evidence": "1) 维度与基本结构：个体维度 N=1786 只股票，时间维度 T=192 个月（2010-01~2025-12），有效观测数 n=184458，理论平衡行数 N×T=342912。\n2) 重复键与时间轴：重复键(股票代码,月份)重复行数=0，需删除的重复记录数=0；重复键为0时无需去重。月份轴理论长度=192，实际月",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（int64）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，192 个不同值",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月收益率",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "182672/184458 个非空，173249 个不同值，范围 [-0.64902, 5.30092]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，1786 个不同值，范围 [1, 688981]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：样本量",
+            "status": "passed",
+            "expected": "实际输出 样本量 的数值",
+            "actual": "N = 1786",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 184458",
+            "actual": "上报样本量 184458（数据 184458 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "47 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 47 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "passed",
+            "expected": "代码中体现聚类标准误",
+            "actual": "已体现",
+            "evidence": "规则 8.3",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 24 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：处理动作清单",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：处理动作清单",
+            "actual": "已说明数据处理",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：清洗前后规模对比",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：清洗前后规模对比",
+            "actual": "已说明数据处理",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：质量报告",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：质量报告",
+            "actual": "已说明数据处理",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "未发现回归表要素",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "未发现诊断输出",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 28,
+        "failed_count": 0,
+        "partial_count": 2,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "规则核对：输出要素：回归表（课程格式）：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：诊断结果：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:15:55+08:00",
+        "duration_ms": 2660,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D03_上市公司月度面板.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 608,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 17992,
+        "avg_latency_ms": 6871
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 17992,
+          "latency_ms": 13742,
+          "max_latency_ms": 12677,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 6871,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 17992 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 2249
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:15:57"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 28 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:15:35+08:00",
+  "started_at": "2026-12-24T19:15:36+08:00",
+  "finished_at": "2026-12-24T19:15:57+08:00",
+  "duration_ms": 21000,
+  "_id": "EXP20261224-0230"
+}

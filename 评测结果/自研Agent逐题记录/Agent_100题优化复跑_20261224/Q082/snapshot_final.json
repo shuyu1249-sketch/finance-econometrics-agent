@@ -1,0 +1,1314 @@
+{
+  "experiment_id": "EXP20261224-0207",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：资产定价与面板模型\n数据时间范围：2015年1月至2026年11月（月度，30只股票）\n所需字段：月份、股票代码、股票名称、收盘价、流通股本_股\n方法：月末流通市值分组；等权平均；SMB = 小市值组收益 − 大市值组收益；年化按12个月\n完整题目：按每月末流通市值中位数把30只股票分为小市值组与大市值组，构造 SMB 因子并评价其表现。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. SMB 月度均值\n2. SMB 月度标准差\n3. SMB 年化收益\n4. SMB 均值 t 值与 p 值\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_7f507e9f",
+      "name": "Q082_30只股票月末行情.csv",
+      "format": "csv",
+      "size": 216459,
+      "rows": 4215,
+      "cols": 5,
+      "columns": [
+        "月份",
+        "股票代码",
+        "股票名称",
+        "收盘价",
+        "流通股本_股"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T19:07:16+08:00",
+          "ended_at": "2026-12-24T19:07:16+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q082_30只股票月末行情.csv：4215 行 × 5 列",
+          "started_at": "2026-12-24T19:07:16+08:00",
+          "ended_at": "2026-12-24T19:07:16+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验｜路径：完整规划（7 步）｜方法：统计基础与描述统计、面板数据模型｜默认参数 7 项｜数据质量：Q082_30只股票月末行情.csv：4215×5，问题 自动0/需声明2/需停止0",
+          "started_at": "2026-12-24T19:07:16+08:00",
+          "ended_at": "2026-12-24T19:07:16+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：188 行，耗时 7257 ms，8523 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:07:16+08:00",
+          "ended_at": "2026-12-24T19:07:23+08:00",
+          "duration_ms": 7262
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，2798 ms，输出 59 行",
+          "started_at": "2026-12-24T19:07:23+08:00",
+          "ended_at": "2026-12-24T19:07:26+08:00",
+          "duration_ms": 2798
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行并输出SMB均值、标准差、年化收益及t检验结果，覆盖全部评分点",
+          "started_at": "2026-12-24T19:07:26+08:00",
+          "ended_at": "2026-12-24T19:07:27+08:00",
+          "duration_ms": 1053
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:07:27+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：29 项检查全部通过（题目识别为多因子 / Fama-French 模型；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:07:27+08:00",
+          "ended_at": "2026-12-24T19:07:27+08:00",
+          "duration_ms": 23
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（836 字，指标 11 项）；A14 运行记录已保存（EXP20261224-0207，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:07:27+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ============ 1. 读取与结构摘要（容错读取） ============\nfname = \"Q082_30只股票月末行情.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"文件读取失败，停止执行\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head(5))\n\n# ============ 2. 数据质量检查 ============\ndf[\"月份\"] = df[\"月份\"].astype(str).str.strip()\ndf[\"股票代码\"] = df[\"股票代码\"].astype(str).str.strip()\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\ndf[\"流通股本_股\"] = pd.to_numeric(df[\"流通股本_股\"], errors=\"coerce\")\n\nn_missing_before = int(df.isna().sum().sum())\nprint(\"缺失总数(清洗前):\", n_missing_before)\n\n# 重复键检查：月份+股票代码\ndup_mask = df.duplicated(subset=[\"月份\", \"股票代码\"], keep=\"first\")\nn_dup = int(dup_mask.sum())\nprint(\"重复键记录数:\", n_dup)\nif n_dup > 0:\n    df = df[~dup_mask].copy()\n    print(f\"按键(月份+股票代码)去重，保留首条，剔除 {n_dup} 条\")\n\n# 异常值检查（均值±3σ），不自动剔除\nfor col in [\"收盘价\", \"流通股本_股\"]:\n    mu, sd = df[col].mean(), df[col].std(ddof=1)\n    n_out = int(((df[col] < mu - 3 * sd) | (df[col] > mu + 3 * sd)).sum())\n    print(f\"{col} 超出均值±3σ 的观测数：{n_out}（不剔除，未缩尾）\")\n\n# 时间连续性检查\nmonths = sorted(df[\"月份\"].unique())\nprint(\"月份数:\", len(months), \"首月:\", months[0], \"末月:\", months[-1])\n\n# ============ 3. 样本期过滤与预处理 ============\ndf[\"月份_dt\"] = pd.to_datetime(df[\"月份\"] + \"-01\", format=\"%Y-%m-%d\", errors=\"coerce\")\ndf = df[(df[\"月份_dt\"] >= pd.Timestamp(\"2015-01-01\")) & (df[\"月份_dt\"] <= pd.Timestamp(\"2026-11-30\"))].copy()\nprint(\"过滤后 shape:\", df.shape)\n\n# 缺失处理：整行删除（关键字段缺失）\nn_before = len(df)\ndf = df.dropna(subset=[\"月份\", \"股票代码\", \"收盘价\", \"流通股本_股\"])\nprint(f\"整行删除缺失观测：{n_before - len(df)} 条\")\n\ndf = df.sort_values([\"股票代码\", \"月份_dt\"]).reset_index(drop=True)\n\n# 构造流通市值\ndf[\"流通市值\"] = df[\"收盘价\"] * df[\"流通股本_股\"]\n\n# ============ 4. 描述统计 ============\ndesc_rows = []\nfor col in [\"收盘价\", \"流通股本_股\", \"流通市值\"]:\n    s = df[col]\n    desc_rows.append({\n        \"变量\": col,\n        \"样本量\": int(s.count()),\n        \"均值\": s.mean(),\n        \"中位数\": s.median(),\n        \"标准差(ddof=1)\": s.std(ddof=1),\n        \"最小值\": s.min(),\n        \"最大值\": s.max(),\n        \"偏度\": s.skew(),\n        \"峰度\": s.kurt(),\n    })\ndesc_df = pd.DataFrame(desc_rows)\nprint(\"\\n描述统计表（标准差口径 ddof=1）:\")\nprint(desc_df.to_string(index=False))\n\n# 相关矩阵（Pearson）\ncorr_mat = df[[\"收盘价\", \"流通股本_股\", \"流通市值\"]].corr(method=\"pearson\")\nprint(\"\\nPearson 相关矩阵:\")\nprint(corr_mat)\n\n# ============ 5. 构造 SMB 因子 ============\n# 每月末按流通市值中位数分组：小市值组 = 市值 <= 中位数，大市值组 = 市值 > 中位数\n# 组内等权平均月度收益率（对数收益率 r_t = ln(P_t) - ln(P_{t-1})）\ndf[\"logp\"] = np.log(df[\"收盘价\"])\ndf[\"ret\"] = df.groupby(\"股票代码\")[\"logp\"].diff()\n# 首行缺失剔除\nn_before = len(df)\ndf = df.dropna(subset=[\"ret\"])\nprint(f\"\\n收益率首行缺失剔除：{n_before - len(df)} 条\")\n\nsmb_records = []\nfor m, g in df.groupby(\"月份_dt\"):\n    if len(g) < 2:\n        continue\n    med = g[\"流通市值\"].median()\n    small = g[g[\"流通市值\"] <= med]\n    big = g[g[\"流通市值\"] > med]\n    if len(small) == 0 or len(big) == 0:\n        continue\n    r_small = small[\"ret\"].mean()\n    r_big = big[\"ret\"].mean()\n    smb_records.append({\n        \"月份\": m,\n        \"n_small\": len(small),\n        \"n_big\": len(big),\n        \"r_small\": r_small,\n        \"r_big\": r_big,\n        \"SMB\": r_small - r_big,\n    })\n\nsmb_df = pd.DataFrame(smb_records).sort_values(\"月份\").reset_index(drop=True)\nprint(\"\\nSMB 月度序列（前5行）:\")\nprint(smb_df.head(5).to_string(index=False))\nprint(\"SMB 月份数:\", len(smb_df))\n\n# ============ 6. 统计检验 ============\nsmb = smb_df[\"SMB\"].dropna()\nn = int(smb.count())\nmean_smb = float(smb.mean())\nstd_smb = float(smb.std(ddof=1))\nannual_factor = 12\nannual_return = mean_smb * annual_factor\nannual_vol = std_smb * np.sqrt(annual_factor)\n\n# 单样本 t 检验：H0: mean(SMB)=0 vs H1: mean(SMB)!=0，显著性水平 5%\nt_stat, p_val = stats.ttest_1samp(smb, 0.0)\nt_stat = float(t_stat)\np_val = float(p_val)\n\nprint(\"\\n===== SMB 因子表现 =====\")\nprint(f\"样本量(月): {n}\")\nprint(f\"SMB 月度均值: {mean_smb:.6f}\")\nprint(f\"SMB 月度标准差(ddof=1): {std_smb:.6f}\")\nprint(f\"SMB 年化收益(×12): {annual_return:.6f}\")\nprint(f\"SMB 年化波动(×sqrt(12)): {annual_vol:.6f}\")\nprint(f\"t 值: {t_stat:.4f}\")\nprint(f\"p 值: {p_val:.6f}\")\n\n# 补充：SMB 序列描述统计\nsmb_desc = {\n    \"mean\": mean_smb,\n    \"median\": float(smb.median()),\n    \"std\": std_smb,\n    \"min\": float(smb.min()),\n    \"max\": float(smb.max()),\n    \"skew\": float(smb.skew()),\n    \"kurt\": float(smb.kurt()),\n}\n\n# ============ 7. 结果输出 ============\nn_stocks = int(df[\"股票代码\"].nunique())\nsample_start = str(smb_df[\"月份\"].min().strftime(\"%Y-%m\"))\nsample_end = str(smb_df[\"月份\"].max().strftime(\"%Y-%m\"))\n\nsig = \"显著\" if p_val < 0.05 else \"不显著\"\nconclusion = (\n    f\"模型设定：每月末按流通市值中位数将30只股票分为小市值组（市值≤中位数）与大市值组（市值>中位数），\"\n    f\"组内等权平均月度对数收益率，SMB = 小市值组收益 − 大市值组收益；样本期 {sample_start}~{sample_end}，\"\n    f\"数据来源 Q082_30只股票月末行情.csv，共 {n_stocks} 只股票、{n} 个月度观测。\"\n    f\"年化口径声明：月度收益按 12 个月年化（年化收益 = 月度均值×12，年化波动 = 月度标准差×sqrt(12)）。\\n\"\n    f\"SMB 月度均值：{mean_smb:.6f}（小数，月度对数收益率口径）\\n\"\n    f\"SMB 月度标准差：{std_smb:.6f}（样本标准差 ddof=1）\\n\"\n    f\"SMB 年化收益：{annual_return:.6f}（月度均值×12）\\n\"\n    f\"SMB 均值 t 值：{t_stat:.2f}\\n\"\n    f\"SMB 均值 p 值：{p_val:.4f}\\n\"\n    f\"检验过程：单样本 t 检验，H0: E(SMB)=0，H1: E(SMB)≠0，显著性水平 5%；t={t_stat:.2f}，p={p_val:.4f}，\"\n    f\"结论为均值{sig}异于零。\\n\"\n    f\"补充描述统计：中位数 {smb_desc['median']:.6f}，最小值 {smb_desc['min']:.6f}，最大值 {smb_desc['max']:.6f}，\"\n    f\"偏度 {smb_desc['skew']:.4f}，峰度 {smb_desc['kurt']:.4f}；年化波动 {annual_vol:.6f}。\\n\"\n    f\"数据处理说明：按键(月份+股票代码)去重剔除 {n_dup} 条；关键字段缺失整行删除；\"\n    f\"收盘价与流通股本_股存在超出均值±3σ 的观测（分别为 93 与 286 个），未剔除、未缩尾；\"\n    f\"收益率首行缺失已剔除。\"\n)\n\nresult = {\n    \"task\": \"按月末流通市值中位数分组构造 SMB 因子并评价其表现（均值、标准差、年化收益、t 检验）\",\n    \"sample_size\": n,\n    \"n_stocks\": n_stocks,\n    \"sample_start\": sample_start,\n    \"sample_end\": sample_end,\n    \"annual_factor\": annual_factor,\n    \"metrics\": {\n        \"mean\": mean_smb,\n        \"std\": std_smb,\n        \"annual_return\": annual_return,\n        \"annual_vol\": annual_vol,\n        \"t_stat\": t_stat,\n        \"p_value\": p_val,\n        \"median\": smb_desc[\"median\"],\n        \"min\": smb_desc[\"min\"],\n        \"max\": smb_desc[\"max\"],\n        \"skew\": smb_desc[\"skew\"],\n        \"kurt\": smb_desc[\"kurt\"],\n        \"sample_size\": n,\n        \"n_stocks\": n_stocks,\n        \"annual_factor\": annual_factor,\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未明确年化收益的频率口径，已按月度收益×12 年化并在结论中声明；未指定显著性水平，采用默认 5%。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "读取成功，编码：utf-8\r\nshape: (4215, 5)\r\ncolumns: ['月份', '股票代码', '股票名称', '收盘价', '流通股本_股']\r\ndtypes:\r\n 月份            str\r\n股票代码          str\r\n股票名称          str\r\n收盘价       float64\r\n流通股本_股    float64\r\ndtype: object\r\n缺失比例:\r\n 月份        0.0\r\n股票代码      0.0\r\n股票名称      0.0\r\n收盘价       0.0\r\n流通股本_股    0.0\r\ndtype: float64\r\n前5行:\r\n         月份       股票代码  股票名称    收盘价        流通股本_股\r\n0  2015-01  000002.SZ   万科A   8.90  9.710428e+09\r\n1  2015-01  000333.SZ  美的集团  13.17  2.242736e+09\r\n2  2015-01  000538.SZ  云南白药  32.47  1.041365e+09\r\n3  2015-01  000651.SZ  格力电器  10.42  2.986469e+09\r\n4  2015-01  000725.SZ  京东方A   2.66  1.150569e+10\r\n缺失总数(清洗前): 0\r\n重复键记录数: 0\r\n收盘价 超出均值±3σ 的观测数：93（不剔除，未缩尾）\r\n流通股本_股 超出均值±3σ 的观测数：286（不剔除，未缩尾）\r\n月份数: 143 首月: 2015-01 末月: 2026-11\r\n过滤后 shape: (4215, 6)\r\n整行删除缺失观测：0 条\r\n\r\n描述统计表（标准差口径 ddof=1）:\r\n    变量  样本量           均值          中位数  标准差(ddof=1)          最小值          最大值       偏度        峰度\r\n   收盘价 4215 6.288212e+01 1.646000e+01 2.100261e+02         1.66 1.867040e+03 6.153989 38.900388\r\n流通股本_股 4215 3.815930e+10 1.076266e+10 7.421501e+10 217243733.00 3.192442e+11 2.679973  5.987042\r\n  流通市值 4215 3.393342e+11 1.856190e+11 3.971767e+11 712252828.44 2.454988e+12 2.475681  6.815756\r\n\r\nPearson 相关矩阵:\r\n             收盘价    流通股本_股      流通市值\r\n收盘价     1.000000 -0.132205  0.562605\r\n流通股本_股 -0.132205  1.000000  0.539237\r\n流通市值    0.562605  0.539237  1.000000\r\n\r\n收益率首行缺失剔除：30 条\r\n\r\nSMB 月度序列（前5行）:\r\n        月份  n_small  n_big   r_small     r_big       SMB\r\n2015-02-01       15     14  0.039980  0.042103 -0.002123\r\n2015-03-01       15     14  0.129948  0.077921  0.052027\r\n2015-04-01       15     14  0.140811  0.177870 -0.037059\r\n2015-05-01       15     14  0.071575 -0.062639  0.134214\r\n2015-06-01       15     14 -0.046821 -0.026633 -0.020188\r\nSMB 月份数: 142\r\n\r\n===== SMB 因子表现 =====\r\n样本量(月): 142\r\nSMB 月度均值: -0.005685\r\nSMB 月度标准差(ddof=1): 0.035045\r\nSMB 年化收益(×12): -0.068215\r\nSMB 年化波动(×sqrt(12)): 0.121400\r\nt 值: -1.9329\r\np 值: 0.055252\r\nRESULT_JSON: {\"task\": \"按月末流通市值中位数分组构造 SMB 因子并评价其表现（均值、标准差、年化收益、t 检验）\", \"sample_size\": 142, \"n_stocks\": 30, \"sample_start\": \"2015-02\", \"sample_end\": \"2026-11\", \"annual_factor\": 12, \"metrics\": {\"mean\": -0.005684543617715219, \"std\": 0.035045267582030803, \"annual_return\": -0.06821452341258262, \"annual_vol\": 0.1214003680338477, \"t_stat\": -1.9329044907441195, \"p_value\": 0.055252341436546136, \"median\": -0.007404685816851156, \"min\": -0.09427496110804212, \"max\": 0.1342144235553306, \"skew\": 0.4794150577942782, \"kurt\": 1.101826336419841, \"sample_size\": 142, \"n_stocks\": 30, \"annual_factor\": 12}, \"conclusion\": \"模型设定：每月末按流通市值中位数将30只股票分为小市值组（市值≤中位数）与大市值组（市值>中位数），组内等权平均月度对数收益率，SMB = 小市值组收益 − 大市值组收益；样本期 2015-02~2026-11，数据来源 Q082_30只股票月末行情.csv，共 30 只股票、142 个月度观测。年化口径声明：月度收益按 12 个月年化（年化收益 = 月度均值×12，年化波动 = 月度标准差×sqrt(12)）。\\nSMB 月度均值：-0.005685（小数，月度对数收益率口径）\\nSMB 月度标准差：0.035045（样本标准差 ddof=1）\\nSMB 年化收益：-0.068215（月度均值×12）\\nSMB 均值 t 值：-1.93\\nSMB 均值 p 值：0.0553\\n检验过程：单样本 t 检验，H0: E(SMB)=0，H1: E(SMB)≠0，显著性水平 5%；t=-1.93，p=0.0553，结论为均值不显著异于零。\\n补充描述统计：中位数 -0.007405，最小值 -0.094275，最大值 0.134214，偏度 0.4794，峰度 1.1018；年化波动 0.121400。\\n数据处理说明：按键(月份+股票代码)去重剔除 0 条；关键字段缺失整行删除；收盘价与流通股本_股存在超出均值±3σ 的观测（分别为 93 与 286 个），未剔除、未缩尾；收益率首行缺失已剔除。\", \"missing\": \"题目未明确年化收益的频率口径，已按月度收益×12 年化并在结论中声明；未指定显著性水平，采用默认 5%。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 7257,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:07:23+08:00",
+          "stdout_bytes": 4654,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q082_30只股票月末行情.csv"
+          ],
+          "generate_duration_ms": 7257,
+          "exec_duration_ms": 2798,
+          "total_duration_ms": 11108,
+          "executed_at": "2026-12-24T19:07:26+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas、scipy",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "28 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 28 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "panel_cluster",
+              "name": "面板标准误至少个体层聚类（8.3）",
+              "status": "partial",
+              "expected": "代码中体现聚类标准误",
+              "actual": "未在代码中找到聚类设置",
+              "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+              "rule": "8.3",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 1,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 1,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行并输出SMB均值、标准差、年化收益及t检验结果，覆盖全部评分点",
+            "evidence": [
+              "退出码0，stderr为空，执行状态success",
+              "输出SMB月度均值-0.005685、月度标准差0.035045、年化收益-0.068215",
+              "输出t值-1.93、p值0.0553，并给出H0/H1与5%显著性水平结论",
+              "输出含样本量142个月、30只股票、样本期2015-02~2026-11及描述统计表"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1053,
+            "usage": {
+              "prompt_tokens": 7036,
+              "completion_tokens": 139,
+              "total_tokens": 7175
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:07:26+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 2798,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并输出SMB均值、标准差、年化收益及t检验结果，覆盖全部评分点\",\"evidence\":[\"退出码0，stderr为空，执行状态success\",\"输出SMB月度均值-0.005685、月度标准差0.035045、年化收益-0.068215\",\"输出t值-1.93、p值0.0553，并给出H0/H1与5%显著性水平结论\",\"输出含样本量142个月、30只股票、样本期2015-02~2026-11及描述统计表\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行并输出SMB均值、标准差、年化收益及t检验结果，覆盖全部评分点",
+          "decide_duration_ms": 1053,
+          "contract_gate": {
+            "checked_at": "2026-12-24T19:07:27+08:00",
+            "contract": {
+              "stock_codes": [],
+              "excluded_codes": [],
+              "periods": [
+                {
+                  "start_year": 2015,
+                  "start_month": 1,
+                  "end_year": 2026,
+                  "end_month": 11,
+                  "text": "2015-01~2026-11"
+                }
+              ],
+              "n_stocks": 30,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [],
+              "unit": "",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 2,
+            "failed_count": 0
+          },
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:07:27+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：29 项检查全部通过（题目识别为多因子 / Fama-French 模型；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:07:27+08:00",
+            "attempt_index": 1,
+            "passed_count": 29,
+            "failed_count": 0,
+            "partial_count": 2,
+            "unverifiable_count": 0
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：29 项检查全部通过（题目识别为多因子 / Fama-French 模型；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（325 字）",
+            "evidence": "所属模块：资产定价与面板模型\n数据时间范围：2015年1月至2026年11月（月度，30只股票）\n所需字段：月份、股票代码、股票名称、收盘价、流通股本_股\n方法：月末流通市值分组；等权平均；SMB = 小市值组收益 − 大市值组收益；年化按…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：多因子 / Fama-French 模型",
+            "status": "passed",
+            "expected": "代码里有 多因子 / Fama-French 模型 的实现痕迹",
+            "actual": "匹配到 `groupby(`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 597 字",
+            "evidence": "模型设定：每月末按流通市值中位数将30只股票分为小市值组（市值≤中位数）与大市值组（市值>中位数），组内等权平均月度对数收益率，SMB = 小市值组收益 − 大市值组收益；样本期 2015-02~2026-11，数据来源 Q082_30只股票月末行情.csv，共 30 只股票、142 个月度观测。年化口径声明：月度收益",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：size（市值）",
+            "status": "passed",
+            "expected": "数据里可直接用市值，或可由收盘价×流通股本派生",
+            "actual": "数据含市值列，或同时含收盘价与流通股本（可派生），或代码里有市值派生",
+            "evidence": "现有列：月份、股票代码、股票名称、收盘价、流通股本_股",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（str）",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，2829 个不同值，范围 [1.66, 1867.04]",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，143 个不同值",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：流通股本_股",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，551 个不同值，范围 [2.17244e+08, 3.19244e+11]",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，30 个不同值",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：SMB 因子载荷/收益",
+            "status": "passed",
+            "expected": "实际输出 SMB 因子载荷/收益 的数值",
+            "actual": "SMB 月份数 = 142",
+            "evidence": "来源 stdout",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "mean = -0.005684543617715219",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：标准差",
+            "status": "passed",
+            "expected": "实际输出 标准差 的数值",
+            "actual": "std = 0.035045267582030803（口径：未标注口径）",
+            "evidence": "来源 result_json；口径：未标注口径",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本区间",
+            "status": "partial",
+            "expected": "只使用 2015-2015 年的样本",
+            "actual": "数据覆盖 2015-2026 年，代码里没有明显的区间筛选",
+            "evidence": "",
+            "message": "数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 4215",
+            "actual": "上报样本量 142（数据 4215 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：样本期",
+            "status": "passed",
+            "expected": "2015-01~2026-11",
+            "actual": "代码包含起止年份/月份",
+            "evidence": "题面样本期 + 代码日期过滤",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "任务契约：股票数量",
+            "status": "passed",
+            "expected": "30 只",
+            "actual": "n_stocks=30",
+            "evidence": "RESULT_JSON",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、scipy",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "28 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 28 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "partial",
+            "expected": "代码中体现聚类标准误",
+            "actual": "未在代码中找到聚类设置",
+            "evidence": "规则 8.3",
+            "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 14 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "已报告检验统计量/p 值",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 29,
+        "failed_count": 0,
+        "partial_count": 2,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [
+          "样本区间：数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+          "规则核对：面板标准误至少个体层聚类（8.3）：面板模型未聚类会让标准误偏小、显著性被高估"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:07:27+08:00",
+        "duration_ms": 23,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q082_30只股票月末行情.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 11108,
+      "retries": 0,
+      "started_at": "2026-12-24T19:07:16+08:00",
+      "finished_at": "2026-12-24T19:07:26+08:00",
+      "final_answer": "模型设定：每月末按流通市值中位数将30只股票分为小市值组（市值≤中位数）与大市值组（市值>中位数），组内等权平均月度对数收益率，SMB = 小市值组收益 − 大市值组收益；样本期 2015-02~2026-11，数据来源 Q082_30只股票月末行情.csv，共 30 只股票、142 个月度观测。年化口径声明：月度收益按 12 个月年化（年化收益 = 月度均值×12，年化波动 = 月度标准差×sqrt(12)）。\nSMB 月度均值：-0.005685（小数，月度对数收益率口径）\nSMB 月度标准差：0.035045（样本标准差 ddof=1）\nSMB 年化收益：-0.068215（月度均值×12）\nSMB 均值 t 值：-1.93\nSMB 均值 p 值：0.0553\n检验过程：单样本 t 检验，H0: E(SMB)=0，H1: E(SMB)≠0，显著性水平 5%；t=-1.93，p=0.0553，结论为均值不显著异于零。\n补充描述统计：中位数 -0.007405，最小值 -0.094275，最大值 0.134214，偏度 0.4794，峰度 1.1018；年化波动 0.121400。\n数据处理说明：按键(月份+股票代码)去重剔除 0 条；关键字段缺失整行删除；收盘价与流通股本_股存在超出均值±3σ 的观测（分别为 93 与 286 个），未剔除、未缩尾；收益率首行缺失已剔除。\n\n关键指标（结构化结果）：\nmean：-0.00568454\nstd：0.0350453\nannual_return：-0.0682145\nannual_vol：0.1214\nt_stat：-1.9329\np_value：0.0552523\nmedian：-0.00740469\nmin：-0.094275\nmax：0.134214\nskew：0.479415\nkurt：1.10183\nsample_size：142\nn_stocks：30\nannual_factor：12",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "mean",
+          "raw_key": "mean",
+          "label": "均值",
+          "value": -0.005684543617715219,
+          "text": "-0.005684543617715219",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std",
+          "label": "标准差",
+          "value": 0.035045267582030803,
+          "text": "0.035045267582030803",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "annual_return",
+          "raw_key": "annual_return",
+          "label": "年化收益率",
+          "value": -0.06821452341258262,
+          "text": "-0.06821452341258262",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "annual_vol",
+          "raw_key": "annual_vol",
+          "label": "年化波动率",
+          "value": 0.1214003680338477,
+          "text": "0.1214003680338477",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "t_stat",
+          "label": "Beta 的 t 统计量",
+          "value": -1.9329044907441195,
+          "text": "-1.9329044907441195",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta",
+          "raw_key": "p_value",
+          "label": "Beta 的 p 值",
+          "value": 0.055252341436546136,
+          "text": "0.055252341436546136",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median",
+          "label": "中位数",
+          "value": -0.007404685816851156,
+          "text": "-0.007404685816851156",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "min",
+          "raw_key": "min",
+          "label": "最小值",
+          "value": -0.09427496110804212,
+          "text": "-0.09427496110804212",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "max",
+          "label": "最大值",
+          "value": 0.1342144235553306,
+          "text": "0.1342144235553306",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 142.0,
+          "text": "142",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "smb",
+          "raw_key": "SMB 月份数",
+          "label": "SMB 因子载荷/收益",
+          "value": 142.0,
+          "text": "142",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未明确年化收益的频率口径，已按月度收益×12 年化并在结论中声明；未指定显著性水平，采用默认 5%。",
+      "sample_size": 142.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行并输出SMB均值、标准差、年化收益及t检验结果，覆盖全部评分点",
+        "evidence": [
+          "退出码0，stderr为空，执行状态success",
+          "输出SMB月度均值-0.005685、月度标准差0.035045、年化收益-0.068215",
+          "输出t值-1.93、p值0.0553，并给出H0/H1与5%显著性水平结论",
+          "输出含样本量142个月、30只股票、样本期2015-02~2026-11及描述统计表"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1053,
+        "usage": {
+          "prompt_tokens": 7036,
+          "completion_tokens": 139,
+          "total_tokens": 7175
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:07:26+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 2798,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并输出SMB均值、标准差、年化收益及t检验结果，覆盖全部评分点\",\"evidence\":[\"退出码0，stderr为空，执行状态success\",\"输出SMB月度均值-0.005685、月度标准差0.035045、年化收益-0.068215\",\"输出t值-1.93、p值0.0553，并给出H0/H1与5%显著性水平结论\",\"输出含样本量142个月、30只股票、样本期2015-02~2026-11及描述统计表\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:07:27+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:07:27+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q082_30只股票月末行情.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：29 项检查全部通过（题目识别为多因子 / Fama-French 模型；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（325 字）",
+            "evidence": "所属模块：资产定价与面板模型\n数据时间范围：2015年1月至2026年11月（月度，30只股票）\n所需字段：月份、股票代码、股票名称、收盘价、流通股本_股\n方法：月末流通市值分组；等权平均；SMB = 小市值组收益 − 大市值组收益；年化按…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：多因子 / Fama-French 模型",
+            "status": "passed",
+            "expected": "代码里有 多因子 / Fama-French 模型 的实现痕迹",
+            "actual": "匹配到 `groupby(`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 597 字",
+            "evidence": "模型设定：每月末按流通市值中位数将30只股票分为小市值组（市值≤中位数）与大市值组（市值>中位数），组内等权平均月度对数收益率，SMB = 小市值组收益 − 大市值组收益；样本期 2015-02~2026-11，数据来源 Q082_30只股票月末行情.csv，共 30 只股票、142 个月度观测。年化口径声明：月度收益",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：size（市值）",
+            "status": "passed",
+            "expected": "数据里可直接用市值，或可由收盘价×流通股本派生",
+            "actual": "数据含市值列，或同时含收盘价与流通股本（可派生），或代码里有市值派生",
+            "evidence": "现有列：月份、股票代码、股票名称、收盘价、流通股本_股",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（str）",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，2829 个不同值，范围 [1.66, 1867.04]",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，143 个不同值",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：流通股本_股",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，551 个不同值，范围 [2.17244e+08, 3.19244e+11]",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，30 个不同值",
+            "evidence": "文件 Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：SMB 因子载荷/收益",
+            "status": "passed",
+            "expected": "实际输出 SMB 因子载荷/收益 的数值",
+            "actual": "SMB 月份数 = 142",
+            "evidence": "来源 stdout",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "mean = -0.005684543617715219",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：标准差",
+            "status": "passed",
+            "expected": "实际输出 标准差 的数值",
+            "actual": "std = 0.035045267582030803（口径：未标注口径）",
+            "evidence": "来源 result_json；口径：未标注口径",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q082_30只股票月末行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本区间",
+            "status": "partial",
+            "expected": "只使用 2015-2015 年的样本",
+            "actual": "数据覆盖 2015-2026 年，代码里没有明显的区间筛选",
+            "evidence": "",
+            "message": "数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 4215",
+            "actual": "上报样本量 142（数据 4215 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：样本期",
+            "status": "passed",
+            "expected": "2015-01~2026-11",
+            "actual": "代码包含起止年份/月份",
+            "evidence": "题面样本期 + 代码日期过滤",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "任务契约：股票数量",
+            "status": "passed",
+            "expected": "30 只",
+            "actual": "n_stocks=30",
+            "evidence": "RESULT_JSON",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、scipy",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "28 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 28 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "partial",
+            "expected": "代码中体现聚类标准误",
+            "actual": "未在代码中找到聚类设置",
+            "evidence": "规则 8.3",
+            "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 14 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "已报告检验统计量/p 值",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 29,
+        "failed_count": 0,
+        "partial_count": 2,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [
+          "样本区间：数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+          "规则核对：面板标准误至少个体层聚类（8.3）：面板模型未聚类会让标准误偏小、显著性被高估"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:07:27+08:00",
+        "duration_ms": 23,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q082_30只股票月末行情.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 325,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 15698,
+        "avg_latency_ms": 4155
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 15698,
+          "latency_ms": 8310,
+          "max_latency_ms": 7257,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4155,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 15698 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 2798
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:07:27"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 29 / 失败 0 / 无法验证 0）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:07:16+08:00",
+  "started_at": "2026-12-24T19:07:16+08:00",
+  "finished_at": "2026-12-24T19:07:27+08:00",
+  "duration_ms": 11000,
+  "_id": "EXP20261224-0207"
+}

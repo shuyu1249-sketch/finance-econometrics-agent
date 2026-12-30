@@ -1,0 +1,15 @@
+{
+  "failed": [],
+  "partial": [],
+  "unverifiable": [
+    {
+      "name": "独立重算 CAPM",
+      "category": "calculation",
+      "status": "unverifiable",
+      "expected": "能从原始数据唯一确定因变量与市场因子并重算",
+      "actual": "数据里找不到个股/基金收益列（候选：stock_ret、stock_return、r_stock、r_ret、fund_ret…）",
+      "message": "数据不足或列名无法唯一对应，未做数值比较（不编造计算值）",
+      "fatal": false
+    }
+  ]
+}

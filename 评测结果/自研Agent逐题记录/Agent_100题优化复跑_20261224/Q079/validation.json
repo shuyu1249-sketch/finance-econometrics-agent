@@ -1,0 +1,15 @@
+{
+  "failed": [],
+  "partial": [],
+  "unverifiable": [
+    {
+      "name": "规则核对：GARCH 平稳性与非负约束（8.3）",
+      "category": "requirement",
+      "status": "unverifiable",
+      "expected": "α+β<1",
+      "actual": "未上报 garch_alpha/garch_beta",
+      "message": "",
+      "fatal": false
+    }
+  ]
+}

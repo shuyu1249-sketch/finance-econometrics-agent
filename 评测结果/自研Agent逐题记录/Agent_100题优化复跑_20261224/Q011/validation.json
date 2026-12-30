@@ -1,0 +1,15 @@
+{
+  "failed": [
+    {
+      "name": "任务契约：引用题样本",
+      "category": "requirement",
+      "status": "failed",
+      "expected": "复用被引用题的股票池、月份区间和样本量，并输出 sample_size/sample_start/sample_end",
+      "actual": "未输出完整样本身份",
+      "message": "无法核对是否真正复用了被引用题样本：缺少 sample_start/sample_end",
+      "fatal": false
+    }
+  ],
+  "partial": [],
+  "unverifiable": []
+}

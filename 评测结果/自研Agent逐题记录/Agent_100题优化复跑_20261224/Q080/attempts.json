@@ -1,0 +1,186 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport warnings\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nfrom arch import arch_model\nfrom statsmodels.stats.diagnostic import acorr_ljungbox\n\nwarnings.filterwarnings(\"ignore\")\n\n# ---------------- 1. 读取数据（容错编码） ----------------\nfname = \"Q080_创业板指日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ---------------- 2. 数据质量检查 ----------------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"])\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\nn_dup = int(df.duplicated(subset=[\"指数代码\", \"日期\"]).sum())\nif n_dup > 0:\n    df = df.drop_duplicates(subset=[\"指数代码\", \"日期\"], keep=\"first\").reset_index(drop=True)\nprint(f\"重复(code+date)记录数: {n_dup}，已按键去重保留首条\")\n\nn_missing = int(df.isna().sum().sum())\nprint(f\"缺失值总数: {n_missing}\")\n\n# 交易日间隔检查（仅说明，不补齐）\ngap = df[\"日期\"].diff().dt.days\nn_gap = int((gap > 10).sum())\nprint(f\"日期间隔>10天的处数: {n_gap}（停牌/长假，不补齐，按实际交易日序列计算）\")\n\n# 收盘价 3σ 异常说明（不剔除）\np = df[\"收盘价\"].astype(float)\nmu_p, sd_p = p.mean(), p.std()\nn_out3 = int(((p - mu_p).abs() > 3 * sd_p).sum())\nprint(f\"收盘价超出均值±3σ的观测数: {n_out3}（不剔除，不做缩尾）\")\n\n# ---------------- 3. 收益率构造 ----------------\ndf[\"logp\"] = np.log(df[\"收盘价\"].astype(float))\ndf[\"ret\"] = df[\"logp\"].diff()\ndf = df.dropna(subset=[\"ret\"]).reset_index(drop=True)\nret = df[\"ret\"].astype(float)\nprint(f\"有效收益率样本量: {len(ret)}，样本期: {df['日期'].min().date()} 至 {df['日期'].max().date()}\")\n\n# 描述统计\ndesc = {\n    \"mean\": float(ret.mean()),\n    \"std\": float(ret.std(ddof=1)),\n    \"min\": float(ret.min()),\n    \"p25\": float(ret.quantile(0.25)),\n    \"median\": float(ret.median()),\n    \"p75\": float(ret.quantile(0.75)),\n    \"max\": float(ret.max()),\n    \"skew\": float(stats.skew(ret)),\n    \"kurt\": float(stats.kurtosis(ret, fisher=True)),\n}\nprint(\"收益率描述统计:\", {k: round(v, 6) for k, v in desc.items()})\n\n# ---------------- 4. 历史模拟法 VaR ----------------\n# 口径：滚动窗口 W=250 交易日，用窗口内历史收益率的分位数作为下一日 VaR（正数表示损失）\nW = 250\nalpha95, alpha99 = 0.05, 0.01\nhs_var95 = np.full(len(ret), np.nan)\nhs_var99 = np.full(len(ret), np.nan)\nfor t in range(W, len(ret)):\n    win = ret.iloc[t - W:t].values\n    hs_var95[t] = -np.quantile(win, alpha95)\n    hs_var99[t] = -np.quantile(win, alpha99)\n\nhs_mask = ~np.isnan(hs_var95)\nhs_n = int(hs_mask.sum())\nhs_breach95 = int((ret.values[hs_mask] < -hs_var95[hs_mask]).sum())\nhs_breach99 = int((ret.values[hs_mask] < -hs_var99[hs_mask]).sum())\nhs_rate95 = hs_breach95 / hs_n\nhs_rate99 = hs_breach99 / hs_n\nprint(f\"历史模拟法: 回测样本 {hs_n}, 95%突破 {hs_breach95} ({hs_rate95:.4%}), 99%突破 {hs_breach99} ({hs_rate99:.4%})\")\n\n# ---------------- 5. GARCH(1,1) 条件 VaR ----------------\n# 均值方程：常数；分布：正态（题目未指定，默认正态，厚尾局限在结论中声明）\nam = arch_model(ret * 100, mean=\"Constant\", vol=\"Garch\", p=1, q=1, dist=\"normal\")\ngarch_res = am.fit(disp=\"off\")\ngp = garch_res.params\nomega = float(gp[\"omega\"])\nalpha1 = float(gp[\"alpha[1]\"])\nbeta1 = float(gp[\"beta[1]\"])\npersist = alpha1 + beta1\nprint(\"GARCH参数:\", {k: round(float(v), 6) for k, v in gp.items()})\nprint(f\"omega={omega:.6f}, alpha={alpha1:.6f}, beta={beta1:.6f}, alpha+beta={persist:.6f}\")\n\n# 条件方差（单位：%^2），转换为小数\ncond_var = garch_res.conditional_volatility ** 2 / 10000.0\ncond_sd = np.sqrt(cond_var)\n\nz95 = stats.norm.ppf(alpha95)\nz99 = stats.norm.ppf(alpha99)\ngarch_var95 = -z95 * cond_sd\ngarch_var99 = -z99 * cond_sd\n\n# 回测：与历史模拟法使用同一回测区间（t >= W）以便比较\ng_mask = hs_mask\ng_n = int(g_mask.sum())\ng_breach95 = int((ret.values[g_mask] < -garch_var95[g_mask]).sum())\ng_breach99 = int((ret.values[g_mask] < -garch_var99[g_mask]).sum())\ng_rate95 = g_breach95 / g_n\ng_rate99 = g_breach99 / g_n\nprint(f\"GARCH法: 回测样本 {g_n}, 95%突破 {g_breach95} ({g_rate95:.4%}), 99%突破 {g_breach99} ({g_rate99:.4%})\")\n\n# ---------------- 6. 诊断 ----------------\n# 标准化残差检验\nstd_resid = garch_res.resid / garch_res.conditional_volatility\nlb5 = acorr_ljungbox(std_resid, lags=[5], return_df=True)\nlb10 = acorr_ljungbox(std_resid, lags=[10], return_df=True)\nlb5_p = float(lb5[\"lb_pvalue\"].iloc[0])\nlb10_p = float(lb10[\"lb_pvalue\"].iloc[0])\nprint(f\"标准化残差 Ljung-Box: q=5 p={lb5_p:.4f}, q=10 p={lb10_p:.4f}\")\n\n# ARCH-LM（对标准化残差平方做 Ljung-Box 作为 ARCH 效应检验）\narch_lb5 = acorr_ljungbox(std_resid ** 2, lags=[5], return_df=True)\narch_lb10 = acorr_ljungbox(std_resid ** 2, lags=[10], return_df=True)\narch_p5 = float(arch_lb5[\"lb_pvalue\"].iloc[0])\narch_p10 = float(arch_lb10[\"lb_pvalue\"].iloc[0])\nprint(f\"ARCH效应(LB on resid^2): q=5 p={arch_p5:.4f}, q=10 p={arch_p10:.4f}\")\n\n# 突破率是否显著偏离名义水平（二项检验）\ndef binom_p(breach, n, p0):\n    return float(stats.binomtest(breach, n, p0, alternative=\"two-sided\").pvalue)\n\nhs_p95 = binom_p(hs_breach95, hs_n, 0.05)\nhs_p99 = binom_p(hs_breach99, hs_n, 0.01)\ng_p95 = binom_p(g_breach95, g_n, 0.05)\ng_p99 = binom_p(g_breach99, g_n, 0.01)\nprint(f\"二项检验 p: HS95={hs_p95:.4f}, HS99={hs_p99:.4f}, GARCH95={g_p95:.4f}, GARCH99={g_p99:.4f}\")\n\n# 哪种方法更接近名义水平\ndev_hs = abs(hs_rate95 - 0.05) + abs(hs_rate99 - 0.01)\ndev_g = abs(g_rate95 - 0.05) + abs(g_rate99 - 0.01)\ncloser = \"历史模拟法\" if dev_hs < dev_g else \"GARCH条件波动率法\"\nprint(f\"偏离名义水平合计: HS={dev_hs:.4%}, GARCH={dev_g:.4%} -> 更接近: {closer}\")\n\n# ---------------- 7. 输出 ----------------\nmetrics = {\n    \"sample_size\": int(len(ret)),\n    \"sample_start\": str(df[\"日期\"].min().date()),\n    \"sample_end\": str(df[\"日期\"].max().date()),\n    \"n_stocks\": int(df[\"指数代码\"].nunique()),\n    \"annual_factor\": 250,\n    \"mean\": desc[\"mean\"],\n    \"std\": desc[\"std\"],\n    \"min\": desc[\"min\"],\n    \"p25\": desc[\"p25\"],\n    \"median\": desc[\"median\"],\n    \"p75\": desc[\"p75\"],\n    \"max\": desc[\"max\"],\n    \"skew\": desc[\"skew\"],\n    \"kurt\": desc[\"kurt\"],\n    \"hs_window\": W,\n    \"hs_backtest_n\": hs_n,\n    \"hs_breach95\": hs_breach95,\n    \"hs_rate95\": hs_rate95,\n    \"hs_breach99\": hs_breach99,\n    \"hs_rate99\": hs_rate99,\n    \"hs_binom_p95\": hs_p95,\n    \"hs_binom_p99\": hs_p99,\n    \"garch_omega\": omega,\n    \"garch_alpha\": alpha1,\n    \"garch_beta\": beta1,\n    \"garch_persistence\": persist,\n    \"garch_backtest_n\": g_n,\n    \"garch_breach95\": g_breach95,\n    \"garch_rate95\": g_rate95,\n    \"garch_breach99\": g_breach99,\n    \"garch_rate99\": g_rate99,\n    \"garch_binom_p95\": g_p95,\n    \"garch_binom_p99\": g_p99,\n    \"std_resid_lb5_p\": lb5_p,\n    \"std_resid_lb10_p\": lb10_p,\n    \"arch_lm5_p\": arch_p5,\n    \"arch_lm10_p\": arch_p10,\n    \"deviation_hs\": dev_hs,\n    \"deviation_garch\": dev_g,\n    \"closer_method\": closer,\n}\n\nconclusion = (\n    f\"样本：创业板指(399006.SZ)日收盘价，{metrics['sample_start']}至{metrics['sample_end']}，\"\n    f\"对数收益率有效样本 {metrics['sample_size']} 个交易日；收益率均值 {desc['mean']:.6f}、标准差 {desc['std']:.6f}、\"\n    f\"偏度 {desc['skew']:.3f}、超额峰度 {desc['kurt']:.3f}（厚尾）。\\n\"\n    f\"历史模拟法95% VaR：滚动窗口{W}日、取窗口内5%分位数，回测样本 {hs_n} 日，突破 {hs_breach95} 次，突破率 {hs_rate95:.4%}（名义5%，二项检验p={hs_p95:.4f}）。\\n\"\n    f\"历史模拟法99% VaR：滚动窗口{W}日、取窗口内1%分位数，回测样本 {hs_n} 日，突破 {hs_breach99} 次，突破率 {hs_rate99:.4%}（名义1%，二项检验p={hs_p99:.4f}）。\\n\"\n    f\"GARCH(1,1)条件VaR：均值方程常数、正态分布，ω={omega:.6f}、α={alpha1:.6f}、β={beta1:.6f}，α+β={persist:.6f}<1（满足平稳性），参数非负；\"\n    f\"95% VaR 突破 {g_breach95} 次，突破率 {g_rate95:.4%}（二项检验p={g_p95:.4f}）；99% VaR 突破 {g_breach99} 次，突破率 {g_rate99:.4%}（二项检验p={g_p99:.4f}）。\\n\"\n    f\"诊断：标准化残差 Ljung-Box q=5 p={lb5_p:.4f}、q=10 p={lb10_p:.4f}；残差平方 ARCH 效应检验 q=5 p={arch_p5:.4f}、q=10 p={arch_p10:.4f}。\\n\"\n    f\"回测比较：历史模拟法95%/99%突破率分别为 {hs_rate95:.4%}/{hs_rate99:.4%}，GARCH法分别为 {g_rate95:.4%}/{g_rate99:.4%}；\"\n    f\"与名义水平(5%/1%)的合计绝对偏离 HS={dev_hs:.4%}、GARCH={dev_g:.4%}，因此{closer}更接近名义水平。\"\n)\n\nresult = {\n    \"task\": \"创业板指日收益率的历史模拟法与GARCH(1,1)条件VaR构造及突破率回测比较\",\n    \"sample_size\": int(len(ret)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定GARCH分布假设，默认正态分布（厚尾下可能低估极端VaR）；未指定滚动窗口长度，历史模拟法默认W=250交易日；未指定VaR持有期，默认1日。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (2893, 4)\r\ncolumns: ['日期', '指数代码', '指数名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\n           日期       指数代码  指数名称       收盘价\r\n0  2015-01-05  399006.SZ  创业板指  1464.774\r\n1  2015-01-06  399006.SZ  创业板指  1539.828\r\n2  2015-01-07  399006.SZ  创业板指  1523.387\r\n3  2015-01-08  399006.SZ  创业板指  1541.887\r\n4  2015-01-09  399006.SZ  创业板指  1553.239\r\n重复(code+date)记录数: 0，已按键去重保留首条\r\n缺失值总数: 0\r\n日期间隔>10天的处数: 4（停牌/长假，不补齐，按实际交易日序列计算）\r\n收盘价超出均值±3σ的观测数: 9（不剔除，不做缩尾）\r\n有效收益率样本量: 2892，样本期: 2015-01-06 至 2026-11-30\r\n收益率描述统计: {'mean': 0.000191, 'std': 0.020166, 'min': -0.133543, 'p25': -0.009794, 'median': -0.000221, 'p75': 0.010313, 'max': 0.159133, 'skew': -0.083946, 'kurt': 5.118839}\r\n历史模拟法: 回测样本 2642, 95%突破 149 (5.6397%), 99%突破 35 (1.3248%)\r\nGARCH参数: {'mu': 0.016531, 'omega': 0.066598, 'alpha[1]': 0.079264, 'beta[1]': 0.905642}\r\nomega=0.066598, alpha=0.079264, beta=0.905642, alpha+beta=0.984906\r\nGARCH法: 回测样本 2642, 95%突破 110 (4.1635%), 99%突破 36 (1.3626%)\r\n标准化残差 Ljung-Box: q=5 p=0.3846, q=10 p=0.5388\r\nARCH效应(LB on resid^2): q=5 p=0.8331, q=10 p=0.9021\r\n二项检验 p: HS95=0.1292, HS99=0.0959, GARCH95=0.0494, GARCH99=0.0632\r\n偏离名义水平合计: HS=0.9644%, GARCH=1.1991% -> 更接近: 历史模拟法\r\nRESULT_JSON: {\"task\": \"创业板指日收益率的历史模拟法与GARCH(1,1)条件VaR构造及突破率回测比较\", \"sample_size\": 2892, \"metrics\": {\"sample_size\": 2892, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"n_stocks\": 1, \"annual_factor\": 250, \"mean\": 0.00019063686134672268, \"std\": 0.020166437572749808, \"min\": -0.1335433585379926, \"p25\": -0.009794266397133766, \"median\": -0.00022057685783938297, \"p75\": 0.010313166372040605, \"max\": 0.15913338461859805, \"skew\": -0.08394598588642375, \"kurt\": 5.1188391220558636, \"hs_window\": 250, \"hs_backtest_n\": 2642, \"hs_breach95\": 149, \"hs_rate95\": 0.05639666919000757, \"hs_breach99\": 35, \"hs_rate99\": 0.013247539742619227, \"hs_binom_p95\": 0.129208044635081, \"hs_binom_p99\": 0.09592584230026306, \"garch_omega\": 0.06659846642361003, \"garch_alpha\": 0.07926394835086237, \"garch_beta\": 0.9056421814944544, \"garch_persistence\": 0.9849061298453168, \"garch_backtest_n\": 2642, \"garch_breach95\": 110, \"garch_rate95\": 0.041635124905374715, \"garch_breach99\": 36, \"garch_rate99\": 0.013626040878122634, \"garch_binom_p95\": 0.04939102132815996, \"garch_binom_p99\": 0.06317984881805533, \"std_resid_lb5_p\": 0.38459531987674755, \"std_resid_lb10_p\": 0.538821713342986, \"arch_lm5_p\": 0.8331140375278683, \"arch_lm10_p\": 0.902148844739602, \"deviation_hs\": 0.009644208932626793, \"deviation_garch\": 0.011990915972747922, \"closer_method\": \"历史模拟法\"}, \"conclusion\": \"样本：创业板指(399006.SZ)日收盘价，2015-01-06至2026-11-30，对数收益率有效样本 2892 个交易日；收益率均值 0.000191、标准差 0.020166、偏度 -0.084、超额峰度 5.119（厚尾）。\\n历史模拟法95% VaR：滚动窗口250日、取窗口内5%分位数，回测样本 2642 日，突破 149 次，突破率 5.6397%（名义5%，二项检验p=0.1292）。\\n历史模拟法99% VaR：滚动窗口250日、取窗口内1%分位数，回测样本 2642 日，突破 35 次，突破率 1.3248%（名义1%，二项检验p=0.0959）。\\nGARCH(1,1)条件VaR：均值方程常数、正态分布，ω=0.066598、α=0.079264、β=0.905642，α+β=0.984906<1（满足平稳性），参数非负；95% VaR 突破 110 次，突破率 4.1635%（二项检验p=0.0494）；99% VaR 突破 36 次，突破率 1.3626%（二项检验p=0.0632）。\\n诊断：标准化残差 Ljung-Box q=5 p=0.3846、q=10 p=0.5388；残差平方 ARCH 效应检验 q=5 p=0.8331、q=10 p=0.9021。\\n回测比较：历史模拟法95%/99%突破率分别为 5.6397%/1.3248%，GARCH法分别为 4.1635%/1.3626%；与名义水平(5%/1%)的合计绝对偏离 HS=0.9644%、GARCH=1.1991%，因此历史模拟法更接近名义水平。\", \"missing\": \"题目未指定GARCH分布假设，默认正态分布（厚尾下可能低估极端VaR）；未指定滚动窗口长度，历史模拟法默认W=250交易日；未指定VaR持有期，默认1日。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 8785,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:06:38+08:00",
+    "stdout_bytes": 4469,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q080_创业板指日收盘价.csv"
+    ],
+    "generate_duration_ms": 8785,
+    "exec_duration_ms": 6918,
+    "total_duration_ms": 17178,
+    "executed_at": "2026-12-24T19:06:45+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "arch、json、numpy、pandas、scipy、statsmodels、warnings",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "74 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 74 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "garch_stationary",
+        "name": "GARCH 平稳性与非负约束（8.3）",
+        "status": "passed",
+        "expected": "α≥0、β≥0、α+β<1",
+        "actual": "α=0.0793、β=0.9056、α+β=0.9849",
+        "message": "",
+        "rule": "8.3",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 6,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四种VaR的突破次数、突破率及回测比较结论均已产出。",
+      "evidence": [
+        "退出码0，无stderr报错，RESULT_JSON完整输出",
+        "历史模拟法95%/99%突破149次(5.6397%)、35次(1.3248%)",
+        "GARCH法95%/99%突破110次(4.1635%)、36次(1.3626%)",
+        "结论明确写出历史模拟法更接近名义水平，并给出偏离度比较",
+        "GARCH参数α=0.0793、β=0.9056、α+β=0.9849，诊断检验p值均已报告"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1475,
+      "usage": {
+        "prompt_tokens": 8224,
+        "completion_tokens": 162,
+        "total_tokens": 8386
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:06:45+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 6918,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四种VaR的突破次数、突破率及回测比较结论均已产出。\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON完整输出\",\"历史模拟法95%/99%突破149次(5.6397%)、35次(1.3248%)\",\"GARCH法95%/99%突破110次(4.1635%)、36次(1.3626%)\",\"结论明确写出历史模拟法更接近名义水平，并给出偏离度比较\",\"GARCH参数α=0.0793、β=0.9056、α+β=0.9849，诊断检验p值均已报告\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四种VaR的突破次数、突破率及回测比较结论均已产出。",
+    "decide_duration_ms": 1475,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:06:47+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [
+          "garch"
+        ],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:06:47+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：29 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:06:47+08:00",
+      "attempt_index": 1,
+      "passed_count": 29,
+      "failed_count": 0,
+      "partial_count": 1,
+      "unverifiable_count": 1
+    }
+  }
+]

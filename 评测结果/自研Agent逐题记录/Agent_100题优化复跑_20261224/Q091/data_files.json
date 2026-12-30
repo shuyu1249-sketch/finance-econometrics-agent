@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Q091_AAA中票5年期收益率.csv",
+    "size": 56149,
+    "sha256": "bc7683a021a1dbca99d6ba97713020168aecf29a6ce96bf773050d26c460bbd4",
+    "rows": 2975,
+    "cols": 2,
+    "columns": [
+      "日期",
+      "收益率_5年"
+    ]
+  },
+  {
+    "name": "Q091_国债5年期收益率.csv",
+    "size": 56220,
+    "sha256": "4527004df9b0d81a40881bffc0d20550e7d0b01ee75b8a1fff3afafee6125e73",
+    "rows": 2975,
+    "cols": 2,
+    "columns": [
+      "日期",
+      "收益率_5年"
+    ]
+  }
+]

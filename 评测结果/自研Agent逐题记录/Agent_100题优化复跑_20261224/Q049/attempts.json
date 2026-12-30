@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ---------- 1. 读取（容错编码） ----------\nfname = \"Q049_沪深300与中证500日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"无法读取数据文件\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"missing ratio:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nn_bad_date = int(df[\"日期\"].isna().sum())\nn_bad_price = int(df[\"收盘价\"].isna().sum())\nprint(f\"日期解析失败: {n_bad_date}, 收盘价解析失败: {n_bad_price}\")\n\n# 重复键（指数代码+日期）去重，保留第一条\nbefore = len(df)\ndf = df.sort_values([\"指数代码\", \"日期\"])\ndf = df.drop_duplicates(subset=[\"指数代码\", \"日期\"], keep=\"first\")\nprint(f\"按键去重: 删除 {before - len(df)} 条\")\n\n# 缺失处理：整行删除（价格缺失无法构造收益率）\nbefore = len(df)\ndf = df.dropna(subset=[\"日期\", \"收盘价\"])\nprint(f\"缺失整行删除: {before - len(df)} 条\")\n\n# 异常值检查（不剔除，仅报告）\nmu, sd = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nout_mask = (df[\"收盘价\"] - mu).abs() > 3 * sd\nprint(f\"收盘价超出均值±3σ的观测数: {int(out_mask.sum())}（不剔除，未缩尾）\")\n\n# 交易日缺口检查（按指数分别检查）\nfor code, g in df.groupby(\"指数代码\"):\n    g = g.sort_values(\"日期\")\n    gaps = g[\"日期\"].diff().dt.days.dropna()\n    print(f\"{code}: 交易日数={len(g)}, 最大间隔天数={gaps.max() if len(gaps) else 0}\")\n\n# ---------- 3. 构造对数收益率 ----------\ndf = df.sort_values([\"指数代码\", \"日期\"])\ndf[\"logp\"] = np.log(df[\"收盘价\"])\ndf[\"ret\"] = df.groupby(\"指数代码\")[\"logp\"].diff()\ndf = df.dropna(subset=[\"ret\"])\nprint(f\"收益率构造后样本量: {len(df)}\")\n\n# 透视成宽表\npiv = df.pivot_table(index=\"日期\", columns=\"指数名称\", values=\"ret\")\npiv = piv.dropna()\nprint(\"宽表列名:\", list(piv.columns), \"样本量:\", len(piv))\n\n# 识别沪深300与中证500列\ncol300 = [c for c in piv.columns if \"300\" in str(c)][0]\ncol500 = [c for c in piv.columns if \"500\" in str(c)][0]\nprint(\"使用列:\", col300, col500)\n\nr300 = piv[col300]\nr500 = piv[col500]\n\n# ---------- 4. 描述统计 ----------\ndesc = pd.DataFrame({\n    \"mean\": [r300.mean(), r500.mean()],\n    \"median\": [r300.median(), r500.median()],\n    \"std\": [r300.std(ddof=1), r500.std(ddof=1)],\n    \"min\": [r300.min(), r500.min()],\n    \"max\": [r300.max(), r500.max()],\n    \"skew\": [r300.skew(), r500.skew()],\n    \"kurt\": [r300.kurt(), r500.kurt()],\n}, index=[col300, col500])\nprint(desc)\n\n# ---------- 5. 全样本 Pearson 相关系数 ----------\ncorr_full, p_full = stats.pearsonr(r300, r500)\nprint(f\"全样本 Pearson 相关系数: {corr_full:.4f}, p={p_full:.4g}\")\n\n# ---------- 6. 逐年相关系数 ----------\nyearly = {}\nfor yr, g in piv.groupby(piv.index.year):\n    if len(g) >= 2:\n        c, p = stats.pearsonr(g[col300], g[col500])\n        yearly[int(yr)] = (float(c), float(p), int(len(g)))\nprint(\"逐年相关系数:\")\nfor k, v in yearly.items():\n    print(f\"  {k}: corr={v[0]:.4f}, p={v[1]:.4g}, n={v[2]}\")\n\nyr_vals = [v[0] for v in yearly.values()]\nyr_min, yr_max = min(yr_vals), max(yr_vals)\nyr_min_year = [k for k, v in yearly.items() if v[0] == yr_min][0]\nyr_max_year = [k for k, v in yearly.items() if v[0] == yr_max][0]\nprint(f\"逐年相关范围: [{yr_min:.4f} ({yr_min_year}), {yr_max:.4f} ({yr_max_year})]\")\n\n# ---------- 7. 60日滚动相关系数 ----------\nroll = r300.rolling(60).corr(r500).dropna()\nroll_min, roll_max = float(roll.min()), float(roll.max())\nroll_min_date = roll.idxmin().strftime(\"%Y-%m-%d\")\nroll_max_date = roll.idxmax().strftime(\"%Y-%m-%d\")\nroll_mean = float(roll.mean())\nprint(f\"60日滚动相关: min={roll_min:.4f} ({roll_min_date}), max={roll_max:.4f} ({roll_max_date}), mean={roll_mean:.4f}\")\n\n# ---------- 8. 结果输出 ----------\nmetrics = {\n    \"sample_size\": int(len(piv)),\n    \"sample_start\": piv.index.min().strftime(\"%Y-%m-%d\"),\n    \"sample_end\": piv.index.max().strftime(\"%Y-%m-%d\"),\n    \"corr_full\": float(corr_full),\n    \"p_corr_full\": float(p_full),\n    \"yearly_corr_min\": float(yr_min),\n    \"yearly_corr_min_year\": int(yr_min_year),\n    \"yearly_corr_max\": float(yr_max),\n    \"yearly_corr_max_year\": int(yr_max_year),\n    \"roll60_min\": roll_min,\n    \"roll60_min_date\": roll_min_date,\n    \"roll60_max\": roll_max,\n    \"roll60_max_date\": roll_max_date,\n    \"roll60_mean\": roll_mean,\n    \"mean_ret_300\": float(r300.mean()),\n    \"std_ret_300\": float(r300.std(ddof=1)),\n    \"mean_ret_500\": float(r500.mean()),\n    \"std_ret_500\": float(r500.std(ddof=1)),\n}\nfor yr, v in yearly.items():\n    metrics[f\"corr_{yr}\"] = v[0]\n\nconclusion = (\n    f\"1. 全样本相关系数：沪深300与中证500日对数收益率的Pearson相关系数为 {corr_full:.4f}（p={p_full:.4g}，样本量 {len(piv)}，\"\n    f\"样本期 {piv.index.min().strftime('%Y-%m-%d')} 至 {piv.index.max().strftime('%Y-%m-%d')}），呈显著正相关。\\n\"\n    f\"2. 逐年相关系数范围：{yr_min:.4f}（{yr_min_year}年）至 {yr_max:.4f}（{yr_max_year}年）；\"\n    + \"；\".join([f\"{k}年={v[0]:.4f}\" for k, v in yearly.items()]) + \"。\\n\"\n    f\"3. 60日滚动相关系数：最小值 {roll_min:.4f}（{roll_min_date}），最大值 {roll_max:.4f}（{roll_max_date}），均值 {roll_mean:.4f}。\\n\"\n    f\"4. 相关性时变结论：全样本相关系数 {corr_full:.4f} 为正，但逐年与60日滚动相关系数在 {roll_min:.4f} 至 {roll_max:.4f} 之间波动，\"\n    f\"说明大小盘联动强度随时间明显变化，存在阶段性分化与同步交替，相关性并非稳定常数。\"\n)\n\nresult = {\n    \"task\": \"计算沪深300与中证500日对数收益率的全样本、逐年与60日滚动Pearson相关系数\",\n    \"sample_size\": int(len(piv)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认采用5%；未指定缩尾，收盘价异常值仅报告未剔除；收益率采用对数收益率。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (5786, 4)\r\ncolumns: ['日期', '指数代码', '指数名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\nmissing ratio:\r\n 日期      0.0\r\n指数代码    0.0\r\n指数名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n           日期       指数代码   指数名称       收盘价\r\n0  2015-01-05  000300.SH  沪深300  3641.541\r\n1  2015-01-06  000300.SH  沪深300  3641.059\r\n2  2015-01-07  000300.SH  沪深300  3643.790\r\n3  2015-01-08  000300.SH  沪深300  3559.259\r\n4  2015-01-09  000300.SH  沪深300  3546.723\r\n日期解析失败: 0, 收盘价解析失败: 0\r\n按键去重: 删除 0 条\r\n缺失整行删除: 0 条\r\n收盘价超出均值±3σ的观测数: 26（不剔除，未缩尾）\r\n000300.SH: 交易日数=2893, 最大间隔天数=11.0\r\n000905.SH: 交易日数=2893, 最大间隔天数=11.0\r\n收益率构造后样本量: 5784\r\n宽表列名: ['中证500', '沪深300'] 样本量: 2892\r\n使用列: 沪深300 中证500\r\n           mean    median       std       min       max      skew      kurt\r\n沪深300  0.000042  0.000241  0.013566 -0.091542  0.081420 -0.738507  6.819192\r\n中证500  0.000067  0.000665  0.016332 -0.100416  0.099041 -0.778503  5.504545\r\n全样本 Pearson 相关系数: 0.8545, p=0\r\n逐年相关系数:\r\n  2015: corr=0.8484, p=1.582e-68, n=243\r\n  2016: corr=0.9282, p=6.651e-106, n=244\r\n  2017: corr=0.5910, p=2.248e-24, n=244\r\n  2018: corr=0.8508, p=2.787e-69, n=243\r\n  2019: corr=0.8728, p=2.477e-77, n=244\r\n  2020: corr=0.9121, p=2.708e-95, n=243\r\n  2021: corr=0.7172, p=1.134e-39, n=243\r\n  2022: corr=0.8607, p=2.588e-72, n=242\r\n  2023: corr=0.8560, p=9.906e-71, n=242\r\n  2024: corr=0.8869, p=1.841e-82, n=242\r\n  2025: corr=0.9189, p=2.626e-99, n=243\r\n  2026: corr=0.8852, p=4.778e-74, n=219\r\n逐年相关范围: [0.5910 (2017), 0.9282 (2016)]\r\n60日滚动相关: min=0.3919 (2021-11-30), max=0.9648 (2024-10-29), mean=0.8322\r\nRESULT_JSON: {\"task\": \"计算沪深300与中证500日对数收益率的全样本、逐年与60日滚动Pearson相关系数\", \"sample_size\": 2892, \"metrics\": {\"sample_size\": 2892, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"corr_full\": 0.8544515200625367, \"p_corr_full\": 0.0, \"yearly_corr_min\": 0.5910373192334645, \"yearly_corr_min_year\": 2017, \"yearly_corr_max\": 0.9282187554095951, \"yearly_corr_max_year\": 2016, \"roll60_min\": 0.3918521368017082, \"roll60_min_date\": \"2021-11-30\", \"roll60_max\": 0.96482658579359, \"roll60_max_date\": \"2024-10-29\", \"roll60_mean\": 0.8322054343277929, \"mean_ret_300\": 4.220812535109481e-05, \"std_ret_300\": 0.013566270237610643, \"mean_ret_500\": 6.686880530418834e-05, \"std_ret_500\": 0.01633170239353473, \"corr_2015\": 0.8484165512981574, \"corr_2016\": 0.9282187554095951, \"corr_2017\": 0.5910373192334645, \"corr_2018\": 0.8507713069334722, \"corr_2019\": 0.8727704778892351, \"corr_2020\": 0.9120826583346583, \"corr_2021\": 0.7171857576567968, \"corr_2022\": 0.860695046898732, \"corr_2023\": 0.8560454737928656, \"corr_2024\": 0.8869076966233386, \"corr_2025\": 0.9188555106743469, \"corr_2026\": 0.8851646196299641}, \"conclusion\": \"1. 全样本相关系数：沪深300与中证500日对数收益率的Pearson相关系数为 0.8545（p=0，样本量 2892，样本期 2015-01-06 至 2026-11-30），呈显著正相关。\\n2. 逐年相关系数范围：0.5910（2017年）至 0.9282（2016年）；2015年=0.8484；2016年=0.9282；2017年=0.5910；2018年=0.8508；2019年=0.8728；2020年=0.9121；2021年=0.7172；2022年=0.8607；2023年=0.8560；2024年=0.8869；2025年=0.9189；2026年=0.8852。\\n3. 60日滚动相关系数：最小值 0.3919（2021-11-30），最大值 0.9648（2024-10-29），均值 0.8322。\\n4. 相关性时变结论：全样本相关系数 0.8545 为正，但逐年与60日滚动相关系数在 0.3919 至 0.9648 之间波动，说明大小盘联动强度随时间明显变化，存在阶段性分化与同步交替，相关性并非稳定常数。\", \"missing\": \"题目未指定显著性水平，默认采用5%；未指定缩尾，收盘价异常值仅报告未剔除；收益率采用对数收益率。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 10940,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:00:33+08:00",
+    "stdout_bytes": 4119,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q049_沪深300与中证500日收盘价.csv"
+    ],
+    "generate_duration_ms": 10940,
+    "exec_duration_ms": 2494,
+    "total_duration_ms": 14801,
+    "executed_at": "2026-12-24T19:00:35+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "52 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 52 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，stderr为空，无异常",
+        "输出全样本Pearson相关系数0.8545及p值",
+        "输出逐年相关系数范围0.5910(2017)至0.9282(2016)",
+        "输出60日滚动相关最小值0.3919、最大值0.9648及日期",
+        "conclusion字段给出相关性时变结论，覆盖全部四个评分点"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1367,
+      "usage": {
+        "prompt_tokens": 6607,
+        "completion_tokens": 118,
+        "total_tokens": 6725
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:00:35+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2494,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，无异常\",\"输出全样本Pearson相关系数0.8545及p值\",\"输出逐年相关系数范围0.5910(2017)至0.9282(2016)\",\"输出60日滚动相关最小值0.3919、最大值0.9648及日期\",\"conclusion字段给出相关性时变结论，覆盖全部四个评分点\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 1367,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:00:37+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：26 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:00:37+08:00",
+      "attempt_index": 1,
+      "passed_count": 26,
+      "failed_count": 0,
+      "partial_count": 3,
+      "unverifiable_count": 1
+    }
+  }
+]

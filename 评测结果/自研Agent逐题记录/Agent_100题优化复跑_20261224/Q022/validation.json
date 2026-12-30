@@ -1,0 +1,15 @@
+{
+  "failed": [],
+  "partial": [],
+  "unverifiable": [
+    {
+      "name": "独立重算组合绩效",
+      "category": "calculation",
+      "status": "unverifiable",
+      "expected": "数据里有组合收益序列",
+      "actual": "没有找到可识别的收益列",
+      "message": "",
+      "fatal": false
+    }
+  ]
+}

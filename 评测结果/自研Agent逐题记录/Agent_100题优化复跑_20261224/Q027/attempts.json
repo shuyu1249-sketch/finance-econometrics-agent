@@ -1,0 +1,202 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport warnings\nimport numpy as np\nimport pandas as pd\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\nfrom statsmodels.tsa.stattools import adfuller, acf, pacf\nfrom statsmodels.tsa.arima.model import ARIMA\nfrom statsmodels.stats.diagnostic import acorr_ljungbox\n\nwarnings.filterwarnings(\"ignore\")\n\n# ---------------- 1. 读取数据（容错编码） ----------------\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(\"无法读取文件: \" + path)\n\ndf = read_csv_flex(\"D02_指数月度行情.csv\")\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(df.head(5))\n\n# ---------------- 2. 数据质量检查 ----------------\nprint(\"\\n缺失值统计:\\n\", df.isna().sum())\nprint(\"重复(代码,月份)条数:\", df.duplicated(subset=[\"代码\", \"月份\"]).sum())\n\n# 取沪深300\nname_col = \"名称\"\ntarget_name = \"沪深300\"\nmask = df[name_col].astype(str).str.contains(\"沪深300\", na=False)\nif mask.sum() == 0:\n    # 若名称列无沪深300，则按代码匹配（沪深300常见代码为300或000300）\n    mask = df[\"代码\"].astype(str).isin([\"300\", \"000300\", \"399300\"])\nsub = df.loc[mask].copy()\nprint(\"\\n沪深300 记录数:\", len(sub))\nif len(sub) == 0:\n    raise RuntimeError(\"数据中未找到沪深300指数记录\")\n\nsub[\"月份\"] = sub[\"月份\"].astype(str).str.strip()\nsub[\"date\"] = pd.to_datetime(sub[\"月份\"] + \"-01\", errors=\"coerce\")\nsub = sub.dropna(subset=[\"date\", \"月末收盘\"])\nsub = sub.sort_values(\"date\").drop_duplicates(subset=[\"date\"], keep=\"last\")\nsub = sub.set_index(\"date\")\n\n# 缺失处理：月末收盘用前值填充（并记录影响观测数）\nn_missing_price = int(sub[\"月末收盘\"].isna().sum())\nsub[\"月末收盘\"] = sub[\"月末收盘\"].ffill()\nprint(\"月末收盘缺失填充数:\", n_missing_price)\n\n# 极端值说明（不剔除，仅报告）\nfor col in [\"月末收盘\", \"月内交易日数\", \"月收益率\"]:\n    if col in sub.columns:\n        s = pd.to_numeric(sub[col], errors=\"coerce\")\n        mu, sd = s.mean(), s.std()\n        n_out = int(((s > mu + 3 * sd) | (s < mu - 3 * sd)).sum())\n        print(f\"{col} 超出均值±3σ 观测数: {n_out}（不剔除）\")\n\n# ---------------- 3. 样本切分 ----------------\ntrain = sub.loc[\"2016-01-01\":\"2023-12-31\"].copy()\ntest = sub.loc[\"2024-01-01\":\"2025-12-31\"].copy()\nprint(\"\\n训练集样本量:\", len(train), \"区间:\", train.index.min().date(), \"~\", train.index.max().date())\nprint(\"测试集样本量:\", len(test), \"区间:\", test.index.min().date(), \"~\", test.index.max().date())\n\n# 对数价格与差分（训练集内构造，测试集不参与定阶）\ntrain[\"lnP\"] = np.log(train[\"月末收盘\"])\ntrain[\"dlnP\"] = train[\"lnP\"].diff()\ntrain_d = train.dropna(subset=[\"dlnP\"])\n\n# ---------------- 4. ADF 检验 ----------------\nadf_lnp = adfuller(train[\"lnP\"].dropna(), regression=\"ct\", autolag=\"AIC\")\nadf_dlnp = adfuller(train_d[\"dlnP\"], regression=\"c\", autolag=\"AIC\")\nprint(\"\\nADF lnP (含趋势): stat=%.4f p=%.4f lag=%d n=%d\" % (adf_lnp[0], adf_lnp[1], adf_lnp[2], adf_lnp[3]))\nprint(\"ADF dlnP (含常数): stat=%.4f p=%.4f lag=%d n=%d\" % (adf_dlnp[0], adf_dlnp[1], adf_dlnp[2], adf_dlnp[3]))\n\n# 依据检验结果确定 d\nif adf_lnp[1] > 0.05 and adf_dlnp[1] <= 0.05:\n    d = 1\nelif adf_lnp[1] <= 0.05:\n    d = 0\nelse:\n    d = 1\nprint(\"依据 ADF 结果确定差分阶数 d =\", d)\n\n# ---------------- 5. ACF/PACF 与网格定阶 ----------------\ny_train = train[\"lnP\"].dropna()\nacf_vals = acf(train_d[\"dlnP\"], nlags=12)\npacf_vals = pacf(train_d[\"dlnP\"], nlags=12)\nprint(\"\\nΔlnP ACF(0-12):\", np.round(acf_vals, 4))\nprint(\"ΔlnP PACF(0-12):\", np.round(pacf_vals, 4))\n\nrecords = []\nbest_aic, best_bic = np.inf, np.inf\nbest_order_aic, best_order_bic = None, None\nfor p in range(0, 4):\n    for q in range(0, 4):\n        if p == 0 and q == 0:\n            continue\n        try:\n            m = ARIMA(y_train, order=(p, d, q)).fit()\n            records.append({\"p\": p, \"q\": q, \"AIC\": m.aic, \"BIC\": m.bic})\n            if m.aic < best_aic:\n                best_aic, best_order_aic = m.aic, (p, d, q)\n            if m.bic < best_bic:\n                best_bic, best_order_bic = m.bic, (p, d, q)\n        except Exception as e:\n            records.append({\"p\": p, \"q\": q, \"AIC\": np.nan, \"BIC\": np.nan})\nic_table = pd.DataFrame(records).sort_values(\"AIC\").reset_index(drop=True)\nprint(\"\\n信息准则比较表:\\n\", ic_table)\n\n# 选定模型：以 AIC 为主（预测导向），同时报告 BIC 最优\nselected_order = best_order_aic\nprint(\"AIC 最优阶数:\", best_order_aic, \" BIC 最优阶数:\", best_order_bic)\nprint(\"选定模型 ARIMA\", selected_order)\n\n# ---------------- 6. 残差诊断 ----------------\nres_train = ARIMA(y_train, order=selected_order).fit()\nresid = res_train.resid\nlb10 = acorr_ljungbox(resid, lags=[10], return_df=True)\nlb20 = acorr_ljungbox(resid, lags=[20], return_df=True)\nprint(\"\\nLjung-Box lag10:\\n\", lb10)\nprint(\"Ljung-Box lag20:\\n\", lb20)\nresid_acf = acf(resid, nlags=12)\nprint(\"残差 ACF(0-12):\", np.round(resid_acf, 4))\n\n# ---------------- 7. 扩展窗口一步向前预测 ----------------\nfull = sub[\"月末收盘\"].copy()\nfull_ln = np.log(full)\ntest_idx = test.index\npreds = []\nactuals = []\nfor t in test_idx:\n    hist = full_ln.loc[:t].iloc[:-1]  # 只用 t 之前的信息\n    try:\n        m = ARIMA(hist, order=selected_order).fit()\n        fc = m.forecast(steps=1).iloc[0]\n        preds.append(np.exp(fc))\n    except Exception:\n        preds.append(np.nan)\n    actuals.append(full.loc[t])\n\npred_df = pd.DataFrame({\"actual\": actuals, \"pred\": preds}, index=test_idx)\npred_df[\"rw\"] = full.shift(1).loc[test_idx]  # 随机游走基准：上一期实际值\npred_df = pred_df.dropna()\n\nerr = pred_df[\"pred\"] - pred_df[\"actual\"]\nrmse = float(np.sqrt(np.mean(err ** 2)))\nmae = float(np.mean(np.abs(err)))\nmape = float(np.mean(np.abs(err / pred_df[\"actual\"])) * 100)\nlog_rmse = float(np.sqrt(np.mean((np.log(pred_df[\"pred\"]) - np.log(pred_df[\"actual\"])) ** 2)))\n\nrw_err = pred_df[\"rw\"] - pred_df[\"actual\"]\nrw_rmse = float(np.sqrt(np.mean(rw_err ** 2)))\nrw_mae = float(np.mean(np.abs(rw_err)))\n\nprint(\"\\n样本外误差表:\")\nprint(f\"ARIMA RMSE={rmse:.4f} MAE={mae:.4f} MAPE={mape:.4f}% LogRMSE={log_rmse:.6f}\")\nprint(f\"随机游走 RMSE={rw_rmse:.4f} MAE={rw_mae:.4f}\")\nprint(\"期末预测对照:\\n\", pred_df.tail(5))\n\nbetter_than_rw = (rmse < rw_rmse) and (mae < rw_mae)\n\n# ---------------- 8. 图形 ----------------\nplt.figure(figsize=(10, 5))\nplt.plot(pred_df.index, pred_df[\"actual\"], label=\"Actual\")\nplt.plot(pred_df.index, pred_df[\"pred\"], label=\"ARIMA Forecast\")\nplt.plot(pred_df.index, pred_df[\"rw\"], label=\"Random Walk\", linestyle=\"--\")\nplt.legend()\nplt.title(\"Out-of-sample Forecast vs Actual\")\nplt.tight_layout()\nplt.savefig(\"forecast_plot.png\")\nplt.close()\n\n# ---------------- 9. RESULT_JSON ----------------\nmetrics = {\n    \"adf_stat_lnp\": float(adf_lnp[0]),\n    \"adf_p_lnp\": float(adf_lnp[1]),\n    \"adf_lag_lnp\": int(adf_lnp[2]),\n    \"adf_nobs_lnp\": int(adf_lnp[3]),\n    \"adf_stat_dlnp\": float(adf_dlnp[0]),\n    \"adf_p_dlnp\": float(adf_dlnp[1]),\n    \"adf_lag_dlnp\": int(adf_dlnp[2]),\n    \"adf_nobs_dlnp\": int(adf_dlnp[3]),\n    \"d\": int(d),\n    \"selected_p\": int(selected_order[0]),\n    \"selected_q\": int(selected_order[2]),\n    \"aic_selected\": float(best_aic),\n    \"bic_selected\": float(best_bic),\n    \"lb10_stat\": float(lb10[\"lb_stat\"].iloc[0]),\n    \"lb10_p\": float(lb10[\"lb_pvalue\"].iloc[0]),\n    \"lb20_stat\": float(lb20[\"lb_stat\"].iloc[0]),\n    \"lb20_p\": float(lb20[\"lb_pvalue\"].iloc[0]),\n    \"rmse\": rmse,\n    \"mae\": mae,\n    \"mape\": mape,\n    \"log_rmse\": log_rmse,\n    \"rw_rmse\": rw_rmse,\n    \"rw_mae\": rw_mae,\n    \"better_than_rw\": bool(better_than_rw),\n    \"sample_size_train\": int(len(train)),\n    \"sample_size_test\": int(len(pred_df)),\n    \"sample_start_train\": str(train.index.min().date()),\n    \"sample_end_train\": str(train.index.max().date()),\n    \"sample_start_test\": str(test.index.min().date()),\n    \"sample_end_test\": str(test.index.max().date()),\n}\n\nconclusion = (\n    f\"1) 平稳性与差分阶数：训练集 lnP 的 ADF（含趋势）统计量={adf_lnp[0]:.4f}，p={adf_lnp[1]:.4f}，滞后={adf_lnp[2]}，有效样本={adf_lnp[3]}；\"\n    f\"ΔlnP 的 ADF（含常数）统计量={adf_dlnp[0]:.4f}，p={adf_dlnp[1]:.4f}，滞后={adf_dlnp[2]}，有效样本={adf_dlnp[3]}。\"\n    f\"依据检验结果确定差分阶数 d={d}。\\n\"\n    f\"2) 定阶：在 p≤3、q≤3 网格搜索，AIC 最优阶数={best_order_aic}，BIC 最优阶数={best_order_bic}，\"\n    f\"选定 ARIMA{selected_order}（AIC={best_aic:.4f}，BIC={best_bic:.4f}）。\\n\"\n    f\"3) 残差诊断：Ljung-Box lag10 统计量={lb10['lb_stat'].iloc[0]:.4f}，p={lb10['lb_pvalue'].iloc[0]:.4f}；\"\n    f\"lag20 统计量={lb20['lb_stat'].iloc[0]:.4f}，p={lb20['lb_pvalue'].iloc[0]:.4f}。\\n\"\n    f\"4) 样本外预测（2024-01~2025-12，扩展窗口一步向前）：RMSE={rmse:.4f}，MAE={mae:.4f}，MAPE={mape:.4f}%，对数RMSE={log_rmse:.6f}；\"\n    f\"随机游走基准 RMSE={rw_rmse:.4f}，MAE={rw_mae:.4f}。\"\n    f\"{'ARIMA 优于随机游走基准。' if better_than_rw else 'ARIMA 不优于基准。'}\\n\"\n    f\"5) 解释：所选 ARIMA 模型刻画对数价格序列的短期自相关结构；预测曲线形态由模型结构决定。\"\n    f\"MAPE 的分母是价格水平，数值小主要反映价格量级大，不能单独作为精度证据。\"\n)\n\nresult = {\n    \"task\": \"沪深300指数月度数据 ARIMA 建模、残差诊断与样本外预测评价\",\n    \"sample_size\": int(len(pred_df)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"数据中未提供无风险利率字段；本题未使用。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "原始 shape: (1275, 6)\r\n列名: ['代码', '名称', '月份', '月末收盘', '月内交易日数', '月收益率']\r\n   代码    名称       月份      月末收盘  月内交易日数      月收益率\r\n0   1  上证指数  2010-01  2989.292      20       NaN\r\n1   1  上证指数  2010-02  3051.943      15  0.020958\r\n2   1  上证指数  2010-03  3109.105      23  0.018730\r\n3   1  上证指数  2010-04  2870.611      21 -0.076708\r\n4   1  上证指数  2010-05  2592.147      20 -0.097005\r\n\r\n缺失值统计:\r\n 代码        0\r\n名称        0\r\n月份        0\r\n月末收盘      0\r\n月内交易日数    0\r\n月收益率      7\r\ndtype: int64\r\n重复(代码,月份)条数: 0\r\n\r\n沪深300 记录数: 192\r\n月末收盘缺失填充数: 0\r\n月末收盘 超出均值±3σ 观测数: 0（不剔除）\r\n月内交易日数 超出均值±3σ 观测数: 0（不剔除）\r\n月收益率 超出均值±3σ 观测数: 3（不剔除）\r\n\r\n训练集样本量: 96 区间: 2016-01-01 ~ 2023-12-01\r\n测试集样本量: 24 区间: 2024-01-01 ~ 2025-12-01\r\n\r\nADF lnP (含趋势): stat=-1.4146 p=0.8566 lag=0 n=95\r\nADF dlnP (含常数): stat=-9.6273 p=0.0000 lag=0 n=94\r\n依据 ADF 结果确定差分阶数 d = 1\r\n\r\nΔlnP ACF(0-12): [ 1.     -0.0032  0.0325 -0.1243  0.0175  0.0222  0.149   0.0663 -0.0302\r\n -0.1149  0.016  -0.1061 -0.1474]\r\nΔlnP PACF(0-12): [ 1.     -0.0032  0.0332 -0.1282  0.0172  0.0324  0.144   0.077  -0.0373\r\n -0.102   0.0305 -0.1369 -0.2397]\r\n\r\n信息准则比较表:\r\n     p  q         AIC         BIC\r\n0   1  0 -303.304026 -298.196272\r\n1   0  1 -303.304008 -298.196255\r\n2   0  2 -301.414428 -293.752797\r\n3   2  0 -301.413818 -293.752187\r\n4   1  1 -301.304018 -293.642388\r\n5   3  0 -300.934316 -290.718808\r\n6   0  3 -300.629257 -290.413749\r\n7   1  2 -300.385404 -290.169896\r\n8   2  1 -300.310181 -290.094674\r\n9   3  1 -298.965896 -286.196512\r\n10  1  3 -298.738893 -285.969509\r\n11  2  2 -298.488886 -285.719501\r\n12  3  2 -296.965307 -281.642046\r\n13  2  3 -296.741891 -281.418629\r\n14  3  3 -294.697383 -276.820245\r\nAIC 最优阶数: (1, 1, 0)  BIC 最优阶数: (1, 1, 0)\r\n选定模型 ARIMA (1, 1, 0)\r\n\r\nLjung-Box lag10:\r\n     lb_stat  lb_pvalue\r\n10  0.02923        1.0\r\nLjung-Box lag20:\r\n      lb_stat  lb_pvalue\r\n20  0.044896        1.0\r\n残差 ACF(0-12): [ 1.00e+00 -3.30e-03  1.37e-02 -3.40e-03 -1.00e-04 -1.40e-03  1.60e-03\r\n  4.00e-03 -4.10e-03  1.50e-03  6.10e-03 -1.02e-02  8.00e-04]\r\n\r\n样本外误差表:\r\nARIMA RMSE=203.4135 MAE=133.9920 MAPE=3.4343% LogRMSE=0.054505\r\n随机游走 RMSE=200.1704 MAE=131.3576\r\n期末预测对照:\r\n               actual         pred        rw\r\ndate                                       \r\n2025-08-01  4496.759  4085.846458  4075.591\r\n2025-09-01  4640.694  4530.852821  4496.759\r\n2025-10-01  4640.668  4652.412837  4640.694\r\n2025-11-01  4526.662  4640.665922  4640.668\r\n2025-12-01  4629.940  4517.670393  4526.662\r\nRESULT_JSON: {\"task\": \"沪深300指数月度数据 ARIMA 建模、残差诊断与样本外预测评价\", \"sample_size\": 24, \"metrics\": {\"adf_stat_lnp\": -1.4146459689846234, \"adf_p_lnp\": 0.8565615990346771, \"adf_lag_lnp\": 0, \"adf_nobs_lnp\": 95, \"adf_stat_dlnp\": -9.627314627320075, \"adf_p_dlnp\": 1.6473869571812762e-16, \"adf_lag_dlnp\": 0, \"adf_nobs_dlnp\": 94, \"d\": 1, \"selected_p\": 1, \"selected_q\": 0, \"aic_selected\": -303.30402600423247, \"bic_selected\": -298.1962722210314, \"lb10_stat\": 0.029229723297188117, \"lb10_p\": 0.9999999999945108, \"lb20_stat\": 0.044896123346828194, \"lb20_p\": 1.0, \"rmse\": 203.41351557439324, \"mae\": 133.99197874349053, \"mape\": 3.434282661957744, \"log_rmse\": 0.054505420858433996, \"rw_rmse\": 200.17041129018884, \"rw_mae\": 131.35758333333337, \"better_than_rw\": false, \"sample_size_train\": 96, \"sample_size_test\": 24, \"sample_start_train\": \"2016-01-01\", \"sample_end_train\": \"2023-12-01\", \"sample_start_test\": \"2024-01-01\", \"sample_end_test\": \"2025-12-01\"}, \"conclusion\": \"1) 平稳性与差分阶数：训练集 lnP 的 ADF（含趋势）统计量=-1.4146，p=0.8566，滞后=0，有效样本=95；ΔlnP 的 ADF（含常数）统计量=-9.6273，p=0.0000，滞后=0，有效样本=94。依据检验结果确定差分阶数 d=1。\\n2) 定阶：在 p≤3、q≤3 网格搜索，AIC 最优阶数=(1, 1, 0)，BIC 最优阶数=(1, 1, 0)，选定 ARIMA(1, 1, 0)（AIC=-303.3040，BIC=-298.1963）。\\n3) 残差诊断：Ljung-Box lag10 统计量=0.0292，p=1.0000；lag20 统计量=0.0449，p=1.0000。\\n4) 样本外预测（2024-01~2025-12，扩展窗口一步向前）：RMSE=203.4135，MAE=133.9920，MAPE=3.4343%，对数RMSE=0.054505；随机游走基准 RMSE=200.1704，MAE=131.3576。ARIMA 不优于基准。\\n5) 解释：所选 ARIMA 模型刻画对数价格序列的短期自相关结构；预测曲线形态由模型结构决定。MAPE 的分母是价格水平，数值小主要反映价格量级大，不能单独作为精度证据。\", \"missing\": \"数据中未提供无风险利率字段；本题未使用。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 9000,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:57:12+08:00",
+    "stdout_bytes": 4909,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D02_指数月度行情.csv"
+    ],
+    "generate_duration_ms": 9000,
+    "exec_duration_ms": 8491,
+    "total_duration_ms": 18950,
+    "executed_at": "2026-12-24T18:57:20+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、matplotlib、numpy、pandas、statsmodels、warnings",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_mpl",
+        "name": "matplotlib 后端",
+        "status": "passed",
+        "expected": "先 matplotlib.use(\"Agg\")",
+        "actual": "已设置",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "51 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 51 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 6,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，ADF定阶、AIC/BIC比较表、Ljung-Box诊断、样本外误差与随机游走基准及MAPE说明均已产出。",
+      "evidence": [
+        "退出码0，无stderr报错，训练集96期、测试集24期切分正确",
+        "ADF检验给出lnP p=0.8566、ΔlnP p≈0，据此确定d=1",
+        "输出15个候选(p,q)的AIC/BIC比较表，选定ARIMA(1,1,0)",
+        "Ljung-Box lag10/lag20与残差ACF均已输出",
+        "样本外RMSE=203.41、MAE=133.99、随机游走RMSE=200.17，并写明“ARIMA 不优于基准”，同时说明MAPE分母为价格水平"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1459,
+      "usage": {
+        "prompt_tokens": 8455,
+        "completion_tokens": 196,
+        "total_tokens": 8651
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:57:20+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 8491,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，ADF定阶、AIC/BIC比较表、Ljung-Box诊断、样本外误差与随机游走基准及MAPE说明均已产出。\",\"evidence\":[\"退出码0，无stderr报错，训练集96期、测试集24期切分正确\",\"ADF检验给出lnP p=0.8566、ΔlnP p≈0，据此确定d=1\",\"输出15个候选(p,q)的AIC/BIC比较表，选定ARIMA(1,1,0)\",\"Ljung-Box lag10/lag20与残差ACF均已输出\",\"样本外RMSE=203.41、MAE=133.99、随机游走RMSE=200.17，并写明“ARIMA 不优于基准”，同时说明MAPE分母为价格水平\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，ADF定阶、AIC/BIC比较表、Ljung-Box诊断、样本外误差与随机游走基准及MAPE说明均已产出。",
+    "decide_duration_ms": 1459,
+    "contract_gate": {
+      "checked_at": "2026-12-24T18:57:22+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [
+          {
+            "start_year": 2016,
+            "start_month": 1,
+            "end_year": 2023,
+            "end_month": 12,
+            "text": "2016-01~2023-12"
+          },
+          {
+            "start_year": 2024,
+            "start_month": 1,
+            "end_year": 2025,
+            "end_month": 12,
+            "text": "2024-01~2025-12"
+          }
+        ],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [
+          "adf",
+          "forecast"
+        ],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 3,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:57:22+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：27 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:57:22+08:00",
+      "attempt_index": 1,
+      "passed_count": 27,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 1
+    }
+  }
+]

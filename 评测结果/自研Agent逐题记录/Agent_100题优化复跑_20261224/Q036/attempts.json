@@ -1,0 +1,184 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ---------- 1. 容错读取 ----------\npath = \"Q036_30只股票日行情.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"文件读取失败：Q036_30只股票日行情.csv\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ---------- 2. 类型与基础清洗 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"股票代码\"] = df[\"股票代码\"].astype(str).str.strip()\ndf[\"股票名称\"] = df[\"股票名称\"].astype(str).str.strip()\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\n\nn_before = len(df)\ndf = df.dropna(subset=[\"日期\", \"股票代码\", \"收盘价\"]).copy()\nn_after = len(df)\nprint(f\"删除日期/代码/收盘价缺失行：{n_before - n_after} 条\")\n\n# 重复记录按键(code+date)去重，保留第一条\ndup_mask = df.duplicated(subset=[\"股票代码\", \"日期\"], keep=\"first\")\nn_dup = int(dup_mask.sum())\ndf = df[~dup_mask].copy()\nprint(f\"按键(code+date)去重删除：{n_dup} 条\")\n\ndf = df.sort_values([\"股票代码\", \"日期\"]).reset_index(drop=True)\n\n# ---------- 3. 基准交易日历 ----------\nall_dates = pd.DatetimeIndex(sorted(df[\"日期\"].unique()))\nn_base_days = len(all_dates)\nprint(\"基准交易日数:\", n_base_days, \"起:\", all_dates.min().date(), \"止:\", all_dates.max().date())\n\ncodes = sorted(df[\"股票代码\"].unique())\nn_stocks = len(codes)\nprint(\"股票数量:\", n_stocks)\n\n# ---------- 4. 覆盖/缺失/最长连续缺失 ----------\nrecords = []\nmax_gap_overall = 0\nfor c in codes:\n    sub = df[df[\"股票代码\"] == c]\n    present = set(sub[\"日期\"].unique())\n    miss_days = [d for d in all_dates if d not in present]\n    n_miss = len(miss_days)\n    miss_ratio = n_miss / n_base_days if n_base_days > 0 else np.nan\n\n    # 最长连续缺失（按基准日历连续）\n    longest = 0\n    cur = 0\n    for d in all_dates:\n        if d in present:\n            cur = 0\n        else:\n            cur += 1\n            if cur > longest:\n                longest = cur\n    if longest > max_gap_overall:\n        max_gap_overall = longest\n\n    records.append({\n        \"股票代码\": c,\n        \"股票名称\": sub[\"股票名称\"].iloc[0] if len(sub) else \"\",\n        \"观测数\": len(sub),\n        \"缺失交易日数\": n_miss,\n        \"缺失比例\": miss_ratio,\n        \"最长连续缺失\": longest,\n    })\n\ncov = pd.DataFrame(records)\nprint(cov.head(5))\n\nmean_miss_ratio = float(cov[\"缺失比例\"].mean())\nmax_miss_ratio = float(cov[\"缺失比例\"].max())\nmax_miss_code = cov.loc[cov[\"缺失比例\"].idxmax(), \"股票代码\"]\ntotal_miss_obs = int(cov[\"缺失交易日数\"].sum())\nlongest_gap = int(max_gap_overall)\n\n# ---------- 5. 涨跌停判定 ----------\n# 注意：数据无前收盘价/涨跌幅字段，用同一股票相邻交易日收盘价计算日收益率，\n# 并按 A 股主板 ±10% 阈值（|r|>=9.8% 视为触及涨跌停）近似判定；\n# 若相邻交易日间隔>1个基准交易日（停牌后复牌），该日不计入涨跌停判定。\ndf[\"prev_date\"] = df.groupby(\"股票代码\")[\"日期\"].shift(1)\ndf[\"prev_close\"] = df.groupby(\"股票代码\")[\"收盘价\"].shift(1)\ndf[\"ret\"] = df[\"收盘价\"] / df[\"prev_close\"] - 1.0\n\ndate_pos = {d: i for i, d in enumerate(all_dates)}\ndf[\"gap_days\"] = df.apply(\n    lambda r: (date_pos[r[\"日期\"]] - date_pos[r[\"prev_date\"]]) if pd.notna(r[\"prev_date\"]) else np.nan,\n    axis=1,\n)\nvalid_ret = df[(df[\"gap_days\"] == 1) & df[\"ret\"].notna()].copy()\n\nLIMIT = 0.098\nvalid_ret[\"涨停\"] = valid_ret[\"ret\"] >= LIMIT\nvalid_ret[\"跌停\"] = valid_ret[\"ret\"] <= -LIMIT\n\nlimit_up_total = int(valid_ret[\"涨停\"].sum())\nlimit_down_total = int(valid_ret[\"跌停\"].sum())\n\nlimit_by_stock = valid_ret.groupby(\"股票代码\").agg(\n    涨停次数=(\"涨停\", \"sum\"), 跌停次数=(\"跌停\", \"sum\")\n).reset_index()\nprint(limit_by_stock.head(5))\n\n# ---------- 6. 描述统计（收盘价） ----------\ndesc = df[\"收盘价\"].describe()\nskew = float(df[\"收盘价\"].skew())\nkurt = float(df[\"收盘价\"].kurt())\nprint(\"收盘价描述统计:\\n\", desc)\nprint(f\"偏度={skew:.4f} 峰度={kurt:.4f}\")\n\n# 3σ 异常观测数（仅声明，不剔除）\nmu, sd = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nn_outlier_3sigma = int(((df[\"收盘价\"] - mu).abs() > 3 * sd).sum())\nprint(\"超出均值±3σ观测数:\", n_outlier_3sigma)\n\n# ---------- 7. 面板样本处理建议 ----------\nsuggestion = (\n    f\"基准交易日 {n_base_days} 天、{n_stocks} 只股票，理论面板 {n_base_days * n_stocks} 个单元，\"\n    f\"实际有效观测 {len(df)} 个，累计缺失 {total_miss_obs} 个单元（平均缺失比例 {mean_miss_ratio:.4f}，\"\n    f\"最高 {max_miss_ratio:.4f}，来自 {max_miss_code}），最长连续缺失 {longest_gap} 个交易日。\"\n    \"建议：以基准交易日历构造平衡面板索引，对停牌缺失不做前值填充（避免人为制造零收益），\"\n    \"在收益率/波动率类模型中直接剔除缺失单元（非平衡面板），在需要平衡面板的模型中仅保留覆盖完整的股票或对短缺口做前值填充并声明；\"\n    \"涨跌停日（|r|>=9.8%）单独标记，回归中可剔除或加虚拟变量控制；收盘价 3σ 异常观测不自动剔除，如需缩尾按上下 1% 处理并报告影响观测数。\"\n)\n\n# ---------- 8. 输出 ----------\nresult = {\n    \"task\": \"30只股票日行情交易日覆盖与停牌检查：缺失比例、最长连续缺失、涨跌停次数与面板样本处理建议\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": {\n        \"n_stocks\": int(n_stocks),\n        \"n_base_trading_days\": int(n_base_days),\n        \"sample_start\": str(all_dates.min().date()),\n        \"sample_end\": str(all_dates.max().date()),\n        \"n_obs\": int(len(df)),\n        \"n_duplicates_removed\": int(n_dup),\n        \"total_missing_cells\": int(total_miss_obs),\n        \"mean_missing_ratio\": round(mean_miss_ratio, 4),\n        \"max_missing_ratio\": round(max_miss_ratio, 4),\n        \"max_missing_ratio_code\": str(max_miss_code),\n        \"longest_consecutive_missing\": int(longest_gap),\n        \"limit_up_count\": int(limit_up_total),\n        \"limit_down_count\": int(limit_down_total),\n        \"limit_threshold\": LIMIT,\n        \"close_mean\": round(float(desc[\"mean\"]), 4),\n        \"close_std\": round(float(desc[\"std\"]), 4),\n        \"close_min\": round(float(desc[\"min\"]), 4),\n        \"close_p25\": round(float(desc[\"25%\"]), 4),\n        \"close_median\": round(float(desc[\"50%\"]), 4),\n        \"close_p75\": round(float(desc[\"75%\"]), 4),\n        \"close_max\": round(float(desc[\"max\"]), 4),\n        \"close_skew\": round(skew, 4),\n        \"close_kurt\": round(kurt, 4),\n        \"n_outlier_3sigma\": int(n_outlier_3sigma),\n    },\n    \"conclusion\": (\n        f\"样本量（基准交易日数）：{n_base_days} 个交易日（{all_dates.min().date()} 至 {all_dates.max().date()}），\"\n        f\"股票数量 {n_stocks} 只，有效观测 {len(df)} 个。\\n\"\n        f\"各股票平均缺失比例：{mean_miss_ratio:.4f}；最高缺失比例：{max_miss_ratio:.4f}（{max_miss_code}）；\"\n        f\"累计缺失单元 {total_miss_obs} 个。\\n\"\n        f\"最长连续缺失交易日数：{longest_gap} 个交易日。\\n\"\n        f\"涨停次数：{limit_up_total} 次；跌停次数：{limit_down_total} 次\"\n        f\"（判定口径：相邻交易日收盘价日收益率 |r|>=9.8%，停牌复牌日不计入）。\\n\"\n        f\"面板样本处理建议：{suggestion}\\n\"\n        f\"补充：收盘价均值 {desc['mean']:.4f}、标准差 {desc['std']:.4f}（ddof=1）、\"\n        f\"最小 {desc['min']:.4f}、P25 {desc['25%']:.4f}、中位数 {desc['50%']:.4f}、\"\n        f\"P75 {desc['75%']:.4f}、最大 {desc['max']:.4f}、偏度 {skew:.4f}、峰度 {kurt:.4f}；\"\n        f\"超出均值±3σ 的观测 {n_outlier_3sigma} 个，未自动剔除。\"\n    ),\n    \"missing\": \"数据无前收盘价/涨跌幅字段，涨跌停以相邻交易日收盘价收益率 |r|>=9.8% 近似判定；无风险利率等字段不涉及。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (84829, 4)\r\ncolumns: ['日期', '股票代码', '股票名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n股票代码        str\r\n股票名称        str\r\n收盘价     float64\r\ndtype: object\r\n           日期       股票代码 股票名称    收盘价\r\n0  2015-01-05  000002.SZ  万科A  10.12\r\n1  2015-01-06  000002.SZ  万科A   9.74\r\n2  2015-01-07  000002.SZ  万科A   9.66\r\n3  2015-01-08  000002.SZ  万科A   9.22\r\n4  2015-01-09  000002.SZ  万科A   9.13\r\n删除日期/代码/收盘价缺失行：0 条\r\n按键(code+date)去重删除：0 条\r\n基准交易日数: 2893 起: 2015-01-05 止: 2026-11-30\r\n股票数量: 30\r\n        股票代码  股票名称   观测数  缺失交易日数      缺失比例  最长连续缺失\r\n0  000002.SZ   万科A  2758     135  0.046664     130\r\n1  000333.SZ  美的集团  2840      53  0.018320      29\r\n2  000538.SZ  云南白药  2729     164  0.056689     111\r\n3  000651.SZ  格力电器  2736     157  0.054269     135\r\n4  000725.SZ  京东方A  2889       4  0.001383       3\r\n        股票代码  涨停次数  跌停次数\r\n0  000002.SZ    27     3\r\n1  000333.SZ     3     2\r\n2  000538.SZ     9     2\r\n3  000651.SZ    10     7\r\n4  000725.SZ    13     8\r\n收盘价描述统计:\r\n count    84829.000000\r\nmean        62.888597\r\nstd        209.852516\r\nmin          1.520000\r\n25%          5.500000\r\n50%         16.480000\r\n75%         38.620000\r\nmax       2189.440000\r\nName: 收盘价, dtype: float64\r\n偏度=6.1539 峰度=38.9223\r\n超出均值±3σ观测数: 1860\r\nRESULT_JSON: {\"task\": \"30只股票日行情交易日覆盖与停牌检查：缺失比例、最长连续缺失、涨跌停次数与面板样本处理建议\", \"sample_size\": 84829, \"metrics\": {\"n_stocks\": 30, \"n_base_trading_days\": 2893, \"sample_start\": \"2015-01-05\", \"sample_end\": \"2026-11-30\", \"n_obs\": 84829, \"n_duplicates_removed\": 0, \"total_missing_cells\": 1961, \"mean_missing_ratio\": 0.0226, \"max_missing_ratio\": 0.2893, \"max_missing_ratio_code\": \"300750.SZ\", \"longest_consecutive_missing\": 837, \"limit_up_count\": 315, \"limit_down_count\": 178, \"limit_threshold\": 0.098, \"close_mean\": 62.8886, \"close_std\": 209.8525, \"close_min\": 1.52, \"close_p25\": 5.5, \"close_median\": 16.48, \"close_p75\": 38.62, \"close_max\": 2189.44, \"close_skew\": 6.1539, \"close_kurt\": 38.9223, \"n_outlier_3sigma\": 1860}, \"conclusion\": \"样本量（基准交易日数）：2893 个交易日（2015-01-05 至 2026-11-30），股票数量 30 只，有效观测 84829 个。\\n各股票平均缺失比例：0.0226；最高缺失比例：0.2893（300750.SZ）；累计缺失单元 1961 个。\\n最长连续缺失交易日数：837 个交易日。\\n涨停次数：315 次；跌停次数：178 次（判定口径：相邻交易日收盘价日收益率 |r|>=9.8%，停牌复牌日不计入）。\\n面板样本处理建议：基准交易日 2893 天、30 只股票，理论面板 86790 个单元，实际有效观测 84829 个，累计缺失 1961 个单元（平均缺失比例 0.0226，最高 0.2893，来自 300750.SZ），最长连续缺失 837 个交易日。建议：以基准交易日历构造平衡面板索引，对停牌缺失不做前值填充（避免人为制造零收益），在收益率/波动率类模型中直接剔除缺失单元（非平衡面板），在需要平衡面板的模型中仅保留覆盖完整的股票或对短缺口做前值填充并声明；涨跌停日（|r|>=9.8%）单独标记，回归中可剔除或加虚拟变量控制；收盘价 3σ 异常观测不自动剔除，如需缩尾按上下 1% 处理并报告影响观测数。\\n补充：收盘价均值 62.8886、标准差 209.8525（ddof=1）、最小 1.5200、P25 5.5000、中位数 16.4800、P75 38.6200、最大 2189.4400、偏度 6.1539、峰度 38.9223；超出均值±3σ 的观测 1860 个，未自动剔除。\", \"missing\": \"数据无前收盘价/涨跌幅字段，涨跌停以相邻交易日收盘价收益率 |r|>=9.8% 近似判定；无风险利率等字段不涉及。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7356,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:58:42+08:00",
+    "stdout_bytes": 3963,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q036_30只股票日行情.csv"
+    ],
+    "generate_duration_ms": 7356,
+    "exec_duration_ms": 2196,
+    "total_duration_ms": 10449,
+    "executed_at": "2026-12-24T18:58:44+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "43 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 43 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "panel_cluster",
+        "name": "面板标准误至少个体层聚类（8.3）",
+        "status": "partial",
+        "expected": "代码中体现聚类标准误",
+        "actual": "未在代码中找到聚类设置",
+        "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+        "rule": "8.3",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 1,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 1,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，五个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，无stderr报错，RESULT_JSON完整输出",
+        "输出基准交易日数2893、30只股票、有效观测84829",
+        "输出平均缺失比例0.0226、最高0.2893（300750.SZ）",
+        "输出最长连续缺失837个交易日",
+        "输出涨停315次、跌停178次，并给出面板样本处理建议"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 897,
+      "usage": {
+        "prompt_tokens": 6657,
+        "completion_tokens": 114,
+        "total_tokens": 6771
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:58:44+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2196,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，五个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON完整输出\",\"输出基准交易日数2893、30只股票、有效观测84829\",\"输出平均缺失比例0.0226、最高0.2893（300750.SZ）\",\"输出最长连续缺失837个交易日\",\"输出涨停315次、跌停178次，并给出面板样本处理建议\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，五个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 897,
+    "contract_gate": {
+      "checked_at": "2026-12-24T18:58:45+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": 30,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:58:45+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：24 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:58:45+08:00",
+      "attempt_index": 1,
+      "passed_count": 24,
+      "failed_count": 0,
+      "partial_count": 2,
+      "unverifiable_count": 0
+    }
+  }
+]

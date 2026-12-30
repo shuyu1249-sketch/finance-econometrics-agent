@@ -1,0 +1,1453 @@
+{
+  "experiment_id": "EXP20261224-0239",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：时间序列分析\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、收益率_1年、rf\n方法：AR(1)；OLS；半衰期 = ln(0.5)/ln(|φ|)；长期均值 = c/(1−φ)\n完整题目：以收益率_1年（单位：%）为被解释变量、其自身一阶滞后为解释变量，估计 AR(1) 模型，计算半衰期与长期均值，并判断均值回复速度。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. AR(1) 系数 φ 及其 t 值\n2. 半衰期（交易日）\n3. 长期均值（%）\n4. 均值回复速度结论\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_65960225",
+      "name": "Q067_一年期国债收益率.csv",
+      "format": "csv",
+      "size": 76503,
+      "rows": 2975,
+      "cols": 3,
+      "columns": [
+        "日期",
+        "收益率_1年",
+        "rf"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T19:18:15+08:00",
+          "ended_at": "2026-12-24T19:18:15+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q067_一年期国债收益率.csv：2975 行 × 3 列",
+          "started_at": "2026-12-24T19:18:15+08:00",
+          "ended_at": "2026-12-24T19:18:15+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验、T6 模型估计、T9 综合任务｜路径：完整规划（7 步）｜方法：统计基础与描述统计、横截面 OLS 与内生性｜默认参数 6 项｜数据质量：Q067_一年期国债收益率.csv：2975×3，问题 自动0/需声明1/需停止0",
+          "started_at": "2026-12-24T19:18:15+08:00",
+          "ended_at": "2026-12-24T19:18:15+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：193 行，耗时 8884 ms，9200 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:18:15+08:00",
+          "ended_at": "2026-12-24T19:18:24+08:00",
+          "duration_ms": 8889
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，5373 ms，输出 51 行",
+          "started_at": "2026-12-24T19:18:24+08:00",
+          "ended_at": "2026-12-24T19:18:29+08:00",
+          "duration_ms": 5373
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，AR(1)系数、t值、半衰期、长期均值与均值回复结论均已输出",
+          "started_at": "2026-12-24T19:18:29+08:00",
+          "ended_at": "2026-12-24T19:18:30+08:00",
+          "duration_ms": 1127
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:18:30+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：32 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:18:30+08:00",
+          "ended_at": "2026-12-24T19:18:30+08:00",
+          "duration_ms": 15
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1331 字，指标 23 项）；A14 运行记录已保存（EXP20261224-0239，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:18:30+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.tsa.stattools import adfuller\nfrom statsmodels.stats.diagnostic import het_arch\nfrom statsmodels.stats.outliers_influence import variance_inflation_factor\n\n# ---------- 1. 读取数据（容错编码） ----------\npath = \"Q067_一年期国债收益率.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\nn_bad_date = int(df[\"日期\"].isna().sum())\ndf = df.dropna(subset=[\"日期\"]).copy()\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\nn_dup = int(df[\"日期\"].duplicated().sum())\ndf = df.drop_duplicates(subset=[\"日期\"], keep=\"first\").reset_index(drop=True)\n\n# 交易日缺口检查（仅说明，不补齐）\ngaps = df[\"日期\"].diff().dt.days\nn_gap = int((gaps > 5).sum())\nprint(f\"日期解析失败行数：{n_bad_date}；重复日期：{n_dup}；间隔>5天处数：{n_gap}\")\n\n# 缺失值：整行删除（连续变量）\nn_missing_before = int(df[[\"收益率_1年\", \"rf\"]].isna().any(axis=1).sum())\ndf = df.dropna(subset=[\"收益率_1年\", \"rf\"]).reset_index(drop=True)\nprint(f\"缺失整行删除数：{n_missing_before}\")\n\n# 极端值：不剔除，仅统计 3 倍标准差外观测数\nfor col in [\"收益率_1年\", \"rf\"]:\n    mu, sd = df[col].mean(), df[col].std(ddof=1)\n    n_out = int(((df[col] - mu).abs() > 3 * sd).sum())\n    print(f\"{col} 3倍标准差外观测数：{n_out}（未剔除、未缩尾）\")\n\n# ---------- 3. 描述统计 ----------\ndesc_rows = []\nfor col in [\"收益率_1年\", \"rf\"]:\n    s = df[col]\n    desc_rows.append({\n        \"变量\": col, \"样本量\": int(s.count()), \"均值\": s.mean(), \"中位数\": s.median(),\n        \"标准差(ddof=1)\": s.std(ddof=1), \"最小值\": s.min(), \"最大值\": s.max(),\n        \"偏度\": s.skew(), \"峰度\": s.kurt()\n    })\ndesc = pd.DataFrame(desc_rows)\nprint(\"\\n描述统计（单位：%）：\")\nprint(desc.to_string(index=False))\n\ncorr_pearson = df[\"收益率_1年\"].corr(df[\"rf\"], method=\"pearson\")\ncorr_spearman = df[\"收益率_1年\"].corr(df[\"rf\"], method=\"spearman\")\nprint(f\"Pearson 相关：{corr_pearson:.4f}；Spearman 相关：{corr_spearman:.4f}\")\n\n# ---------- 4. 构造 AR(1) 变量 ----------\ndf[\"y\"] = df[\"收益率_1年\"]\ndf[\"y_lag1\"] = df[\"y\"].shift(1)\nar = df.dropna(subset=[\"y\", \"y_lag1\"]).reset_index(drop=True)\nprint(f\"\\nAR(1) 有效样本量：{len(ar)}；样本期：{ar['日期'].min().date()} 至 {ar['日期'].max().date()}\")\n\n# 滞后阶数选择依据：候选 1-5 阶，比较 AIC/BIC\naic_list, bic_list = [], []\nfor p in range(1, 6):\n    tmp = df[[\"y\"]].copy()\n    for k in range(1, p + 1):\n        tmp[f\"lag{k}\"] = df[\"y\"].shift(k)\n    tmp = tmp.dropna()\n    X = sm.add_constant(tmp[[f\"lag{k}\" for k in range(1, p + 1)]])\n    r = sm.OLS(tmp[\"y\"], X).fit()\n    aic_list.append((p, r.aic))\n    bic_list.append((p, r.bic))\nprint(\"候选阶数 AIC：\", [(p, round(a, 2)) for p, a in aic_list])\nprint(\"候选阶数 BIC：\", [(p, round(b, 2)) for p, b in bic_list])\np_aic = min(aic_list, key=lambda x: x[1])[0]\np_bic = min(bic_list, key=lambda x: x[1])[0]\nprint(f\"AIC 最优阶数：{p_aic}；BIC 最优阶数：{p_bic}；本题按题目要求估计 AR(1)\")\n\n# ---------- 5. AR(1) 估计：经典标准误 + HC1 稳健标准误 ----------\nX = sm.add_constant(ar[[\"y_lag1\"]])\nols = sm.OLS(ar[\"y\"], X).fit()\nols_hc1 = sm.OLS(ar[\"y\"], X).fit(cov_type=\"HC1\")\n\nc = float(ols.params[\"const\"])\nphi = float(ols.params[\"y_lag1\"])\nse_c = float(ols.bse[\"const\"])\nse_phi = float(ols.bse[\"y_lag1\"])\nt_c = float(ols.tvalues[\"const\"])\nt_phi = float(ols.tvalues[\"y_lag1\"])\np_c = float(ols.pvalues[\"const\"])\np_phi = float(ols.pvalues[\"y_lag1\"])\nse_phi_hc1 = float(ols_hc1.bse[\"y_lag1\"])\nt_phi_hc1 = float(ols_hc1.tvalues[\"y_lag1\"])\np_phi_hc1 = float(ols_hc1.pvalues[\"y_lag1\"])\nr2 = float(ols.rsquared)\nadj_r2 = float(ols.rsquared_adj)\nf_stat = float(ols.fvalue)\nf_p = float(ols.f_pvalue)\n\nprint(\"\\nAR(1) 估计结果（经典标准误）：\")\nprint(f\"  c = {c:.4f} (se={se_c:.4f}, t={t_c:.2f}, p={p_c:.4f})\")\nprint(f\"  phi = {phi:.4f} (se={se_phi:.4f}, t={t_phi:.2f}, p={p_phi:.4f})\")\nprint(f\"  HC1: se_phi={se_phi_hc1:.4f}, t={t_phi_hc1:.2f}, p={p_phi_hc1:.4f}\")\nprint(f\"  R2={r2:.4f}, adj_R2={adj_r2:.4f}, F={f_stat:.2f}, F_p={f_p:.4f}, N={int(ols.nobs)}\")\n\n# ---------- 6. 半衰期与长期均值 ----------\nif 0 < abs(phi) < 1:\n    half_life = float(np.log(0.5) / np.log(abs(phi)))\nelse:\n    half_life = float(\"nan\")\nlong_run_mean = float(c / (1.0 - phi)) if abs(1.0 - phi) > 1e-12 else float(\"nan\")\nprint(f\"半衰期（交易日）：{half_life:.4f}\")\nprint(f\"长期均值（%）：{long_run_mean:.4f}\")\n\n# ---------- 7. 诊断：ADF 平稳性、残差 ARCH-LM、VIF ----------\nadf_stat, adf_p, adf_lags, adf_nobs, adf_crit, _ = adfuller(ar[\"y\"].values, autolag=\"AIC\")\nprint(f\"ADF（收益率_1年，含常数，AIC 选滞后）：stat={adf_stat:.4f}, p={adf_p:.4f}, lags={adf_lags}\")\n\nresid = ols.resid\narch_lm_stat, arch_lm_p, _, _ = het_arch(resid.values, nlags=5)\nprint(f\"残差 ARCH-LM(5)：stat={arch_lm_stat:.4f}, p={arch_lm_p:.4f}\")\n\nvif_phi = float(variance_inflation_factor(X.values, 1))\nprint(f\"VIF(y_lag1) = {vif_phi:.4f}\")\n\n# ---------- 8. 结论 ----------\nsig_phi = \"显著\" if p_phi < 0.05 else \"不显著\"\nif abs(phi) < 1 and phi > 0:\n    speed = \"存在均值回复（0<φ<1），为平稳过程\"\nelif phi <= 0:\n    speed = \"φ≤0，呈负自相关/振荡式回复\"\nelse:\n    speed = \"|φ|≥1，非平稳，无均值回复\"\n\nconclusion = (\n    f\"模型设定：y_t = c + φ·y_(t-1) + ε_t，y 为收益率_1年（单位：%），样本期 \"\n    f\"{ar['日期'].min().date()} 至 {ar['日期'].max().date()}，有效样本量 {int(ols.nobs)}，\"\n    f\"数据来源 Q067_一年期国债收益率.csv；OLS 估计，同时报告经典标准误与 HC1 稳健标准误。\\n\"\n    f\"AR(1) 系数 φ：{phi:.3f}（经典 se={se_phi:.3f}，t={t_phi:.2f}，p={p_phi:.4f}；\"\n    f\"HC1 se={se_phi_hc1:.3f}，t={t_phi_hc1:.2f}，p={p_phi_hc1:.4f}），在 5% 水平下{sig_phi}。\\n\"\n    f\"常数项 c：{c:.3f}（se={se_c:.3f}，t={t_c:.2f}，p={p_c:.4f}）。\\n\"\n    f\"半衰期（交易日）：{half_life:.2f} 个交易日，即冲击衰减一半所需时间。\\n\"\n    f\"长期均值（%）：{long_run_mean:.3f}%，由 c/(1−φ) 计算。\\n\"\n    f\"均值回复速度结论：{speed}；φ={phi:.3f} 越接近 1 回复越慢，半衰期 {half_life:.2f} 个交易日。\\n\"\n    f\"拟合与检验：R²={r2:.3f}，调整 R²={adj_r2:.3f}，F={f_stat:.2f}（p={f_p:.4f}）；\"\n    f\"ADF 统计量={adf_stat:.2f}（p={adf_p:.4f}）；残差 ARCH-LM(5) 统计量={arch_lm_stat:.2f}（p={arch_lm_p:.4f}）；\"\n    f\"VIF(y_lag1)={vif_phi:.2f}。\\n\"\n    f\"数据处理：按日期升序、重复日期去重（{n_dup} 条）、缺失整行删除（{n_missing_before} 行）；\"\n    f\"日期间隔>5天处 {n_gap} 处未补齐；极端值未剔除未缩尾；标准差口径 ddof=1；单位均为 %。\"\n)\n\nprint(\"\\n\" + conclusion)\n\nresult = {\n    \"task\": \"对收益率_1年估计 AR(1) 模型，计算半衰期与长期均值并判断均值回复速度\",\n    \"sample_size\": int(ols.nobs),\n    \"metrics\": {\n        \"sample_size\": int(ols.nobs),\n        \"sample_start\": str(ar[\"日期\"].min().date()),\n        \"sample_end\": str(ar[\"日期\"].max().date()),\n        \"alpha\": c,\n        \"se_alpha\": se_c,\n        \"t_alpha\": t_c,\n        \"p_alpha\": p_c,\n        \"beta_y_lag1\": phi,\n        \"se_beta_y_lag1\": se_phi,\n        \"t_beta_y_lag1\": t_phi,\n        \"p_beta_y_lag1\": p_phi,\n        \"se_beta_y_lag1_hc1\": se_phi_hc1,\n        \"t_beta_y_lag1_hc1\": t_phi_hc1,\n        \"p_beta_y_lag1_hc1\": p_phi_hc1,\n        \"r2\": r2,\n        \"adj_r2\": adj_r2,\n        \"f_stat\": f_stat,\n        \"f_p\": f_p,\n        \"half_life\": half_life,\n        \"long_run_mean\": long_run_mean,\n        \"adf_stat\": float(adf_stat),\n        \"adf_p\": float(adf_p),\n        \"arch_lm_stat\": float(arch_lm_stat),\n        \"arch_lm_p\": float(arch_lm_p),\n        \"vif_y_lag1\": vif_phi,\n        \"mean_y\": float(df[\"y\"].mean()),\n        \"std_y\": float(df[\"y\"].std(ddof=1)),\n        \"median_y\": float(df[\"y\"].median()),\n        \"min_y\": float(df[\"y\"].min()),\n        \"max_y\": float(df[\"y\"].max()),\n        \"mean_rf\": float(df[\"rf\"].mean()),\n        \"std_rf\": float(df[\"rf\"].std(ddof=1)),\n        \"corr_pearson_y_rf\": float(corr_pearson),\n        \"corr_spearman_y_rf\": float(corr_spearman),\n        \"aic_best_lag\": int(p_aic),\n        \"bic_best_lag\": int(p_bic),\n        \"n_dup_dates\": n_dup,\n        \"n_missing_rows_dropped\": n_missing_before,\n        \"n_date_gaps_gt5d\": n_gap\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认 5%；数据无价格字段，收益率_1年直接使用给定百分比序列，未做对数收益率转换；日期间隔>5天处未补齐。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "读取成功，编码：utf-8\r\nshape: (2975, 3)\r\ncolumns: ['日期', '收益率_1年', 'rf']\r\ndtypes:\r\n 日期            str\r\n收益率_1年    float64\r\nrf        float64\r\ndtype: object\r\n缺失比例:\r\n 日期        0.0\r\n收益率_1年    0.0\r\nrf        0.0\r\ndtype: float64\r\n           日期  收益率_1年      rf\r\n0  2015-01-05  3.2314  3.2314\r\n1  2015-01-06  3.2189  3.2189\r\n2  2015-01-07  3.1767  3.1767\r\n3  2015-01-08  3.1890  3.1890\r\n4  2015-01-09  3.1787  3.1787\r\n日期解析失败行数：0；重复日期：0；间隔>5天处数：31\r\n缺失整行删除数：0\r\n收益率_1年 3倍标准差外观测数：0（未剔除、未缩尾）\r\nrf 3倍标准差外观测数：0（未剔除、未缩尾）\r\n\r\n描述统计（单位：%）：\r\n    变量  样本量       均值    中位数  标准差(ddof=1)    最小值    最大值       偏度        峰度\r\n收益率_1年 2975 2.223353 2.2495     0.649196 0.9307 3.8029 0.182538 -0.575376\r\n    rf 2975 2.223353 2.2495     0.649196 0.9307 3.8029 0.182538 -0.575376\r\nPearson 相关：1.0000；Spearman 相关：1.0000\r\n\r\nAR(1) 有效样本量：2974；样本期：2015-01-06 至 2026-11-30\r\n候选阶数 AIC： [(1, np.float64(-12716.48)), (2, np.float64(-12932.97)), (3, np.float64(-12938.57)), (4, np.float64(-12932.11)), (5, np.float64(-12932.23))]\r\n候选阶数 BIC： [(1, np.float64(-12704.48)), (2, np.float64(-12914.97)), (3, np.float64(-12914.58)), (4, np.float64(-12902.12)), (5, np.float64(-12896.25))]\r\nAIC 最优阶数：3；BIC 最优阶数：2；本题按题目要求估计 AR(1)\r\n\r\nAR(1) 估计结果（经典标准误）：\r\n  c = 0.0014 (se=0.0019, t=0.74, p=0.4604)\r\n  phi = 0.9991 (se=0.0008, t=1239.74, p=0.0000)\r\n  HC1: se_phi=0.0007, t=1392.31, p=0.0000\r\n  R2=0.9981, adj_R2=0.9981, F=1536952.32, F_p=0.0000, N=2974\r\n半衰期（交易日）：744.2091\r\n长期均值（%）：1.4803\r\nADF（收益率_1年，含常数，AIC 选滞后）：stat=-1.9931, p=0.2896, lags=10\r\n残差 ARCH-LM(5)：stat=147.5663, p=0.0000\r\nVIF(y_lag1) = 1.0000\r\n\r\n模型设定：y_t = c + φ·y_(t-1) + ε_t，y 为收益率_1年（单位：%），样本期 2015-01-06 至 2026-11-30，有效样本量 2974，数据来源 Q067_一年期国债收益率.csv；OLS 估计，同时报告经典标准误与 HC1 稳健标准误。\r\nAR(1) 系数 φ：0.999（经典 se=0.001，t=1239.74，p=0.0000；HC1 se=0.001，t=1392.31，p=0.0000），在 5% 水平下显著。\r\n常数项 c：0.001（se=0.002，t=0.74，p=0.4604）。\r\n半衰期（交易日）：744.21 个交易日，即冲击衰减一半所需时间。\r\n长期均值（%）：1.480%，由 c/(1−φ) 计算。\r\n均值回复速度结论：存在均值回复（0<φ<1），为平稳过程；φ=0.999 越接近 1 回复越慢，半衰期 744.21 个交易日。\r\n拟合与检验：R²=0.998，调整 R²=0.998，F=1536952.32（p=0.0000）；ADF 统计量=-1.99（p=0.2896）；残差 ARCH-LM(5) 统计量=147.57（p=0.0000）；VIF(y_lag1)=1.00。\r\n数据处理：按日期升序、重复日期去重（0 条）、缺失整行删除（0 行）；日期间隔>5天处 31 处未补齐；极端值未剔除未缩尾；标准差口径 ddof=1；单位均为 %。\r\nRESULT_JSON: {\"task\": \"对收益率_1年估计 AR(1) 模型，计算半衰期与长期均值并判断均值回复速度\", \"sample_size\": 2974, \"metrics\": {\"sample_size\": 2974, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"alpha\": 0.0013781369909843574, \"se_alpha\": 0.0018667609502716316, \"t_alpha\": 0.7382503853982082, \"p_alpha\": 0.4604205994628367, \"beta_y_lag1\": 0.9990690459266438, \"se_beta_y_lag1\": 0.000805870588513295, \"t_beta_y_lag1\": 1239.7388118727222, \"p_beta_y_lag1\": 0.0, \"se_beta_y_lag1_hc1\": 0.0007175643527127635, \"t_beta_y_lag1_hc1\": 1392.305849851163, \"p_beta_y_lag1_hc1\": 0.0, \"r2\": 0.9980700350282218, \"adj_r2\": 0.9980693856456606, \"f_stat\": 1536952.3216635925, \"f_p\": 0.0, \"half_life\": 744.2090928096927, \"long_run_mean\": 1.480349063854481, \"adf_stat\": -1.9931077456680082, \"adf_p\": 0.28960326540394676, \"arch_lm_stat\": 147.56625833405062, \"arch_lm_p\": 4.4004023596088334e-30, \"vif_y_lag1\": 1.0000000000000004, \"mean_y\": 2.223352672268908, \"std_y\": 0.6491963184619824, \"median_y\": 2.2495, \"min_y\": 0.9307, \"max_y\": 3.8029, \"mean_rf\": 2.223352672268908, \"std_rf\": 0.6491963184619824, \"corr_pearson_y_rf\": 1.0, \"corr_spearman_y_rf\": 1.0, \"aic_best_lag\": 3, \"bic_best_lag\": 2, \"n_dup_dates\": 0, \"n_missing_rows_dropped\": 0, \"n_date_gaps_gt5d\": 31}, \"conclusion\": \"模型设定：y_t = c + φ·y_(t-1) + ε_t，y 为收益率_1年（单位：%），样本期 2015-01-06 至 2026-11-30，有效样本量 2974，数据来源 Q067_一年期国债收益率.csv；OLS 估计，同时报告经典标准误与 HC1 稳健标准误。\\nAR(1) 系数 φ：0.999（经典 se=0.001，t=1239.74，p=0.0000；HC1 se=0.001，t=1392.31，p=0.0000），在 5% 水平下显著。\\n常数项 c：0.001（se=0.002，t=0.74，p=0.4604）。\\n半衰期（交易日）：744.21 个交易日，即冲击衰减一半所需时间。\\n长期均值（%）：1.480%，由 c/(1−φ) 计算。\\n均值回复速度结论：存在均值回复（0<φ<1），为平稳过程；φ=0.999 越接近 1 回复越慢，半衰期 744.21 个交易日。\\n拟合与检验：R²=0.998，调整 R²=0.998，F=1536952.32（p=0.0000）；ADF 统计量=-1.99（p=0.2896）；残差 ARCH-LM(5) 统计量=147.57（p=0.0000）；VIF(y_lag1)=1.00。\\n数据处理：按日期升序、重复日期去重（0 条）、缺失整行删除（0 行）；日期间隔>5天处 31 处未补齐；极端值未剔除未缩尾；标准差口径 ddof=1；单位均为 %。\", \"missing\": \"题目未指定显著性水平，默认 5%；数据无价格字段，收益率_1年直接使用给定百分比序列，未做对数收益率转换；日期间隔>5天处未补齐。\"}\r\n",
+          "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0239_9a759864\\main.py:130: FutureWarning: adfuller currently returns a plain tuple whose length depends on the store and autolag arguments. In release 0.16 or after July 2027, whichever is later, the default behavior will switch to always returning an ADFullerResult. Set result_object=True to switch now, or result_object=False to keep the current behavior and silence this warning.\r\n  adf_stat, adf_p, adf_lags, adf_nobs, adf_crit, _ = adfuller(ar[\"y\"].values, autolag=\"AIC\")\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\statsmodels\\stats\\diagnostic.py:997: FutureWarning: acorr_lm currently returns a plain tuple whose length depends on the store argument. In release 0.16 or after July 2027, whichever is later, the default behavior will switch to always returning an LMTestResult NamedTuple. Set result_object=True to switch now, or result_object=False to keep the current behavior and silence this warning.\r\n  return acorr_lm(\r\n",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 8884,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:18:24+08:00",
+          "stdout_bytes": 5798,
+          "stderr_bytes": 1069,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q067_一年期国债收益率.csv"
+          ],
+          "generate_duration_ms": 8884,
+          "exec_duration_ms": 5373,
+          "total_duration_ms": 15384,
+          "executed_at": "2026-12-24T19:18:29+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas、statsmodels",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "74 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 74 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_t",
+              "name": "内部一致性：t = 系数/标准误",
+              "status": "passed",
+              "expected": "t 与系数、标准误自洽",
+              "actual": "核对 1 组",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 6,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 6,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，AR(1)系数、t值、半衰期、长期均值与均值回复结论均已输出",
+            "evidence": [
+              "退出码0，执行状态success，无异常报错",
+              "输出phi=0.9991，t=1239.74，p=0.0000，并给出HC1稳健标准误",
+              "输出半衰期744.21个交易日、长期均值1.480%",
+              "结论段明确给出均值回复速度判断（0<φ<1，回复较慢）",
+              "RESULT_JSON包含全部评分点对应数值"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1127,
+            "usage": {
+              "prompt_tokens": 9059,
+              "completion_tokens": 138,
+              "total_tokens": 9197
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:18:29+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 5373,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，AR(1)系数、t值、半衰期、长期均值与均值回复结论均已输出\",\"evidence\":[\"退出码0，执行状态success，无异常报错\",\"输出phi=0.9991，t=1239.74，p=0.0000，并给出HC1稳健标准误\",\"输出半衰期744.21个交易日、长期均值1.480%\",\"结论段明确给出均值回复速度判断（0<φ<1，回复较慢）\",\"RESULT_JSON包含全部评分点对应数值\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，AR(1)系数、t值、半衰期、长期均值与均值回复结论均已输出",
+          "decide_duration_ms": 1127,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:18:30+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：32 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:18:30+08:00",
+            "attempt_index": 1,
+            "passed_count": 32,
+            "failed_count": 0,
+            "partial_count": 0,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：32 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（334 字）",
+            "evidence": "所属模块：时间序列分析\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、收益率_1年、rf\n方法：AR(1)；OLS；半衰期 = ln(0.5)/ln(|φ|)；长期均值 = c/(1−φ)\n完整题目：以收…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 607 字",
+            "evidence": "模型设定：y_t = c + φ·y_(t-1) + ε_t，y 为收益率_1年（单位：%），样本期 2015-01-06 至 2026-11-30，有效样本量 2974，数据来源 Q067_一年期国债收益率.csv；OLS 估计，同时报告经典标准误与 HC1 稳健标准误。\nAR(1) 系数 φ：0.999（经典 se",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：rf（rf）",
+            "status": "passed",
+            "expected": "数据里能找到与「rf」对应的列",
+            "actual": "匹配到列 rf（float64）",
+            "evidence": "文件 Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：rf",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2975/2975 个非空，2567 个不同值，范围 [0.9307, 3.8029]",
+            "evidence": "文件 Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收益率_1年",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2975/2975 个非空，2567 个不同值，范围 [0.9307, 3.8029]",
+            "evidence": "文件 Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2975/2975 个非空，2975 个不同值",
+            "evidence": "文件 Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta 的 t 统计量",
+            "status": "passed",
+            "expected": "实际输出 Beta 的 t 统计量 的数值",
+            "actual": "t_beta_y_lag1 = 1239.7388118727222",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "mean_y = 2.223352672268908",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=1240、df=2972 得 p≈0",
+            "actual": "上报 p=0，绝对差 0",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 2975",
+            "actual": "上报样本量 2974（数据 2975 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "74 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 74 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：内部一致性：t = 系数/标准误",
+            "status": "passed",
+            "expected": "t 与系数、标准误自洽",
+            "actual": "核对 1 组",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 37 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "已报告检验统计量/p 值",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 32,
+        "failed_count": 0,
+        "partial_count": 0,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:18:30+08:00",
+        "duration_ms": 15,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q067_一年期国债收益率.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 15384,
+      "retries": 0,
+      "started_at": "2026-12-24T19:18:15+08:00",
+      "finished_at": "2026-12-24T19:18:29+08:00",
+      "final_answer": "模型设定：y_t = c + φ·y_(t-1) + ε_t，y 为收益率_1年（单位：%），样本期 2015-01-06 至 2026-11-30，有效样本量 2974，数据来源 Q067_一年期国债收益率.csv；OLS 估计，同时报告经典标准误与 HC1 稳健标准误。\nAR(1) 系数 φ：0.999（经典 se=0.001，t=1239.74，p=0.0000；HC1 se=0.001，t=1392.31，p=0.0000），在 5% 水平下显著。\n常数项 c：0.001（se=0.002，t=0.74，p=0.4604）。\n半衰期（交易日）：744.21 个交易日，即冲击衰减一半所需时间。\n长期均值（%）：1.480%，由 c/(1−φ) 计算。\n均值回复速度结论：存在均值回复（0<φ<1），为平稳过程；φ=0.999 越接近 1 回复越慢，半衰期 744.21 个交易日。\n拟合与检验：R²=0.998，调整 R²=0.998，F=1536952.32（p=0.0000）；ADF 统计量=-1.99（p=0.2896）；残差 ARCH-LM(5) 统计量=147.57（p=0.0000）；VIF(y_lag1)=1.00。\n数据处理：按日期升序、重复日期去重（0 条）、缺失整行删除（0 行）；日期间隔>5天处 31 处未补齐；极端值未剔除未缩尾；标准差口径 ddof=1；单位均为 %。\n\n关键指标（结构化结果）：\nsample_size：2974\nsample_start：2015-01-06\nsample_end：2026-11-30\nalpha：0.00137814\nse_alpha：0.00186676\nt_alpha：0.73825\np_alpha：0.460421\nbeta_y_lag1：0.999069\nse_beta_y_lag1：0.000805871\nt_beta_y_lag1：1239.74\np_beta_y_lag1：0\nse_beta_y_lag1_hc1：0.000717564\nt_beta_y_lag1_hc1：1392.31\np_beta_y_lag1_hc1：0\nr2：0.99807\nadj_r2：0.998069\nf_stat：1.53695e+06\nf_p：0\nhalf_life：744.209\nlong_run_mean：1.48035\nadf_stat：-1.99311\nadf_p：0.289603\narch_lm_stat：147.566\narch_lm_p：4.4004e-30\nvif_y_lag1：1\nmean_y：2.22335\nstd_y：0.649196\nmedian_y：2.2495\nmin_y：0.9307\nmax_y：3.8029\nmean_rf：2.22335\nstd_rf：0.649196\ncorr_pearson_y_rf：1\ncorr_spearman_y_rf：1\naic_best_lag：3\nbic_best_lag：2\nn_dup_dates：0\nn_missing_rows_dropped：0\nn_date_gaps_gt5d：31",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 2974.0,
+          "text": "2974",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "alpha",
+          "raw_key": "alpha",
+          "label": "Alpha（截距/超额收益）",
+          "value": 0.0013781369909843574,
+          "text": "0.0013781369909843574",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_alpha",
+          "raw_key": "se_alpha",
+          "label": "Alpha 标准误",
+          "value": 0.0018667609502716316,
+          "text": "0.0018667609502716316",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_alpha",
+          "raw_key": "t_alpha",
+          "label": "Alpha 的 t 统计量",
+          "value": 0.7382503853982082,
+          "text": "0.7382503853982082",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_alpha",
+          "raw_key": "p_alpha",
+          "label": "Alpha 的 p 值",
+          "value": 0.4604205994628367,
+          "text": "0.4604205994628367",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "beta",
+          "raw_key": "beta_y_lag1",
+          "label": "Beta（斜率/市场暴露）",
+          "value": 0.9990690459266438,
+          "text": "0.9990690459266438",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta",
+          "raw_key": "se_beta_y_lag1",
+          "label": "Beta 标准误",
+          "value": 0.000805870588513295,
+          "text": "0.000805870588513295",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "t_beta_y_lag1",
+          "label": "Beta 的 t 统计量",
+          "value": 1239.7388118727222,
+          "text": "1239.7388118727222",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta",
+          "raw_key": "p_beta_y_lag1",
+          "label": "Beta 的 p 值",
+          "value": 0.0,
+          "text": "0.0",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "r2",
+          "raw_key": "r2",
+          "label": "R²（拟合优度）",
+          "value": 0.9980700350282218,
+          "text": "0.9980700350282218",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adj_r2",
+          "raw_key": "adj_r2",
+          "label": "调整 R²",
+          "value": 0.9980693856456606,
+          "text": "0.9980693856456606",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "f_stat",
+          "raw_key": "f_stat",
+          "label": "F 统计量",
+          "value": 1536952.3216635925,
+          "text": "1536952.3216635925",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adf_stat",
+          "raw_key": "adf_stat",
+          "label": "ADF 单位根检验统计量",
+          "value": -1.9931077456680082,
+          "text": "-1.9931077456680082",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adf_p",
+          "raw_key": "adf_p",
+          "label": "ADF 单位根检验 p 值",
+          "value": 0.28960326540394676,
+          "text": "0.28960326540394676",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean_y",
+          "label": "均值",
+          "value": 2.223352672268908,
+          "text": "2.223352672268908",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std_y",
+          "label": "标准差",
+          "value": 0.6491963184619824,
+          "text": "0.6491963184619824",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median_y",
+          "label": "中位数",
+          "value": 2.2495,
+          "text": "2.2495",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "min",
+          "raw_key": "min_y",
+          "label": "最小值",
+          "value": 0.9307,
+          "text": "0.9307",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "max_y",
+          "label": "最大值",
+          "value": 3.8029,
+          "text": "3.8029",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "corr",
+          "raw_key": "corr_pearson_y_rf",
+          "label": "相关系数",
+          "value": 1.0,
+          "text": "1.0",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_y_lag1_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.0007175643527127635,
+          "text": "0.0007175643527127635",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_y_lag1_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 1392.305849851163,
+          "text": "1392.305849851163",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_y_lag1_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.0,
+          "text": "0.0",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定显著性水平，默认 5%；数据无价格字段，收益率_1年直接使用给定百分比序列，未做对数收益率转换；日期间隔>5天处未补齐。",
+      "sample_size": 2974.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，AR(1)系数、t值、半衰期、长期均值与均值回复结论均已输出",
+        "evidence": [
+          "退出码0，执行状态success，无异常报错",
+          "输出phi=0.9991，t=1239.74，p=0.0000，并给出HC1稳健标准误",
+          "输出半衰期744.21个交易日、长期均值1.480%",
+          "结论段明确给出均值回复速度判断（0<φ<1，回复较慢）",
+          "RESULT_JSON包含全部评分点对应数值"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1127,
+        "usage": {
+          "prompt_tokens": 9059,
+          "completion_tokens": 138,
+          "total_tokens": 9197
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:18:29+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 5373,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，AR(1)系数、t值、半衰期、长期均值与均值回复结论均已输出\",\"evidence\":[\"退出码0，执行状态success，无异常报错\",\"输出phi=0.9991，t=1239.74，p=0.0000，并给出HC1稳健标准误\",\"输出半衰期744.21个交易日、长期均值1.480%\",\"结论段明确给出均值回复速度判断（0<φ<1，回复较慢）\",\"RESULT_JSON包含全部评分点对应数值\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:18:30+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:18:30+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q067_一年期国债收益率.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：32 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（334 字）",
+            "evidence": "所属模块：时间序列分析\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、收益率_1年、rf\n方法：AR(1)；OLS；半衰期 = ln(0.5)/ln(|φ|)；长期均值 = c/(1−φ)\n完整题目：以收…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 607 字",
+            "evidence": "模型设定：y_t = c + φ·y_(t-1) + ε_t，y 为收益率_1年（单位：%），样本期 2015-01-06 至 2026-11-30，有效样本量 2974，数据来源 Q067_一年期国债收益率.csv；OLS 估计，同时报告经典标准误与 HC1 稳健标准误。\nAR(1) 系数 φ：0.999（经典 se",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：rf（rf）",
+            "status": "passed",
+            "expected": "数据里能找到与「rf」对应的列",
+            "actual": "匹配到列 rf（float64）",
+            "evidence": "文件 Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：rf",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2975/2975 个非空，2567 个不同值，范围 [0.9307, 3.8029]",
+            "evidence": "文件 Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收益率_1年",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2975/2975 个非空，2567 个不同值，范围 [0.9307, 3.8029]",
+            "evidence": "文件 Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2975/2975 个非空，2975 个不同值",
+            "evidence": "文件 Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta 的 t 统计量",
+            "status": "passed",
+            "expected": "实际输出 Beta 的 t 统计量 的数值",
+            "actual": "t_beta_y_lag1 = 1239.7388118727222",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "mean_y = 2.223352672268908",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=1240、df=2972 得 p≈0",
+            "actual": "上报 p=0，绝对差 0",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q067_一年期国债收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 2975",
+            "actual": "上报样本量 2974（数据 2975 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "74 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 74 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：内部一致性：t = 系数/标准误",
+            "status": "passed",
+            "expected": "t 与系数、标准误自洽",
+            "actual": "核对 1 组",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 37 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "已报告检验统计量/p 值",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 32,
+        "failed_count": 0,
+        "partial_count": 0,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:18:30+08:00",
+        "duration_ms": 15,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q067_一年期国债收益率.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 334,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 18397,
+        "avg_latency_ms": 5005
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 18397,
+          "latency_ms": 10011,
+          "max_latency_ms": 8884,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 5005,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 18397 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 5373
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:18:30"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 32 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:18:15+08:00",
+  "started_at": "2026-12-24T19:18:15+08:00",
+  "finished_at": "2026-12-24T19:18:30+08:00",
+  "duration_ms": 15000,
+  "_id": "EXP20261224-0239"
+}

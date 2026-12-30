@@ -1,0 +1,33 @@
+{
+  "failed": [],
+  "partial": [
+    {
+      "name": "样本区间",
+      "category": "data",
+      "status": "partial",
+      "expected": "只使用 2015-2015 年的样本",
+      "actual": "数据覆盖 2015-2026 年，代码里没有明显的区间筛选",
+      "message": "数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+      "fatal": false
+    },
+    {
+      "name": "任务契约：VAR 稳定性（特征根）",
+      "category": "calculation",
+      "status": "partial",
+      "expected": "特征根模最大值 ≤ 1",
+      "actual": "max_root=11.4363、stable=0",
+      "message": "VAR 不稳定；若题目只要求 Granger 检验可保留，但 IRF/FEVD 不能解释，必须在结论中说明",
+      "fatal": false
+    },
+    {
+      "name": "规则核对：输出要素：回归表（课程格式）",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "按表9-1 必须输出：回归表（课程格式）",
+      "actual": "未发现回归表要素",
+      "message": "必需要素未完整给出，按第九章不得宣布完成",
+      "fatal": false
+    }
+  ],
+  "unverifiable": []
+}

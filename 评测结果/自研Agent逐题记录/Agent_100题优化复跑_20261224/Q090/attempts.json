@@ -1,0 +1,153 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取与结构摘要（容错读取） ============\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(\"无法读取文件: \" + path)\n\ndf = read_csv_flex(\"Q090_十年期国债收益率.csv\")\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"head:\\n\", df.head(5))\nprint(\"missing ratio:\\n\", df.isna().mean())\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\nn_bad_date = int(df[\"日期\"].isna().sum())\ndf = df.dropna(subset=[\"日期\"]).copy()\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\nn_dup = int(df[\"日期\"].duplicated().sum())\ndf = df.drop_duplicates(subset=[\"日期\"], keep=\"last\").reset_index(drop=True)\n\n# 交易日缺口检查（说明是否补齐：不补齐，仅记录）\ngaps = df[\"日期\"].diff().dt.days\nn_gap = int((gaps > 10).sum())\nprint(f\"日期解析失败行数: {n_bad_date}; 重复日期条数: {n_dup}; 间隔>10天处数: {n_gap}\")\n\n# 缺失值处理：连续变量用前值填充（并记录影响观测数）\nn_missing_before = int(df[\"收益率_10年\"].isna().sum())\ndf[\"收益率_10年\"] = df[\"收益率_10年\"].ffill()\nn_missing_after = int(df[\"收益率_10年\"].isna().sum())\nprint(f\"收益率_10年 缺失: 处理前 {n_missing_before} -> 处理后 {n_missing_after}\")\n\n# 极端值：3倍标准差以外不自动剔除，仅统计；缩尾按上下1%执行并报告影响观测数\ny = df[\"收益率_10年\"].astype(float)\nmu, sd = y.mean(), y.std(ddof=1)\nn_out3 = int(((y - mu).abs() > 3 * sd).sum())\nlo, hi = y.quantile(0.01), y.quantile(0.99)\nn_wins = int(((y < lo) | (y > hi)).sum())\nprint(f\"3倍标准差外观测数: {n_out3}; 上下1%缩尾影响观测数: {n_wins} (下界 {lo:.4f}, 上界 {hi:.4f})\")\n# 说明：本题仅需定价日单点收益率，缩尾不改变定价日取值口径，故保留原始序列用于取定价日值\ny_w = y.clip(lo, hi)\n\n# ============ 3. 描述统计 ============\ndesc = {\n    \"mean\": float(y.mean()),\n    \"median\": float(y.median()),\n    \"std_ddof1\": float(y.std(ddof=1)),\n    \"min\": float(y.min()),\n    \"max\": float(y.max()),\n    \"skew\": float(y.skew()),\n    \"kurt\": float(y.kurt()),\n    \"n\": int(y.shape[0]),\n}\nprint(\"描述统计(收益率_10年, 单位%):\", {k: round(v, 4) for k, v in desc.items()})\n\n# ============ 4. 取定价日收益率 ============\nPRICING_DATE = pd.Timestamp(\"2026-11-30\")\nsub = df[df[\"日期\"] <= PRICING_DATE]\nif sub.empty:\n    raise RuntimeError(\"定价日之前无数据\")\nrow = sub.iloc[-1]\npricing_date_used = row[\"日期\"]\ny_pct = float(row[\"收益率_10年\"])   # 单位：%\ny_dec = y_pct / 100.0               # 单位：小数\nprint(f\"定价日使用: {pricing_date_used.date()}, 10年期国债收益率 = {y_pct:.4f}% ({y_dec:.6f})\")\n\n# ============ 5. 债券定价与风险指标 ============\nFACE = 100.0\nCOUPON_RATE = 0.025\nMATURITY = 10\nFREQ = 1  # 每年付息\n\nt = np.arange(1, MATURITY + 1, dtype=float)\ncf = np.full(MATURITY, FACE * COUPON_RATE, dtype=float)\ncf[-1] += FACE  # 最后一期含本金\n\ndisc = (1.0 + y_dec) ** t\npv = cf / disc\nprice = float(pv.sum())\n\n# 麦考利久期（年）\nmacaulay = float((t * pv).sum() / price)\n# 修正久期\nmodified = float(macaulay / (1.0 + y_dec))\n# 凸性（年^2）\nconvexity = float((t * (t + 1.0) * pv).sum() / (price * (1.0 + y_dec) ** 2))\n\n# 久期加凸性近似：收益率变动 ±100bp\ndef approx_price_change(dy):\n    dP_dur = -modified * dy * price\n    dP_conv = 0.5 * convexity * (dy ** 2) * price\n    return float(dP_dur + dP_conv), float(dP_dur), float(dP_conv)\n\ndy_up = 0.01\ndy_dn = -0.01\ndP_up, dP_up_dur, dP_up_conv = approx_price_change(dy_up)\ndP_dn, dP_dn_dur, dP_dn_conv = approx_price_change(dy_dn)\n\n# 精确重定价（用于对照）\ndef exact_price(y):\n    return float((cf / ((1.0 + y) ** t)).sum())\n\nP_up_exact = exact_price(y_dec + dy_up)\nP_dn_exact = exact_price(y_dec + dy_dn)\ndP_up_exact = P_up_exact - price\ndP_dn_exact = P_dn_exact - price\n\nprint(f\"债券价格: {price:.4f} 元\")\nprint(f\"麦考利久期: {macaulay:.4f} 年; 修正久期: {modified:.4f} 年\")\nprint(f\"凸性: {convexity:.4f} 年^2\")\nprint(f\"收益率+100bp: 近似价格变化 {dP_up:.4f} 元 (久期项 {dP_up_dur:.4f}, 凸性项 {dP_up_conv:.4f}); 精确 {dP_up_exact:.4f} 元\")\nprint(f\"收益率-100bp: 近似价格变化 {dP_dn:.4f} 元 (久期项 {dP_dn_dur:.4f}, 凸性项 {dP_dn_conv:.4f}); 精确 {dP_dn_exact:.4f} 元\")\n\n# ============ 6. RESULT_JSON ============\nmetrics = {\n    \"yield_10y_pct\": round(y_pct, 4),\n    \"yield_10y_dec\": round(y_dec, 6),\n    \"price\": round(price, 4),\n    \"macaulay_duration\": round(macaulay, 4),\n    \"modified_duration\": round(modified, 4),\n    \"convexity\": round(convexity, 4),\n    \"dP_approx_up100bp\": round(dP_up, 4),\n    \"dP_dur_up100bp\": round(dP_up_dur, 4),\n    \"dP_conv_up100bp\": round(dP_up_conv, 4),\n    \"dP_exact_up100bp\": round(dP_up_exact, 4),\n    \"dP_approx_down100bp\": round(dP_dn, 4),\n    \"dP_dur_down100bp\": round(dP_dn_dur, 4),\n    \"dP_conv_down100bp\": round(dP_dn_conv, 4),\n    \"dP_exact_down100bp\": round(dP_dn_exact, 4),\n    \"mean_yield_10y\": round(desc[\"mean\"], 4),\n    \"median_yield_10y\": round(desc[\"median\"], 4),\n    \"std_yield_10y_ddof1\": round(desc[\"std_ddof1\"], 4),\n    \"min_yield_10y\": round(desc[\"min\"], 4),\n    \"max_yield_10y\": round(desc[\"max\"], 4),\n    \"skew_yield_10y\": round(desc[\"skew\"], 4),\n    \"kurt_yield_10y\": round(desc[\"kurt\"], 4),\n    \"n_obs_yield\": desc[\"n\"],\n    \"n_dup_date\": n_dup,\n    \"n_gap_gt10d\": n_gap,\n    \"n_missing_filled\": n_missing_before,\n    \"n_out_3sd\": n_out3,\n    \"n_winsor_1pct\": n_wins,\n}\n\nconclusion = \"\\n\".join([\n    f\"定价日与到期收益率：使用 {pricing_date_used.date()} 的10年期国债收益率 {y_pct:.4f}%（小数口径 {y_dec:.6f}）作为到期收益率，面值100元、票面利率2.5%、每年付息、剩余10年。\",\n    f\"1. 债券价格：{price:.4f} 元（现金流贴现，年付息，贴现率=到期收益率）。\",\n    f\"2. 麦考利久期：{macaulay:.4f} 年；修正久期：{modified:.4f} 年（修正久期=麦考利久期/(1+y)）。\",\n    f\"3. 凸性：{convexity:.4f} 年^2（按年付息口径，C=Σ t(t+1)PV_t / [P(1+y)^2]）。\",\n    f\"4. 收益率+100bp：久期加凸性近似价格变化 {dP_up:.4f} 元（久期项 {dP_up_dur:.4f} 元，凸性项 {dP_up_conv:.4f} 元），精确重定价变化 {dP_up_exact:.4f} 元。\",\n    f\"   收益率-100bp：久期加凸性近似价格变化 {dP_dn:.4f} 元（久期项 {dP_dn_dur:.4f} 元，凸性项 {dP_dn_conv:.4f} 元），精确重定价变化 {dP_dn_exact:.4f} 元。\",\n    f\"样本与数据质量：收益率序列有效观测 {desc['n']} 个（2015-01-05 至 {df['日期'].max().date()}），均值 {desc['mean']:.4f}%、中位数 {desc['median']:.4f}%、样本标准差(ddof=1) {desc['std_ddof1']:.4f}%、最小 {desc['min']:.4f}%、最大 {desc['max']:.4f}%、偏度 {desc['skew']:.4f}、峰度 {desc['kurt']:.4f}；重复日期 {n_dup} 条已按键去重保留最后一条；间隔>10天处 {n_gap} 处未补齐（仅记录）；收益率缺失 {n_missing_before} 个以前值填充；3倍标准差外观测 {n_out3} 个未剔除；上下1%缩尾影响 {n_wins} 个观测（仅用于稳健性说明，定价日取值用原始值）。\",\n    \"口径说明：收益率单位为%，计算时转为小数；久期单位为年，凸性单位为年^2，价格单位为元；所有中间结果保留4位小数。\",\n])\n\nresult = {\n    \"task\": \"以2026-11-30的10年期国债收益率为到期收益率，对10年期、票面2.5%、年付息、面值100元的国债进行现金流贴现定价，并计算麦考利久期、修正久期、凸性及±100bp的久期加凸性近似价格变化。\",\n    \"sample_size\": desc[\"n\"],\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平（本题为确定性计算，不涉及假设检验）；未提供无风险利率等其他字段，本题不需要。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (2975, 2)\r\ncolumns: ['日期', '收益率_10年']\r\ndtypes:\r\n 日期             str\r\n收益率_10年    float64\r\ndtype: object\r\nhead:\r\n            日期  收益率_10年\r\n0  2015-01-05   3.6251\r\n1  2015-01-06   3.6353\r\n2  2015-01-07   3.6408\r\n3  2015-01-08   3.6415\r\n4  2015-01-09   3.6348\r\nmissing ratio:\r\n 日期         0.0\r\n收益率_10年    0.0\r\ndtype: float64\r\n日期解析失败行数: 0; 重复日期条数: 0; 间隔>10天处数: 1\r\n收益率_10年 缺失: 处理前 0 -> 处理后 0\r\n3倍标准差外观测数: 0; 上下1%缩尾影响观测数: 60 (下界 1.6242, 上界 3.9204)\r\n描述统计(收益率_10年, 单位%): {'mean': 2.8237, 'median': 2.8689, 'std_ddof1': 0.6213, 'min': 1.5755, 'max': 3.9851, 'skew': -0.453, 'kurt': -0.6546, 'n': 2975}\r\n定价日使用: 2026-11-30, 10年期国债收益率 = 1.5840% (0.015840)\r\n债券价格: 108.4101 元\r\n麦考利久期: 9.0198 年; 修正久期: 8.8791 年\r\n凸性: 92.7370 年^2\r\n收益率+100bp: 近似价格变化 -9.1232 元 (久期项 -9.6259, 凸性项 0.5027); 精确 -9.1420 元\r\n收益率-100bp: 近似价格变化 10.1286 元 (久期项 9.6259, 凸性项 0.5027); 精确 10.1486 元\r\nRESULT_JSON: {\"task\": \"以2026-11-30的10年期国债收益率为到期收益率，对10年期、票面2.5%、年付息、面值100元的国债进行现金流贴现定价，并计算麦考利久期、修正久期、凸性及±100bp的久期加凸性近似价格变化。\", \"sample_size\": 2975, \"metrics\": {\"yield_10y_pct\": 1.584, \"yield_10y_dec\": 0.01584, \"price\": 108.4101, \"macaulay_duration\": 9.0198, \"modified_duration\": 8.8791, \"convexity\": 92.737, \"dP_approx_up100bp\": -9.1232, \"dP_dur_up100bp\": -9.6259, \"dP_conv_up100bp\": 0.5027, \"dP_exact_up100bp\": -9.142, \"dP_approx_down100bp\": 10.1286, \"dP_dur_down100bp\": 9.6259, \"dP_conv_down100bp\": 0.5027, \"dP_exact_down100bp\": 10.1486, \"mean_yield_10y\": 2.8237, \"median_yield_10y\": 2.8689, \"std_yield_10y_ddof1\": 0.6213, \"min_yield_10y\": 1.5755, \"max_yield_10y\": 3.9851, \"skew_yield_10y\": -0.453, \"kurt_yield_10y\": -0.6546, \"n_obs_yield\": 2975, \"n_dup_date\": 0, \"n_gap_gt10d\": 1, \"n_missing_filled\": 0, \"n_out_3sd\": 0, \"n_winsor_1pct\": 60}, \"conclusion\": \"定价日与到期收益率：使用 2026-11-30 的10年期国债收益率 1.5840%（小数口径 0.015840）作为到期收益率，面值100元、票面利率2.5%、每年付息、剩余10年。\\n1. 债券价格：108.4101 元（现金流贴现，年付息，贴现率=到期收益率）。\\n2. 麦考利久期：9.0198 年；修正久期：8.8791 年（修正久期=麦考利久期/(1+y)）。\\n3. 凸性：92.7370 年^2（按年付息口径，C=Σ t(t+1)PV_t / [P(1+y)^2]）。\\n4. 收益率+100bp：久期加凸性近似价格变化 -9.1232 元（久期项 -9.6259 元，凸性项 0.5027 元），精确重定价变化 -9.1420 元。\\n   收益率-100bp：久期加凸性近似价格变化 10.1286 元（久期项 9.6259 元，凸性项 0.5027 元），精确重定价变化 10.1486 元。\\n样本与数据质量：收益率序列有效观测 2975 个（2015-01-05 至 2026-11-30），均值 2.8237%、中位数 2.8689%、样本标准差(ddof=1) 0.6213%、最小 1.5755%、最大 3.9851%、偏度 -0.4530、峰度 -0.6546；重复日期 0 条已按键去重保留最后一条；间隔>10天处 1 处未补齐（仅记录）；收益率缺失 0 个以前值填充；3倍标准差外观测 0 个未剔除；上下1%缩尾影响 60 个观测（仅用于稳健性说明，定价日取值用原始值）。\\n口径说明：收益率单位为%，计算时转为小数；久期单位为年，凸性单位为年^2，价格单位为元；所有中间结果保留4位小数。\", \"missing\": \"题目未指定显著性水平（本题为确定性计算，不涉及假设检验）；未提供无风险利率等其他字段，本题不需要。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 8057,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:08:25+08:00",
+    "stdout_bytes": 3807,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q090_十年期国债收益率.csv"
+    ],
+    "generate_duration_ms": 8057,
+    "exec_duration_ms": 1392,
+    "total_duration_ms": 10406,
+    "executed_at": "2026-12-24T19:08:27+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "55 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 55 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点结果均已产出并逐项给出",
+      "evidence": [
+        "退出码0，stderr为空，执行成功",
+        "输出债券价格108.4101元、麦考利久期9.0198年、修正久期8.8791年、凸性92.7370年^2",
+        "输出±100bp久期加凸性近似价格变化-9.1232元与10.1286元，并附精确重定价对照",
+        "RESULT_JSON含sample_size=2975及全部指标，结论逐条对应评分点"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 957,
+      "usage": {
+        "prompt_tokens": 7328,
+        "completion_tokens": 139,
+        "total_tokens": 7467
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:08:27+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 1392,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点结果均已产出并逐项给出\",\"evidence\":[\"退出码0，stderr为空，执行成功\",\"输出债券价格108.4101元、麦考利久期9.0198年、修正久期8.8791年、凸性92.7370年^2\",\"输出±100bp久期加凸性近似价格变化-9.1232元与10.1286元，并附精确重定价对照\",\"RESULT_JSON含sample_size=2975及全部指标，结论逐条对应评分点\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点结果均已产出并逐项给出",
+    "decide_duration_ms": 957,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:08:28+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：16 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:08:28+08:00",
+      "attempt_index": 1,
+      "passed_count": 16,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 3
+    }
+  }
+]

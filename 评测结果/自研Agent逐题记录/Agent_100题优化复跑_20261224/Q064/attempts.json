@@ -1,0 +1,156 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.stats.outliers_influence import variance_inflation_factor\nfrom statsmodels.stats.diagnostic import het_breuschpagan\nfrom statsmodels.stats.stattools import jarque_bera\n\n# ---------------- 1. 读取数据（utf-8 -> gbk -> gb18030） ----------------\ndef read_csv_robust(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取文件: {path}\")\n\ndf_stock = read_csv_robust(\"Q064_上汽集团日收盘价.csv\")\ndf_ind = read_csv_robust(\"Q064_汽车行业指数日收盘价.csv\")\ndf_hs300 = read_csv_robust(\"Q064_沪深300日收盘价.csv\")\n\nfor name, d in [(\"上汽集团\", df_stock), (\"汽车行业指数\", df_ind), (\"沪深300\", df_hs300)]:\n    print(f\"[{name}] shape={d.shape}, columns={list(d.columns)}\")\n    print(d.head(3).to_string())\n    print(f\"[{name}] 缺失比例:\\n{(d.isna().mean()).to_string()}\")\n\n# ---------------- 2. 数据质量检查 ----------------\nfor name, d in [(\"上汽集团\", df_stock), (\"汽车行业指数\", df_ind), (\"沪深300\", df_hs300)]:\n    d[\"日期\"] = pd.to_datetime(d[\"日期\"], errors=\"coerce\")\n    n_bad_date = int(d[\"日期\"].isna().sum())\n    n_dup = int(d[\"日期\"].duplicated().sum())\n    d_sorted = d.sort_values(\"日期\")\n    gaps = d_sorted[\"日期\"].diff().dt.days\n    n_gap = int((gaps > 10).sum())\n    print(f\"[{name}] 日期解析失败={n_bad_date}, 重复日期={n_dup}, 间隔>10天处数={n_gap}\")\n    print(f\"[{name}] 收盘价描述统计:\\n{d['收盘价'].describe().to_string()}\")\n\n# 去重（按键 日期 去重，保留第一条），留痕\nn_before = len(df_stock) + len(df_ind) + len(df_hs300)\ndf_stock = df_stock.drop_duplicates(subset=[\"日期\"], keep=\"first\")\ndf_ind = df_ind.drop_duplicates(subset=[\"日期\"], keep=\"first\")\ndf_hs300 = df_hs300.drop_duplicates(subset=[\"日期\"], keep=\"first\")\nn_after = len(df_stock) + len(df_ind) + len(df_hs300)\nprint(f\"去重留痕：去重前总行数={n_before}, 去重后总行数={n_after}, 删除={n_before - n_after}\")\n\n# 极端值检查（不自动剔除，仅报告）\nfor name, d in [(\"上汽集团\", df_stock), (\"汽车行业指数\", df_ind), (\"沪深300\", df_hs300)]:\n    mu, sd = d[\"收盘价\"].mean(), d[\"收盘价\"].std()\n    n_out = int(((d[\"收盘价\"] - mu).abs() > 3 * sd).sum())\n    print(f\"[{name}] 收盘价超出均值±3σ的观测数={n_out}（不剔除，未做缩尾）\")\n\n# ---------------- 3. 构造日简单收益率 ----------------\n# 注意：题目要求“日简单收益率”，故 r_t = P_t / P_{t-1} - 1（与后台规范的对数收益率口径不同，以题目为准）\ndef make_ret(df, col_name):\n    d = df.sort_values(\"日期\").copy()\n    d[col_name] = d[\"收盘价\"].pct_change()\n    return d[[\"日期\", col_name]]\n\nr_stock = make_ret(df_stock, \"r_stock\")\nr_ind = make_ret(df_ind, \"r_ind\")\nr_hs300 = make_ret(df_hs300, \"r_mkt\")\n\ndata = r_stock.merge(r_ind, on=\"日期\", how=\"inner\").merge(r_hs300, on=\"日期\", how=\"inner\")\nn_merge_before = len(data)\ndata = data.dropna()\nprint(f\"合并后样本={n_merge_before}, 剔除首行/缺失后样本={len(data)}\")\nprint(f\"样本期: {data['日期'].min().date()} 至 {data['日期'].max().date()}\")\n\n# ---------------- 4. 描述统计与相关矩阵 ----------------\ndesc = data[[\"r_stock\", \"r_mkt\", \"r_ind\"]].describe().T\ndesc[\"skew\"] = data[[\"r_stock\", \"r_mkt\", \"r_ind\"]].skew()\ndesc[\"kurt\"] = data[[\"r_stock\", \"r_mkt\", \"r_ind\"]].kurt()\nprint(\"描述统计（收益率，小数单位）:\")\nprint(desc.to_string())\ncorr = data[[\"r_stock\", \"r_mkt\", \"r_ind\"]].corr()\nprint(\"相关矩阵:\")\nprint(corr.to_string())\n\n# ---------------- 5. 三个 OLS 模型 ----------------\ny = data[\"r_stock\"]\n\n# 模型1：仅沪深300\nX1 = sm.add_constant(data[[\"r_mkt\"]])\nm1 = sm.OLS(y, X1).fit()\nm1_hc1 = m1.get_robustcov_results(cov_type=\"HC1\")\n\n# 模型2：仅汽车行业指数\nX2 = sm.add_constant(data[[\"r_ind\"]])\nm2 = sm.OLS(y, X2).fit()\nm2_hc1 = m2.get_robustcov_results(cov_type=\"HC1\")\n\n# 模型3：同时含两者\nX3 = sm.add_constant(data[[\"r_mkt\", \"r_ind\"]])\nm3 = sm.OLS(y, X3).fit()\nm3_hc1 = m3.get_robustcov_results(cov_type=\"HC1\")\n\ndef report(name, res, res_hc1, cols):\n    print(f\"\\n===== {name} =====\")\n    print(f\"样本量={int(res.nobs)}, R2={res.rsquared:.4f}, adj_R2={res.rsquared_adj:.4f}, F={res.fvalue:.2f}, F_p={res.f_pvalue:.4g}\")\n    for c in cols:\n        print(f\"{c}: beta={res.params[c]:.3f}, se(经典)={res.bse[c]:.3f}, t={res.tvalues[c]:.2f}, p={res.pvalues[c]:.4f}, \"\n              f\"se(HC1)={res_hc1.bse[list(res.params.index).index(c)]:.3f}, \"\n              f\"t(HC1)={res_hc1.tvalues[list(res.params.index).index(c)]:.2f}, \"\n              f\"p(HC1)={res_hc1.pvalues[list(res.params.index).index(c)]:.4f}\")\n\nreport(\"模型1：r_stock ~ const + r_mkt\", m1, m1_hc1, [\"const\", \"r_mkt\"])\nreport(\"模型2：r_stock ~ const + r_ind\", m2, m2_hc1, [\"const\", \"r_ind\"])\nreport(\"模型3：r_stock ~ const + r_mkt + r_ind\", m3, m3_hc1, [\"const\", \"r_mkt\", \"r_ind\"])\n\n# ---------------- 6. 诊断：VIF、异方差、正态性 ----------------\ndef diagnostics(name, res, X):\n    print(f\"\\n--- 诊断 {name} ---\")\n    vif_vals = {}\n    for i, c in enumerate(X.columns):\n        if c == \"const\":\n            continue\n        v = variance_inflation_factor(X.values, i)\n        vif_vals[c] = float(v)\n        print(f\"VIF({c})={v:.3f}\")\n    bp = het_breuschpagan(res.resid, X)\n    print(f\"Breusch-Pagan LM={bp[0]:.2f}, p={bp[1]:.4g}\")\n    jb = jarque_bera(res.resid)\n    print(f\"Jarque-Bera={jb[0]:.2f}, p={jb[1]:.4g}\")\n    return vif_vals, float(bp[1]), float(jb[1])\n\nvif1, bp_p1, jb_p1 = diagnostics(\"模型1\", m1, X1)\nvif2, bp_p2, jb_p2 = diagnostics(\"模型2\", m2, X2)\nvif3, bp_p3, jb_p3 = diagnostics(\"模型3\", m3, X3)\n\n# ---------------- 7. 汇总指标 ----------------\nmetrics = {\n    \"sample_size\": int(len(data)),\n    \"sample_start\": str(data[\"日期\"].min().date()),\n    \"sample_end\": str(data[\"日期\"].max().date()),\n    \"mean_r_stock\": float(data[\"r_stock\"].mean()),\n    \"std_r_stock\": float(data[\"r_stock\"].std()),\n    \"corr_stock_mkt\": float(corr.loc[\"r_stock\", \"r_mkt\"]),\n    \"corr_stock_ind\": float(corr.loc[\"r_stock\", \"r_ind\"]),\n    \"corr_mkt_ind\": float(corr.loc[\"r_mkt\", \"r_ind\"]),\n    # 模型1\n    \"alpha_m1\": float(m1.params[\"const\"]),\n    \"se_alpha_m1\": float(m1.bse[\"const\"]),\n    \"t_alpha_m1\": float(m1.tvalues[\"const\"]),\n    \"p_alpha_m1\": float(m1.pvalues[\"const\"]),\n    \"beta_m1_r_mkt\": float(m1.params[\"r_mkt\"]),\n    \"se_beta_m1_r_mkt\": float(m1.bse[\"r_mkt\"]),\n    \"t_beta_m1_r_mkt\": float(m1.tvalues[\"r_mkt\"]),\n    \"p_beta_m1_r_mkt\": float(m1.pvalues[\"r_mkt\"]),\n    \"se_beta_m1_r_mkt_hc1\": float(m1_hc1.bse[1]),\n    \"p_beta_m1_r_mkt_hc1\": float(m1_hc1.pvalues[1]),\n    \"r2_m1\": float(m1.rsquared),\n    \"adj_r2_m1\": float(m1.rsquared_adj),\n    \"f_stat_m1\": float(m1.fvalue),\n    \"f_p_m1\": float(m1.f_pvalue),\n    # 模型2\n    \"alpha_m2\": float(m2.params[\"const\"]),\n    \"se_alpha_m2\": float(m2.bse[\"const\"]),\n    \"t_alpha_m2\": float(m2.tvalues[\"const\"]),\n    \"p_alpha_m2\": float(m2.pvalues[\"const\"]),\n    \"beta_m2_r_ind\": float(m2.params[\"r_ind\"]),\n    \"se_beta_m2_r_ind\": float(m2.bse[\"r_ind\"]),\n    \"t_beta_m2_r_ind\": float(m2.tvalues[\"r_ind\"]),\n    \"p_beta_m2_r_ind\": float(m2.pvalues[\"r_ind\"]),\n    \"se_beta_m2_r_ind_hc1\": float(m2_hc1.bse[1]),\n    \"p_beta_m2_r_ind_hc1\": float(m2_hc1.pvalues[1]),\n    \"r2_m2\": float(m2.rsquared),\n    \"adj_r2_m2\": float(m2.rsquared_adj),\n    \"f_stat_m2\": float(m2.fvalue),\n    \"f_p_m2\": float(m2.f_pvalue),\n    # 模型3\n    \"alpha_m3\": float(m3.params[\"const\"]),\n    \"se_alpha_m3\": float(m3.bse[\"const\"]),\n    \"t_alpha_m3\": float(m3.tvalues[\"const\"]),\n    \"p_alpha_m3\": float(m3.pvalues[\"const\"]),\n    \"beta_m3_r_mkt\": float(m3.params[\"r_mkt\"]),\n    \"se_beta_m3_r_mkt\": float(m3.bse[\"r_mkt\"]),\n    \"t_beta_m3_r_mkt\": float(m3.tvalues[\"r_mkt\"]),\n    \"p_beta_m3_r_mkt\": float(m3.pvalues[\"r_mkt\"]),\n    \"se_beta_m3_r_mkt_hc1\": float(m3_hc1.bse[1]),\n    \"p_beta_m3_r_mkt_hc1\": float(m3_hc1.pvalues[1]),\n    \"beta_m3_r_ind\": float(m3.params[\"r_ind\"]),\n    \"se_beta_m3_r_ind\": float(m3.bse[\"r_ind\"]),\n    \"t_beta_m3_r_ind\": float(m3.tvalues[\"r_ind\"]),\n    \"p_beta_m3_r_ind\": float(m3.pvalues[\"r_ind\"]),\n    \"se_beta_m3_r_ind_hc1\": float(m3_hc1.bse[2]),\n    \"p_beta_m3_r_ind_hc1\": float(m3_hc1.pvalues[2]),\n    \"r2_m3\": float(m3.rsquared),\n    \"adj_r2_m3\": float(m3.rsquared_adj),\n    \"f_stat_m3\": float(m3.fvalue),\n    \"f_p_m3\": float(m3.f_pvalue),\n    # 诊断\n    \"vif_m1_r_mkt\": vif1[\"r_mkt\"],\n    \"vif_m2_r_ind\": vif2[\"r_ind\"],\n    \"vif_m3_r_mkt\": vif3[\"r_mkt\"],\n    \"vif_m3_r_ind\": vif3[\"r_ind\"],\n    \"bp_p_m1\": bp_p1, \"bp_p_m2\": bp_p2, \"bp_p_m3\": bp_p3,\n    \"jb_p_m1\": jb_p1, \"jb_p_m2\": jb_p2, \"jb_p_m3\": jb_p3,\n    # 市场因子系数变化\n    \"beta_mkt_change\": float(m3.params[\"r_mkt\"] - m1.params[\"r_mkt\"]),\n    \"beta_mkt_change_pct\": float((m3.params[\"r_mkt\"] - m1.params[\"r_mkt\"]) / m1.params[\"r_mkt\"] * 100),\n}\n\ndef sig(p):\n    return \"p<0.001\" if p < 0.001 else f\"p={p:.4f}\"\n\nconclusion = \"\\n\".join([\n    f\"样本与设定：上汽集团日简单收益率对沪深300与汽车行业指数日简单收益率做OLS，样本期 {metrics['sample_start']} 至 {metrics['sample_end']}，有效样本量 {metrics['sample_size']}，含常数项，普通标准误（同时报告HC1稳健标准误），显著性水平5%。\",\n    f\"模型1（仅沪深300）：alpha={metrics['alpha_m1']:.3f}（se={metrics['se_alpha_m1']:.3f}，t={metrics['t_alpha_m1']:.2f}，{sig(metrics['p_alpha_m1'])}）；beta_r_mkt={metrics['beta_m1_r_mkt']:.3f}（se={metrics['se_beta_m1_r_mkt']:.3f}，t={metrics['t_beta_m1_r_mkt']:.2f}，{sig(metrics['p_beta_m1_r_mkt'])}；HC1 se={metrics['se_beta_m1_r_mkt_hc1']:.3f}，{sig(metrics['p_beta_m1_r_mkt_hc1'])}）；R²={metrics['r2_m1']:.4f}，调整R²={metrics['adj_r2_m1']:.4f}，F={metrics['f_stat_m1']:.2f}（{sig(metrics['f_p_m1'])}）。\",\n    f\"模型2（仅汽车行业指数）：alpha={metrics['alpha_m2']:.3f}（se={metrics['se_alpha_m2']:.3f}，t={metrics['t_alpha_m2']:.2f}，{sig(metrics['p_alpha_m2'])}）；beta_r_ind={metrics['beta_m2_r_ind']:.3f}（se={metrics['se_beta_m2_r_ind']:.3f}，t={metrics['t_beta_m2_r_ind']:.2f}，{sig(metrics['p_beta_m2_r_ind'])}；HC1 se={metrics['se_beta_m2_r_ind_hc1']:.3f}，{sig(metrics['p_beta_m2_r_ind_hc1'])}）；R²={metrics['r2_m2']:.4f}，调整R²={metrics['adj_r2_m2']:.4f}，F={metrics['f_stat_m2']:.2f}（{sig(metrics['f_p_m2'])}）。\",\n    f\"模型3（同时含沪深300与汽车行业指数）：alpha={metrics['alpha_m3']:.3f}（se={metrics['se_alpha_m3']:.3f}，t={metrics['t_alpha_m3']:.2f}，{sig(metrics['p_alpha_m3'])}）；beta_r_mkt={metrics['beta_m3_r_mkt']:.3f}（se={metrics['se_beta_m3_r_mkt']:.3f}，t={metrics['t_beta_m3_r_mkt']:.2f}，{sig(metrics['p_beta_m3_r_mkt'])}；HC1 se={metrics['se_beta_m3_r_mkt_hc1']:.3f}，{sig(metrics['p_beta_m3_r_mkt_hc1'])}）；beta_r_ind={metrics['beta_m3_r_ind']:.3f}（se={metrics['se_beta_m3_r_ind']:.3f}，t={metrics['t_beta_m3_r_ind']:.2f}，{sig(metrics['p_beta_m3_r_ind'])}；HC1 se={metrics['se_beta_m3_r_ind_hc1']:.3f}，{sig(metrics['p_beta_m3_r_ind_hc1'])}）；R²={metrics['r2_m3']:.4f}，调整R²={metrics['adj_r2_m3']:.4f}，F={metrics['f_stat_m3']:.2f}（{sig(metrics['f_p_m3'])}）。\",\n    f\"加入行业指数后市场因子系数变化：由 {metrics['beta_m1_r_mkt']:.3f} 变为 {metrics['beta_m3_r_mkt']:.3f}，变化 {metrics['beta_mkt_change']:.3f}（相对变化 {metrics['beta_mkt_change_pct']:.2f}%）。\",\n    f\"诊断：VIF（模型3）r_mkt={metrics['vif_m3_r_mkt']:.3f}、r_ind={metrics['vif_m3_r_ind']:.3f}；Breusch-Pagan p值 模型1={metrics['bp_p_m1']:.4g}、模型2={metrics['bp_p_m2']:.4g}、模型3={metrics['bp_p_m3']:.4g}；Jarque-Bera p值 模型1={metrics['jb_p_m1']:.4g}、模型2={metrics['jb_p_m2']:.4g}、模型3={metrics['jb_p_m3']:.4g}。\",\n    f\"相关矩阵：corr(r_stock,r_mkt)={metrics['corr_stock_mkt']:.4f}，corr(r_stock,r_ind)={metrics['corr_stock_ind']:.4f}，corr(r_mkt,r_ind)={metrics['corr_mkt_ind']:.4f}。\",\n    \"数据处理说明：按日期升序、按键（日期）去重保留首条；收益率按题目要求用日简单收益率 pct_change，首行缺失剔除；未做缩尾，收盘价超均值±3σ观测仅报告不剔除；交易日缺口未补齐，三表按日期内连接对齐。\",\n])\n\nresult = {\n    \"task\": \"以上汽集团日简单收益率为因变量，分别对沪深300、汽车行业指数及两者同时做OLS回归，报告系数、标准误、p值与R²并做诊断。\",\n    \"sample_size\": int(len(data)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，采用默认5%；题目要求日简单收益率，与后台规范的对数收益率口径不同，已按题目执行；未提供无风险利率，故未计算超额收益。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "[上汽集团] shape=(2873, 4), columns=['日期', '股票代码', '股票名称', '收盘价']\r\n           日期       股票代码  股票名称    收盘价\r\n0  2015-01-05  600104.SH  上汽集团  14.59\r\n1  2015-01-06  600104.SH  上汽集团  15.24\r\n2  2015-01-07  600104.SH  上汽集团  15.23\r\n[上汽集团] 缺失比例:\r\n日期      0.0\r\n股票代码    0.0\r\n股票名称    0.0\r\n收盘价     0.0\r\n[汽车行业指数] shape=(2871, 3), columns=['日期', '行业名称', '收盘价']\r\n           日期 行业名称      收盘价\r\n0  2015-01-05   汽车  4141.25\r\n1  2015-01-06   汽车  4258.60\r\n2  2015-01-07   汽车  4234.47\r\n[汽车行业指数] 缺失比例:\r\n日期      0.0\r\n行业名称    0.0\r\n收盘价     0.0\r\n[沪深300] shape=(2893, 3), columns=['日期', '指数代码', '收盘价']\r\n           日期       指数代码       收盘价\r\n0  2015-01-05  000300.SH  3641.541\r\n1  2015-01-06  000300.SH  3641.059\r\n2  2015-01-07  000300.SH  3643.790\r\n[沪深300] 缺失比例:\r\n日期      0.0\r\n指数代码    0.0\r\n收盘价     0.0\r\n[上汽集团] 日期解析失败=0, 重复日期=0, 间隔>10天处数=5\r\n[上汽集团] 收盘价描述统计:\r\ncount    2873.000000\r\nmean       16.637842\r\nstd         3.747393\r\nmin         9.200000\r\n25%        13.710000\r\n50%        15.990000\r\n75%        19.010000\r\nmax        27.430000\r\n[汽车行业指数] 日期解析失败=0, 重复日期=0, 间隔>10天处数=5\r\n[汽车行业指数] 收盘价描述统计:\r\ncount    2871.000000\r\nmean     5455.249495\r\nstd      1142.047264\r\nmin      3244.490000\r\n25%      4710.590000\r\n50%      5407.110000\r\n75%      6098.870000\r\nmax      8425.620000\r\n[沪深300] 日期解析失败=0, 重复日期=0, 间隔>10天处数=4\r\n[沪深300] 收盘价描述统计:\r\ncount    2893.000000\r\nmean     3992.043821\r\nstd       584.388107\r\nmin      2853.756000\r\n25%      3536.199000\r\n50%      3899.775000\r\n75%      4438.184000\r\nmax      5807.719000\r\n去重留痕：去重前总行数=8637, 去重后总行数=8637, 删除=0\r\n[上汽集团] 收盘价超出均值±3σ的观测数=0（不剔除，未做缩尾）\r\n[汽车行业指数] 收盘价超出均值±3σ的观测数=0（不剔除，未做缩尾）\r\n[沪深300] 收盘价超出均值±3σ的观测数=3（不剔除，未做缩尾）\r\n合并后样本=2851, 剔除首行/缺失后样本=2850\r\n样本期: 2015-01-06 至 2026-11-30\r\n描述统计（收益率，小数单位）:\r\n          count      mean       std       min       25%       50%       75%       max      skew      kurt\r\nr_stock  2850.0  0.000023  0.019960 -0.100533 -0.009798 -0.000640  0.009228  0.100492  0.309314  4.775443\r\nr_mkt    2850.0  0.000103  0.013482 -0.087477 -0.005981  0.000221  0.006591  0.084826 -0.590196  6.481179\r\nr_ind    2850.0  0.000220  0.017118 -0.100394 -0.008238  0.000602  0.009301  0.088931 -0.517549  3.520264\r\n相关矩阵:\r\n          r_stock     r_mkt     r_ind\r\nr_stock  1.000000  0.566430  0.561403\r\nr_mkt    0.566430  1.000000  0.789504\r\nr_ind    0.561403  0.789504  1.000000\r\n\r\n===== 模型1：r_stock ~ const + r_mkt =====\r\n样本量=2850, R2=0.3208, adj_R2=0.3206, F=1345.44, F_p=1.401e-241\r\nconst: beta=-0.000, se(经典)=0.000, t=-0.21, p=0.8367, se(HC1)=0.000, t(HC1)=-0.21, p(HC1)=0.8367\r\nr_mkt: beta=0.839, se(经典)=0.023, t=36.68, p=0.0000, se(HC1)=0.027, t(HC1)=30.62, p(HC1)=0.0000\r\n\r\n===== 模型2：r_stock ~ const + r_ind =====\r\n样本量=2850, R2=0.3152, adj_R2=0.3149, F=1310.71, F_p=1.96e-236\r\nconst: beta=-0.000, se(经典)=0.000, t=-0.39, p=0.6946, se(HC1)=0.000, t(HC1)=-0.39, p(HC1)=0.6948\r\nr_ind: beta=0.655, se(经典)=0.018, t=36.20, p=0.0000, se(HC1)=0.024, t(HC1)=27.50, p(HC1)=0.0000\r\n\r\n===== 模型3：r_stock ~ const + r_mkt + r_ind =====\r\n样本量=2850, R2=0.3555, adj_R2=0.3550, F=785.08, F_p=2.882e-272\r\nconst: beta=-0.000, se(经典)=0.000, t=-0.35, p=0.7267, se(HC1)=0.000, t(HC1)=-0.35, p(HC1)=0.7266\r\nr_mkt: beta=0.484, se(经典)=0.036, t=13.34, p=0.0000, se(HC1)=0.046, t(HC1)=10.54, p(HC1)=0.0000\r\nr_ind: beta=0.354, se(经典)=0.029, t=12.37, p=0.0000, se(HC1)=0.037, t(HC1)=9.60, p(HC1)=0.0000\r\n\r\n--- 诊断 模型1 ---\r\nVIF(r_mkt)=1.000\r\nBreusch-Pagan LM=0.01, p=0.9161\r\nJarque-Bera=4965.33, p=0\r\n\r\n--- 诊断 模型2 ---\r\nVIF(r_ind)=1.000\r\nBreusch-Pagan LM=1.03, p=0.3099\r\nJarque-Bera=4493.72, p=0\r\n\r\n--- 诊断 模型3 ---\r\nVIF(r_mkt)=2.655\r\nVIF(r_ind)=2.655\r\nBreusch-Pagan LM=0.11, p=0.9472\r\nJarque-Bera=5397.22, p=0\r\nRESULT_JSON: {\"task\": \"以上汽集团日简单收益率为因变量，分别对沪深300、汽车行业指数及两者同时做OLS回归，报告系数、标准误、p值与R²并做诊断。\", \"sample_size\": 2850, \"metrics\": {\"sample_size\": 2850, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"mean_r_stock\": 2.2507360983530817e-05, \"std_r_stock\": 0.019959639452645003, \"corr_stock_mkt\": 0.5664302229466277, \"corr_stock_ind\": 0.561402574676637, \"corr_mkt_ind\": 0.7895037349807076, \"alpha_m1\": -6.354329903906234e-05, \"se_alpha_m1\": 0.0003081797547559244, \"t_alpha_m1\": -0.20618907653225976, \"p_alpha_m1\": 0.8366579581089982, \"beta_m1_r_mkt\": 0.8385845109208927, \"se_beta_m1_r_mkt\": 0.022862064918515442, \"t_beta_m1_r_mkt\": 36.680173637410284, \"p_beta_m1_r_mkt\": 1.4012702091490866e-241, \"se_beta_m1_r_mkt_hc1\": 0.0273907888295443, \"p_beta_m1_r_mkt_hc1\": 3.351783819679022e-178, \"r2_m1\": 0.32084319746736667, \"adj_r2_m1\": 0.32060472948894936, \"f_stat_m1\": 1345.43513807057, \"f_p_m1\": 1.4012702091484346e-241, \"alpha_m2\": -0.00012153843499896116, \"se_alpha_m2\": 0.0003094802024965777, \"t_alpha_m2\": -0.39271796392308855, \"p_alpha_m2\": 0.6945571912831516, \"beta_m2_r_ind\": 0.6545849895025002, \"se_beta_m2_r_ind\": 0.01808057068407724, \"t_beta_m2_r_ind\": 36.20377923573863, \"p_beta_m2_r_ind\": 1.9603203622155524e-236, \"se_beta_m2_r_ind_hc1\": 0.023804193482534538, \"p_beta_m2_r_ind_hc1\": 7.685746917267165e-148, \"r2_m2\": 0.31517285085355895, \"adj_r2_m2\": 0.31493239188265076, \"f_stat_m2\": 1310.713630950098, \"f_p_m2\": 1.960320362216911e-236, \"alpha_m3\": -0.00010497087976099213, \"se_alpha_m3\": 0.00030029264050360866, \"t_alpha_m3\": -0.3495619459236487, \"p_alpha_m3\": 0.7266933280734771, \"beta_m3_r_mkt\": 0.48421352938389056, \"se_beta_m3_r_mkt\": 0.036294474420852894, \"t_beta_m3_r_mkt\": 13.341246487528332, \"p_beta_m3_r_mkt\": 1.9848526853201943e-39, \"se_beta_m3_r_mkt_hc1\": 0.045935111849730946, \"p_beta_m3_r_mkt_hc1\": 1.6349817790648668e-25, \"beta_m3_r_ind\": 0.3535046949283365, \"se_beta_m3_r_ind\": 0.02858457472566397, \"t_beta_m3_r_ind\": 12.366974087284596, \"p_beta_m3_r_ind\": 2.9417398903855194e-34, \"se_beta_m3_r_ind_hc1\": 0.036805361989676835, \"p_beta_m3_r_ind_hc1\": 1.61265512106844e-21, \"r2_m3\": 0.35546774376832857, \"adj_r2_m3\": 0.3550149638201504, \"f_stat_m3\": 785.0783701853017, \"f_p_m3\": 2.8824986892647402e-272, \"vif_m1_r_mkt\": 1.0, \"vif_m2_r_ind\": 1.0, \"vif_m3_r_mkt\": 2.6547461312499974, \"vif_m3_r_ind\": 2.6547461312499983, \"bp_p_m1\": 0.9161280727003507, \"bp_p_m2\": 0.30992778204862675, \"bp_p_m3\": 0.9471853572760228, \"jb_p_m1\": 0.0, \"jb_p_m2\": 0.0, \"jb_p_m3\": 0.0, \"beta_mkt_change\": -0.35437098153700214, \"beta_mkt_change_pct\": -42.2582312124808}, \"conclusion\": \"样本与设定：上汽集团日简单收益率对沪深300与汽车行业指数日简单收益率做OLS，样本期 2015-01-06 至 2026-11-30，有效样本量 2850，含常数项，普通标准误（同时报告HC1稳健标准误），显著性水平5%。\\n模型1（仅沪深300）：alpha=-0.000（se=0.000，t=-0.21，p=0.8367）；beta_r_mkt=0.839（se=0.023，t=36.68，p<0.001；HC1 se=0.027，p<0.001）；R²=0.3208，调整R²=0.3206，F=1345.44（p<0.001）。\\n模型2（仅汽车行业指数）：alpha=-0.000（se=0.000，t=-0.39，p=0.6946）；beta_r_ind=0.655（se=0.018，t=36.20，p<0.001；HC1 se=0.024，p<0.001）；R²=0.3152，调整R²=0.3149，F=1310.71（p<0.001）。\\n模型3（同时含沪深300与汽车行业指数）：alpha=-0.000（se=0.000，t=-0.35，p=0.7267）；beta_r_mkt=0.484（se=0.036，t=13.34，p<0.001；HC1 se=0.046，p<0.001）；beta_r_ind=0.354（se=0.029，t=12.37，p<0.001；HC1 se=0.037，p<0.001）；R²=0.3555，调整R²=0.3550，F=785.08（p<0.001）。\\n加入行业指数后市场因子系数变化：由 0.839 变为 0.484，变化 -0.354（相对变化 -42.26%）。\\n诊断：VIF（模型3）r_mkt=2.655、r_ind=2.655；Breusch-Pagan p值 模型1=0.9161、模型2=0.3099、模型3=0.9472；Jarque-Bera p值 模型1=0、模型2=0、模型3=0。\\n相关矩阵：corr(r_stock,r_mkt)=0.5664，corr(r_stock,r_ind)=0.5614，corr(r_mkt,r_ind)=0.7895。\\n数据处理说明：按日期升序、按键（日期）去重保留首条；收益率按题目要求用日简单收益率 pct_change，首行缺失剔除；未做缩尾，收盘价超均值±3σ观测仅报告不剔除；交易日缺口未补齐，三表按日期内连接对齐。\", \"missing\": \"题目未指定显著性水平，采用默认5%；题目要求日简单收益率，与后台规范的对数收益率口径不同，已按题目执行；未提供无风险利率，故未计算超额收益。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 11756,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:02:35+08:00",
+    "stdout_bytes": 9013,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q064_上汽集团日收盘价.csv",
+      "Q064_汽车行业指数日收盘价.csv",
+      "Q064_沪深300日收盘价.csv"
+    ],
+    "generate_duration_ms": 11756,
+    "exec_duration_ms": 5510,
+    "total_duration_ms": 18165,
+    "executed_at": "2026-12-24T19:02:40+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "132 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 132 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "三模型OLS系数、标准误、p值、R²及市场因子系数变化均已输出",
+      "evidence": [
+        "退出码0，无stderr报错，RESULT_JSON正常输出",
+        "模型1：beta_r_mkt=0.839（se=0.023，p<0.001），R²=0.3208",
+        "模型2：beta_r_ind=0.655（se=0.018，p<0.001），R²=0.3152",
+        "模型3：beta_r_mkt=0.484、beta_r_ind=0.354，R²=0.3555，均含p值",
+        "结论给出市场因子系数由0.839变为0.484，变化-0.354（-42.26%）"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 899,
+      "usage": {
+        "prompt_tokens": 10883,
+        "completion_tokens": 181,
+        "total_tokens": 11064
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:02:40+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 5510,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"三模型OLS系数、标准误、p值、R²及市场因子系数变化均已输出\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON正常输出\",\"模型1：beta_r_mkt=0.839（se=0.023，p<0.001），R²=0.3208\",\"模型2：beta_r_ind=0.655（se=0.018，p<0.001），R²=0.3152\",\"模型3：beta_r_mkt=0.484、beta_r_ind=0.354，R²=0.3555，均含p值\",\"结论给出市场因子系数由0.839变为0.484，变化-0.354（-42.26%）\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜三模型OLS系数、标准误、p值、R²及市场因子系数变化均已输出",
+    "decide_duration_ms": 899,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:02:41+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：27 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:02:41+08:00",
+      "attempt_index": 1,
+      "passed_count": 27,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 1
+    }
+  }
+]

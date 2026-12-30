@@ -1,0 +1,56 @@
+{
+  "model": "deepseek",
+  "scenarios": {
+    "10_六项诊断": {
+      "status": "partial",
+      "attempts": 2,
+      "retries": 1,
+      "statuses": [
+        "failed",
+        "success"
+      ],
+      "decisions": [
+        "needs_revision",
+        "completed"
+      ],
+      "fix_explanations": [
+        "报错原因是 acorr_breusch_godfrey 在当前 statsmodels 版本返回 4 个元素（LM、p、df、F 值），原代码按 3 个解包导致 ValueError。改为用索引安全取值，并对 het_white、jarque_bera 同样按索引取值，避免版本差异；其余分析逻辑与检验步骤保持不变。"
+      ],
+      "changed_points": [
+        [
+          "BG 检验返回值改为按索引取值，不再固定 3 元解包",
+          "White 与 Jarque-Bera 返回值同样改为索引取值，增强版本兼容性",
+          "保留全部检验与 RESULT_JSON 输出逻辑不变"
+        ]
+      ],
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 1,
+        "max_retries": 3,
+        "attempt_no": 2,
+        "status": "repaired",
+        "reason": "第 1 次自动修正后，A10 判断任务已完成：代码正常执行并输出全部8个字段及文字结论",
+        "fix_calls": 1,
+        "last_fix": {
+          "status": "repaired",
+          "ok": true,
+          "error_code": "",
+          "error_message": "",
+          "explanation": "报错原因是 acorr_breusch_godfrey 在当前 statsmodels 版本返回 4 个元素（LM、p、df、F 值），原代码按 3 个解包导致 ValueError。改为用索引安全取值，并对 het_white、jarque_bera 同样按索引取值，避免版本差异；其余分析逻辑与检验步骤保持不变。",
+          "changed_points": [
+            "BG 检验返回值改为按索引取值，不再固定 3 元解包",
+            "White 与 Jarque-Bera 返回值同样改为索引取值，增强版本兼容性",
+            "保留全部检验与 RESULT_JSON 输出逻辑不变"
+          ],
+          "unresolved_issues": [],
+          "latency_ms": 6090,
+          "model": "deepseek",
+          "created_at": "2026-12-20T22:05:52+08:00",
+          "attempt_no": 2
+        },
+        "run_status": "succeeded",
+        "finished_at": "2026-12-20T22:06:10+08:00"
+      }
+    }
+  }
+}

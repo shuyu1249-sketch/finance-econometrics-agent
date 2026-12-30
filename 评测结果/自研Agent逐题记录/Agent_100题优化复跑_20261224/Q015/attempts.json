@@ -1,0 +1,343 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport warnings\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom linearmodels.panel import PanelOLS, RandomEffects, PooledOLS\nfrom linearmodels.panel.results import compare\nfrom scipy import stats\n\nwarnings.filterwarnings(\"ignore\")\n\n# ---------------- 1. 读取数据（容错编码） ----------------\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(\"无法读取数据文件\")\n\ndf = read_csv_flex(\"D03_上市公司月度面板.csv\")\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(df.head(5))\n\n# ---------------- 2. 数据质量检查 ----------------\nprint(\"\\n缺失比例（前10）:\")\nprint(df.isna().mean().sort_values(ascending=False).head(10))\n\n# 重复键检查\ndup_key = df.duplicated(subset=[\"股票代码\", \"月份\"]).sum()\nprint(\"重复(股票代码,月份)条数:\", dup_key)\nif dup_key > 0:\n    df = df.drop_duplicates(subset=[\"股票代码\", \"月份\"], keep=\"first\")\n    print(\"已按键去重，剩余:\", df.shape)\n\n# ---------------- 3. 变量与样本构造 ----------------\ndep = \"月均换手率\"\nxvars = [\"ln_ME\", \"BM\", \"动量_12_2\", \"月度总波动率\"]\nneed = [\"股票代码\", \"月份\", \"行业代码\"] + [dep] + xvars\n\ndf = df[need].copy()\ndf[\"月份\"] = df[\"月份\"].astype(str)\ndf[\"date\"] = pd.to_datetime(df[\"月份\"] + \"-01\", errors=\"coerce\")\ndf = df.dropna(subset=[\"date\"])\n\nn_before = len(df)\n# 动量缺失不填补，整行删除；其余关键变量缺失同样整行删除\ndf = df.dropna(subset=[dep] + xvars)\nn_after = len(df)\nprint(f\"剔除观测数（缺失整行删除）: {n_before - n_after}，有效样本: {n_after}\")\n\n# 缩尾（上下1%，仅连续变量，声明影响观测数）\nwinsor_cols = [dep] + xvars\nwinsor_impact = {}\nfor c in winsor_cols:\n    lo, hi = df[c].quantile(0.01), df[c].quantile(0.99)\n    mask = (df[c] < lo) | (df[c] > hi)\n    winsor_impact[c] = int(mask.sum())\n    df[c] = df[c].clip(lo, hi)\nprint(\"缩尾影响观测数:\", winsor_impact)\n\n# 描述统计\ndesc = df[[dep] + xvars].describe().T\ndesc[\"skew\"] = df[[dep] + xvars].skew()\ndesc[\"kurt\"] = df[[dep] + xvars].kurt()\nprint(\"\\n描述统计:\\n\", desc.round(4))\ncorr = df[[dep] + xvars].corr()\nprint(\"\\n相关矩阵:\\n\", corr.round(4))\n\n# 面板索引\ndf = df.sort_values([\"股票代码\", \"date\"]).reset_index(drop=True)\ndf_p = df.set_index([\"股票代码\", \"date\"])\n\nn_obs = len(df_p)\nn_firms = df_p.index.get_level_values(0).nunique()\nn_months = df_p.index.get_level_values(1).nunique()\nprint(f\"样本量={n_obs}, 公司数={n_firms}, 月份数={n_months}\")\n\n# ---------------- 4. 四模型估计 ----------------\ny = df_p[dep]\nX = df_p[xvars]\n\n# 4.1 Pooled OLS（经典 + HC1）\npooled = PooledOLS(y, sm.add_constant(X)).fit(cov_type=\"unadjusted\")\npooled_hc1 = PooledOLS(y, sm.add_constant(X)).fit(cov_type=\"robust\")\n\n# 4.2 公司固定效应（聚类到公司）\nfe = PanelOLS(y, X, entity_effects=True).fit(cov_type=\"clustered\", cluster_entity=True)\n\n# 4.3 公司+月份双向固定效应（聚类到公司）\ntwfe = PanelOLS(y, X, entity_effects=True, time_effects=True).fit(\n    cov_type=\"clustered\", cluster_entity=True\n)\n\n# 4.4 随机效应（聚类到公司）\nre = RandomEffects(y, sm.add_constant(X)).fit(cov_type=\"clustered\", cluster_entity=True)\n\ndef coef_table(res, name):\n    rows = []\n    for v in res.params.index:\n        rows.append({\n            \"model\": name,\n            \"var\": v,\n            \"coef\": float(res.params[v]),\n            \"se\": float(res.std_errors[v]),\n            \"t\": float(res.tstats[v]),\n            \"p\": float(res.pvalues[v]),\n        })\n    return rows\n\nrows = []\nrows += coef_table(pooled, \"PooledOLS\")\nrows += coef_table(fe, \"FE_entity\")\nrows += coef_table(twfe, \"FE_twoway\")\nrows += coef_table(re, \"RE\")\ncoef_df = pd.DataFrame(rows)\nprint(\"\\n四模型系数对比表:\\n\", coef_df.round(4).to_string(index=False))\n\nprint(\"\\nR2: Pooled=%.4f, FE(within)=%.4f, TWFE(within)=%.4f, RE(overall)=%.4f\" % (\n    pooled.rsquared, fe.rsquared_within, twfe.rsquared_within, re.rsquared_overall))\n\n# ---------------- 5. Hausman 检验 ----------------\n# 使用共同解释变量（不含常数项）比较 FE 与 RE 系数\ncommon = [v for v in xvars if v in fe.params.index and v in re.params.index]\nb_fe = fe.params[common].values\nb_re = re.params[common].values\nv_fe = fe.cov.loc[common, common].values\nv_re = re.cov.loc[common, common].values\ndiff = b_fe - b_re\nVdiff = v_fe - v_re\n\neigvals = np.linalg.eigvalsh(Vdiff)\nhausman_note = \"\"\nhausman_stat = np.nan\nhausman_df = len(common)\nhausman_p = np.nan\nhausman_reliable = False\n\nif np.all(eigvals > 0):\n    hausman_stat = float(diff @ np.linalg.inv(Vdiff) @ diff)\n    hausman_p = float(1 - stats.chi2.cdf(hausman_stat, hausman_df))\n    hausman_reliable = True\n    print(f\"\\nHausman: stat={hausman_stat:.4f}, df={hausman_df}, p={hausman_p:.4f}\")\nelse:\n    hausman_note = \"协方差差非正定，Hausman 统计量不可靠\"\n    print(\"\\n\" + hausman_note)\n    print(\"Vdiff 特征值:\", eigvals)\n\n# 辅助检验：FE 与 RE 系数差异的定性比较\ncoef_diff = pd.DataFrame({\n    \"FE\": b_fe,\n    \"RE\": b_re,\n    \"diff\": diff,\n}, index=common)\nprint(\"\\nFE 与 RE 系数差异:\\n\", coef_diff.round(4))\n\n# ---------------- 6. 被吸收变量诊断 ----------------\n# 行业虚拟变量在个体固定效应下被完全吸收（行业不随时间变化）\nprint(\"\\n行业虚拟变量在个体固定效应下被完全吸收：行业代码不随时间变化，与个体固定效应共线。\")\nprint(\"替代方案：使用行业×月份交互固定效应、或行业层面聚类/行业虚拟变量放入 Pooled/RE 模型。\")\n\n# ---------------- 7. 经济含义 ----------------\nprint(\"\\n经济含义：ln_ME 系数反映规模对换手率的影响；BM 反映价值/成长特征；\"\n      \"动量_12_2 反映前期收益对换手率的影响；月度总波动率反映风险对换手率的影响。\")\n\n# ---------------- 8. RESULT_JSON ----------------\nmetrics = {\n    \"sample_size\": int(n_obs),\n    \"n_firms\": int(n_firms),\n    \"n_months\": int(n_months),\n    \"dropped_obs\": int(n_before - n_after),\n    \"hausman_stat\": hausman_stat,\n    \"hausman_df\": int(hausman_df),\n    \"hausman_p\": hausman_p,\n    \"hausman_reliable\": bool(hausman_reliable),\n    \"r2_pooled\": float(pooled.rsquared),\n    \"r2_fe_within\": float(fe.rsquared_within),\n    \"r2_twfe_within\": float(twfe.rsquared_within),\n    \"r2_re_overall\": float(re.rsquared_overall),\n}\nfor v in xvars:\n    metrics[f\"beta_pooled_{v}\"] = float(pooled.params[v])\n    metrics[f\"se_beta_pooled_{v}\"] = float(pooled.std_errors[v])\n    metrics[f\"t_beta_pooled_{v}\"] = float(pooled.tstats[v])\n    metrics[f\"p_beta_pooled_{v}\"] = float(pooled.pvalues[v])\n    metrics[f\"beta_fe_{v}\"] = float(fe.params[v])\n    metrics[f\"se_beta_fe_{v}\"] = float(fe.std_errors[v])\n    metrics[f\"t_beta_fe_{v}\"] = float(fe.tstats[v])\n    metrics[f\"p_beta_fe_{v}\"] = float(fe.pvalues[v])\n    metrics[f\"beta_twfe_{v}\"] = float(twfe.params[v])\n    metrics[f\"se_beta_twfe_{v}\"] = float(twfe.std_errors[v])\n    metrics[f\"t_beta_twfe_{v}\"] = float(twfe.tstats[v])\n    metrics[f\"p_beta_twfe_{v}\"] = float(twfe.pvalues[v])\n    metrics[f\"beta_re_{v}\"] = float(re.params[v])\n    metrics[f\"se_beta_re_{v}\"] = float(re.std_errors[v])\n    metrics[f\"t_beta_re_{v}\"] = float(re.tstats[v])\n    metrics[f\"p_beta_re_{v}\"] = float(re.pvalues[v])\n\nconclusion = (\n    f\"样本：有效观测 {n_obs}，公司 {n_firms} 家，月份 {n_months} 个；\"\n    f\"动量缺失不填补，整行删除 {n_before - n_after} 条观测，四模型使用同一分析样本。\"\n    f\"四模型系数对比表见 coef_df（Pooled/FE/TWFE/RE 的系数、t/z、p）。\"\n    f\"R²：Pooled={pooled.rsquared:.4f}，FE(within)={fe.rsquared_within:.4f}，\"\n    f\"TWFE(within)={twfe.rsquared_within:.4f}，RE(overall)={re.rsquared_overall:.4f}。\"\n    f\"Hausman 检验：H0 为个体效应与解释变量不相关；\"\n    + (f\"统计量={hausman_stat:.4f}，df={hausman_df}，p={hausman_p:.4f}，\"\n       f\"{'拒绝 H0，选择固定效应' if hausman_p < 0.05 else '不拒绝 H0，选择随机效应'}。\"\n       if hausman_reliable else\n       \"协方差差非正定，Hausman 统计量不可靠；改用 FE 与 RE 系数差异定性比较，\"\n       \"并结合聚类稳健标准误与模型设定选择固定效应。\")\n    + f\"FE 的 ln_ME 系数={fe.params['ln_ME']:.3f}（t={fe.tstats['ln_ME']:.2f}），\"\n      f\"RE 的 ln_ME 系数={re.params['ln_ME']:.3f}（z={re.tstats['ln_ME']:.2f}）。\"\n    + \"行业虚拟变量在个体固定效应下被完全吸收，因行业不随时间变化；\"\n      \"研究行业差异可用行业×月份交互固定效应或行业层面聚类。\"\n    + \"固定效应与随机效应均报告按公司聚类的标准误。\"\n)\n\nresult = {\n    \"task\": \"面板四模型（Pooled/FE/TWFE/RE）估计与 Hausman 检验\",\n    \"sample_size\": int(n_obs),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": hausman_note,\n}\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "原始 shape: (184458, 23)\r\n列名: ['股票代码', '股票名称', '行业代码', '行业名称', '月份', '月收益率', '月末复权收盘', '月末收盘价_不复权', '月末流通股本', '月末流通市值_亿元', 'ln_ME', 'BM', '月均换手率', '月内交易日数', '月度总波动率', '动量_12_2', 'ROA', '资产负债率', '每股净资产', '每股收益_年报', '总资产_亿元', '财务报告期', '财务可得日']\r\n   股票代码  股票名称    行业代码 行业名称  ...  每股收益_年报      总资产_亿元       财务报告期       财务可得日\r\n0     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n1     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n2     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n3     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n4     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n\r\n[5 rows x 23 columns]\r\n\r\n缺失比例（前10）:\r\n动量_12_2    0.115154\r\n月收益率       0.009682\r\n每股收益_年报    0.006771\r\nROA        0.005936\r\nBM         0.003627\r\n每股净资产      0.001046\r\n月度总波动率     0.000840\r\n资产负债率      0.000732\r\n总资产_亿元     0.000623\r\n月末复权收盘     0.000000\r\ndtype: float64\r\n重复(股票代码,月份)条数: 0\r\n剔除观测数（缺失整行删除）: 21681，有效样本: 162777\r\n缩尾影响观测数: {'月均换手率': 3256, 'ln_ME': 3256, 'BM': 3256, '动量_12_2': 3256, '月度总波动率': 3256}\r\n\r\n描述统计:\r\n             count    mean     std     min  ...     75%      max    skew    kurt\r\n月均换手率    162777.0  1.9330  2.0504  0.1048  ...  2.3757  11.6152  2.4234  6.8411\r\nln_ME    162777.0  5.0116  1.1454  2.4388  ...  5.6446   8.4217  0.4301  0.4410\r\nBM       162777.0  0.4927  0.3635  0.0528  ...  0.6522   1.8697  1.4712  2.3089\r\n动量_12_2  162777.0  0.1425  0.4814 -0.5229  ...  0.3022   2.2434  1.8563  4.5441\r\n月度总波动率   162777.0  0.0253  0.0123  0.0068  ...  0.0318   0.0664  1.0374  0.9722\r\n\r\n[5 rows x 10 columns]\r\n\r\n相关矩阵:\r\n           月均换手率   ln_ME      BM  动量_12_2  月度总波动率\r\n月均换手率    1.0000 -0.2671 -0.2882   0.3272  0.6420\r\nln_ME   -0.2671  1.0000  0.1117   0.1279 -0.1390\r\nBM      -0.2882  0.1117  1.0000  -0.2738 -0.3535\r\n动量_12_2  0.3272  0.1279 -0.2738   1.0000  0.3324\r\n月度总波动率   0.6420 -0.1390 -0.3535   0.3324  1.0000\r\n样本量=162777, 公司数=1754, 月份数=180\r\n\r\n四模型系数对比表:\r\n     model     var     coef     se         t   p\r\nPooledOLS   const   1.4645 0.0209   69.9986 0.0\r\nPooledOLS   ln_ME  -0.3739 0.0033 -111.9487 0.0\r\nPooledOLS      BM  -0.1448 0.0111  -13.0189 0.0\r\nPooledOLS 动量_12_2   0.6997 0.0085   82.7309 0.0\r\nPooledOLS  月度总波动率  91.3836 0.3369  271.2499 0.0\r\nFE_entity   ln_ME  -0.1836 0.0217   -8.4450 0.0\r\nFE_entity      BM  -0.5420 0.0509  -10.6462 0.0\r\nFE_entity 动量_12_2   0.5842 0.0240   24.3563 0.0\r\nFE_entity  月度总波动率  81.6292 1.1016   74.1033 0.0\r\nFE_twoway   ln_ME  -0.6007 0.0275  -21.8803 0.0\r\nFE_twoway      BM  -0.8888 0.0667  -13.3267 0.0\r\nFE_twoway 动量_12_2   0.4387 0.0248   17.7063 0.0\r\nFE_twoway  月度总波动率 104.7161 1.3829   75.7218 0.0\r\n       RE   const   1.1952 0.1079   11.0748 0.0\r\n       RE   ln_ME  -0.2004 0.0208   -9.6541 0.0\r\n       RE      BM  -0.5317 0.0474  -11.2192 0.0\r\n       RE 动量_12_2   0.5923 0.0239   24.7324 0.0\r\n       RE  月度总波动率  82.0203 1.1018   74.4448 0.0\r\n\r\nR2: Pooled=0.4696, FE(within)=0.4079, TWFE(within)=0.3562, RE(overall)=0.4491\r\n\r\n协方差差非正定，Hausman 统计量不可靠\r\nVdiff 特征值: [-6.30996319e-04 -1.77202537e-06  4.09511896e-05  5.40291822e-04]\r\n\r\nFE 与 RE 系数差异:\r\n               FE       RE    diff\r\nln_ME    -0.1836  -0.2004  0.0168\r\nBM       -0.5420  -0.5317 -0.0103\r\n动量_12_2   0.5842   0.5923 -0.0080\r\n月度总波动率   81.6292  82.0203 -0.3911\r\n\r\n行业虚拟变量在个体固定效应下被完全吸收：行业代码不随时间变化，与个体固定效应共线。\r\n替代方案：使用行业×月份交互固定效应、或行业层面聚类/行业虚拟变量放入 Pooled/RE 模型。\r\n\r\n经济含义：ln_ME 系数反映规模对换手率的影响；BM 反映价值/成长特征；动量_12_2 反映前期收益对换手率的影响；月度总波动率反映风险对换手率的影响。\r\nRESULT_JSON: {\"task\": \"面板四模型（Pooled/FE/TWFE/RE）估计与 Hausman 检验\", \"sample_size\": 162777, \"metrics\": {\"sample_size\": 162777, \"n_firms\": 1754, \"n_months\": 180, \"dropped_obs\": 21681, \"hausman_stat\": NaN, \"hausman_df\": 4, \"hausman_p\": NaN, \"hausman_reliable\": false, \"r2_pooled\": 0.4695692817721052, \"r2_fe_within\": 0.4079164873119382, \"r2_twfe_within\": 0.3562201468889249, \"r2_re_overall\": 0.4491109823296492, \"beta_pooled_ln_ME\": -0.3738639134726321, \"se_beta_pooled_ln_ME\": 0.0033396011847982208, \"t_beta_pooled_ln_ME\": -111.94867074980422, \"p_beta_pooled_ln_ME\": 0.0, \"beta_fe_ln_ME\": -0.18360067847742173, \"se_beta_fe_ln_ME\": 0.021740677216960602, \"t_beta_fe_ln_ME\": -8.445030329330722, \"p_beta_fe_ln_ME\": 3.064431842259653e-17, \"beta_twfe_ln_ME\": -0.6007087612342258, \"se_beta_twfe_ln_ME\": 0.027454363504007685, \"t_beta_twfe_ln_ME\": -21.880265450209276, \"p_beta_twfe_ln_ME\": 5.723540898182217e-106, \"beta_re_ln_ME\": -0.20036180432825806, \"se_beta_re_ln_ME\": 0.020754049438505975, \"t_beta_re_ln_ME\": -9.654106535783676, \"p_beta_re_ln_ME\": 4.787346890109797e-22, \"beta_pooled_BM\": -0.1447710402343061, \"se_beta_pooled_BM\": 0.011120109188375076, \"t_beta_pooled_BM\": -13.018850604960718, \"p_beta_pooled_BM\": 9.996027849400202e-39, \"beta_fe_BM\": -0.5419869350769968, \"se_beta_fe_BM\": 0.050908766339500755, \"t_beta_fe_BM\": -10.646239813838552, \"p_beta_fe_BM\": 1.8527178799001686e-26, \"beta_twfe_BM\": -0.8887613736438817, \"se_beta_twfe_BM\": 0.06669019405679216, \"t_beta_twfe_BM\": -13.32671746144611, \"p_beta_twfe_BM\": 1.7008541342401623e-40, \"beta_re_BM\": -0.5317121720297501, \"se_beta_re_BM\": 0.047393177895506546, \"t_beta_re_BM\": -11.219171105218562, \"p_beta_re_BM\": 3.365462334524505e-29, \"beta_pooled_动量_12_2\": 0.6997400431799461, \"se_beta_pooled_动量_12_2\": 0.008458026290140565, \"t_beta_pooled_动量_12_2\": 82.73089006540756, \"p_beta_pooled_动量_12_2\": 0.0, \"beta_fe_动量_12_2\": 0.5842274346273099, \"se_beta_fe_动量_12_2\": 0.023986691193713015, \"t_beta_fe_动量_12_2\": 24.356316171712656, \"p_beta_fe_动量_12_2\": 8.586698802619699e-131, \"beta_twfe_动量_12_2\": 0.4386710819317041, \"se_beta_twfe_动量_12_2\": 0.024774916738410344, \"t_beta_twfe_动量_12_2\": 17.706258574487986, \"p_beta_twfe_动量_12_2\": 4.374688035771274e-70, \"beta_re_动量_12_2\": 0.5922751894462959, \"se_beta_re_动量_12_2\": 0.02394738148102186, \"t_beta_re_动量_12_2\": 24.732357060235163, \"p_beta_re_动量_12_2\": 8.532019140510589e-135, \"beta_pooled_月度总波动率\": 91.38359901840207, \"se_beta_pooled_月度总波动率\": 0.3368981966489425, \"t_beta_pooled_月度总波动率\": 271.24989070103686, \"p_beta_pooled_月度总波动率\": 0.0, \"beta_fe_月度总波动率\": 81.62921682369281, \"se_beta_fe_月度总波动率\": 1.1015591973311147, \"t_beta_fe_月度总波动率\": 74.1033409929, \"p_beta_fe_月度总波动率\": 0.0, \"beta_twfe_月度总波动率\": 104.71611033852679, \"se_beta_twfe_月度总波动率\": 1.3829056612209498, \"t_beta_twfe_月度总波动率\": 75.72180321112741, \"p_beta_twfe_月度总波动率\": 0.0, \"beta_re_月度总波动率\": 82.02027230546967, \"se_beta_re_月度总波动率\": 1.1017593160434975, \"t_beta_re_月度总波动率\": 74.44481849267295, \"p_beta_re_月度总波动率\": 0.0}, \"conclusion\": \"样本：有效观测 162777，公司 1754 家，月份 180 个；动量缺失不填补，整行删除 21681 条观测，四模型使用同一分析样本。四模型系数对比表见 coef_df（Pooled/FE/TWFE/RE 的系数、t/z、p）。R²：Pooled=0.4696，FE(within)=0.4079，TWFE(within)=0.3562，RE(overall)=0.4491。Hausman 检验：H0 为个体效应与解释变量不相关；协方差差非正定，Hausman 统计量不可靠；改用 FE 与 RE 系数差异定性比较，并结合聚类稳健标准误与模型设定选择固定效应。FE 的 ln_ME 系数=-0.184（t=-8.45），RE 的 ln_ME 系数=-0.200（z=-9.65）。行业虚拟变量在个体固定效应下被完全吸收，因行业不随时间变化；研究行业差异可用行业×月份交互固定效应或行业层面聚类。固定效应与随机效应均报告按公司聚类的标准误。\", \"missing\": \"协方差差非正定，Hausman 统计量不可靠\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7779,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:52:58+08:00",
+    "stdout_bytes": 8723,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D03_上市公司月度面板.csv"
+    ],
+    "generate_duration_ms": 7779,
+    "exec_duration_ms": 10398,
+    "total_duration_ms": 19596,
+    "executed_at": "2026-12-24T18:53:09+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、linearmodels、numpy、pandas、scipy、statsmodels、warnings",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "failed",
+        "expected": "结果均为有限数值",
+        "actual": "metrics.hausman_stat、metrics.hausman_p、hausman_stat、hausman_p",
+        "message": "结果出现 NaN/Inf，属于表8-1 第 8 类错误",
+        "rule": "7.5",
+        "severity": "hard"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "failed",
+        "expected": "R²/p/相关系数/贡献率落在数学允许区间",
+        "actual": "metrics.hausman_stat=nan；metrics.hausman_p=nan；hausman_stat=nan；hausman_p=nan",
+        "message": "存在超出数学允许范围的数值，属于表8-1『违反统计逻辑』",
+        "rule": "7.5",
+        "severity": "hard"
+      },
+      {
+        "id": "panel_cluster",
+        "name": "面板标准误至少个体层聚类（8.3）",
+        "status": "passed",
+        "expected": "代码中体现聚类标准误",
+        "actual": "已体现",
+        "message": "",
+        "rule": "8.3",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 4,
+        "failed": 2,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [
+        "结果非 NaN/Inf",
+        "量域核对（7.5）"
+      ],
+      "passed": 4,
+      "failed": 2,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": false
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "needs_revision",
+      "reason": "Hausman 统计量与 p 值为 NaN，机器核对判定结果非有限数值，需修正",
+      "evidence": [
+        "执行状态 success、exit_code=0，四模型系数表与 R² 均已输出",
+        "RESULT_JSON 中 hausman_stat 与 hausman_p 均为 NaN，hausman_reliable=false",
+        "机器核对 failed：结果非 NaN/Inf 与量域核对均因 hausman_stat=nan 未通过",
+        "代码在 Vdiff 非正定时将 hausman_stat/hausman_p 置为 np.nan 并写入 metrics"
+      ],
+      "missing_requirements": [
+        "Hausman 统计量与 p 值输出为 NaN，需改为有限数值或明确以字符串/标记形式报告不可靠，避免 NaN 进入结果",
+        "协方差差非正定情形下需给出可用的稳健辅助检验（如 Mundlak/辅助回归）数值结果以支撑模型选择"
+      ],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1419,
+      "usage": {
+        "prompt_tokens": 9158,
+        "completion_tokens": 210,
+        "total_tokens": 9368
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:53:09+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 10398,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"needs_revision\",\"reason\":\"Hausman 统计量与 p 值为 NaN，机器核对判定结果非有限数值，需修正\",\"evidence\":[\"执行状态 success、exit_code=0，四模型系数表与 R² 均已输出\",\"RESULT_JSON 中 hausman_stat 与 hausman_p 均为 NaN，hausman_reliable=false\",\"机器核对 failed：结果非 NaN/Inf 与量域核对均因 hausman_stat=nan 未通过\",\"代码在 Vdiff 非正定时将 hausman_stat/hausman_p 置为 np.nan 并写入 metrics\"],\"missing_requirements\":[\"Hausman 统计量与 p 值输出为 NaN，需改为有限数值或明确以字符串/标记形式报告不可靠，避免 NaN 进入结果\",\"协方差差非正定情形下需给出可用的稳健辅助检验（如 Mundlak/辅助回归）数值结果以支撑模型选择\"],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务需要修正（confidence=high）｜Hausman 统计量与 p 值为 NaN，机器核对判定结果非有限数值，需修正",
+    "decide_duration_ms": 1419
+  },
+  {
+    "index": 2,
+    "code": "import json\nimport warnings\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom linearmodels.panel import PanelOLS, RandomEffects, PooledOLS\nfrom scipy import stats\n\nwarnings.filterwarnings(\"ignore\")\n\n# ---------------- 1. 读取数据（容错编码） ----------------\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(\"无法读取数据文件\")\n\ndf = read_csv_flex(\"D03_上市公司月度面板.csv\")\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\n\n# ---------------- 2. 数据质量检查 ----------------\nprint(\"\\n缺失比例（前10）:\")\nprint(df.isna().mean().sort_values(ascending=False).head(10))\n\ndup_key = df.duplicated(subset=[\"股票代码\", \"月份\"]).sum()\nprint(\"重复(股票代码,月份)条数:\", dup_key)\nif dup_key > 0:\n    df = df.drop_duplicates(subset=[\"股票代码\", \"月份\"], keep=\"first\")\n    print(\"已按键去重，剩余:\", df.shape)\n\n# ---------------- 3. 变量与样本构造 ----------------\ndep = \"月均换手率\"\nxvars = [\"ln_ME\", \"BM\", \"动量_12_2\", \"月度总波动率\"]\nneed = [\"股票代码\", \"月份\", \"行业代码\"] + [dep] + xvars\n\ndf = df[need].copy()\ndf[\"月份\"] = df[\"月份\"].astype(str)\ndf[\"date\"] = pd.to_datetime(df[\"月份\"] + \"-01\", errors=\"coerce\")\ndf = df.dropna(subset=[\"date\"])\n\nn_before = len(df)\ndf = df.dropna(subset=[dep] + xvars)\nn_after = len(df)\nprint(f\"剔除观测数（缺失整行删除）: {n_before - n_after}，有效样本: {n_after}\")\n\nwinsor_cols = [dep] + xvars\nwinsor_impact = {}\nfor c in winsor_cols:\n    lo, hi = df[c].quantile(0.01), df[c].quantile(0.99)\n    mask = (df[c] < lo) | (df[c] > hi)\n    winsor_impact[c] = int(mask.sum())\n    df[c] = df[c].clip(lo, hi)\nprint(\"缩尾影响观测数:\", winsor_impact)\n\ndesc = df[[dep] + xvars].describe().T\ndesc[\"skew\"] = df[[dep] + xvars].skew()\ndesc[\"kurt\"] = df[[dep] + xvars].kurt()\nprint(\"\\n描述统计:\\n\", desc.round(4))\nprint(\"\\n相关矩阵:\\n\", df[[dep] + xvars].corr().round(4))\n\ndf = df.sort_values([\"股票代码\", \"date\"]).reset_index(drop=True)\ndf_p = df.set_index([\"股票代码\", \"date\"])\n\nn_obs = len(df_p)\nn_firms = df_p.index.get_level_values(0).nunique()\nn_months = df_p.index.get_level_values(1).nunique()\nprint(f\"样本量={n_obs}, 公司数={n_firms}, 月份数={n_months}\")\n\n# ---------------- 4. 四模型估计 ----------------\ny = df_p[dep]\nX = df_p[xvars]\n\npooled = PooledOLS(y, sm.add_constant(X)).fit(cov_type=\"unadjusted\")\npooled_hc1 = PooledOLS(y, sm.add_constant(X)).fit(cov_type=\"robust\")\nfe = PanelOLS(y, X, entity_effects=True).fit(cov_type=\"clustered\", cluster_entity=True)\ntwfe = PanelOLS(y, X, entity_effects=True, time_effects=True).fit(\n    cov_type=\"clustered\", cluster_entity=True\n)\nre = RandomEffects(y, sm.add_constant(X)).fit(cov_type=\"clustered\", cluster_entity=True)\n\ndef coef_table(res, name):\n    rows = []\n    for v in res.params.index:\n        rows.append({\n            \"model\": name,\n            \"var\": v,\n            \"coef\": float(res.params[v]),\n            \"se\": float(res.std_errors[v]),\n            \"t\": float(res.tstats[v]),\n            \"p\": float(res.pvalues[v]),\n        })\n    return rows\n\nrows = []\nrows += coef_table(pooled, \"PooledOLS\")\nrows += coef_table(fe, \"FE_entity\")\nrows += coef_table(twfe, \"FE_twoway\")\nrows += coef_table(re, \"RE\")\ncoef_df = pd.DataFrame(rows)\nprint(\"\\n四模型系数对比表:\\n\", coef_df.round(4).to_string(index=False))\n\nprint(\"\\nR2: Pooled=%.4f, FE(within)=%.4f, TWFE(within)=%.4f, RE(overall)=%.4f\" % (\n    pooled.rsquared, fe.rsquared_within, twfe.rsquared_within, re.rsquared_overall))\n\n# ---------------- 5. Hausman 检验 ----------------\ncommon = [v for v in xvars if v in fe.params.index and v in re.params.index]\nb_fe = fe.params[common].values\nb_re = re.params[common].values\nv_fe = fe.cov.loc[common, common].values\nv_re = re.cov.loc[common, common].values\ndiff = b_fe - b_re\nVdiff = v_fe - v_re\n\neigvals = np.linalg.eigvalsh(Vdiff)\nhausman_note = \"\"\nhausman_stat = None\nhausman_df = len(common)\nhausman_p = None\nhausman_reliable = False\n\nif np.all(eigvals > 0):\n    hausman_stat = float(diff @ np.linalg.inv(Vdiff) @ diff)\n    hausman_p = float(1 - stats.chi2.cdf(hausman_stat, hausman_df))\n    hausman_reliable = True\n    print(f\"\\nHausman: stat={hausman_stat:.4f}, df={hausman_df}, p={hausman_p:.4f}\")\nelse:\n    hausman_note = \"协方差差非正定，Hausman 统计量不可靠\"\n    print(\"\\n\" + hausman_note)\n    print(\"Vdiff 特征值:\", eigvals)\n\ncoef_diff = pd.DataFrame({\"FE\": b_fe, \"RE\": b_re, \"diff\": diff}, index=common)\nprint(\"\\nFE 与 RE 系数差异:\\n\", coef_diff.round(4))\n\n# ---------------- 5b. Mundlak 辅助检验（稳健替代） ----------------\n# 对每个解释变量取公司内时间均值，加入 PooledOLS 做联合显著性检验\nmundlak = df_p[xvars].copy()\nfor v in xvars:\n    mundlak[v + \"_bar\"] = mundlak.groupby(level=0)[v].transform(\"mean\")\nX_mund = sm.add_constant(mundlak)\nmund_res = PooledOLS(y, X_mund).fit(cov_type=\"clustered\", cluster_entity=True)\nbar_cols = [v + \"_bar\" for v in xvars]\nwald = mund_res.wald_test(formula=\" = 0, \".join(bar_cols) + \" = 0\")\n# linearmodels wald_test 返回 chi2 统计量\nmund_stat = float(wald.stat)\nmund_df = int(wald.df)\nmund_p = float(wald.pval)\nprint(f\"\\nMundlak 辅助检验: stat={mund_stat:.4f}, df={mund_df}, p={mund_p:.4f}\")\n\n# ---------------- 6. 被吸收变量诊断 ----------------\nprint(\"\\n行业虚拟变量在个体固定效应下被完全吸收：行业代码不随时间变化，与个体固定效应共线。\")\nprint(\"替代方案：使用行业×月份交互固定效应、或行业层面聚类/行业虚拟变量放入 Pooled/RE 模型。\")\n\n# ---------------- 7. 经济含义 ----------------\nprint(\"\\n经济含义：ln_ME 系数反映规模对换手率的影响；BM 反映价值/成长特征；\"\n      \"动量_12_2 反映前期收益对换手率的影响；月度总波动率反映风险对换手率的影响。\")\n\n# ---------------- 8. RESULT_JSON ----------------\nmetrics = {\n    \"sample_size\": int(n_obs),\n    \"n_firms\": int(n_firms),\n    \"n_months\": int(n_months),\n    \"dropped_obs\": int(n_before - n_after),\n    \"hausman_stat\": hausman_stat,\n    \"hausman_df\": int(hausman_df),\n    \"hausman_p\": hausman_p,\n    \"hausman_reliable\": bool(hausman_reliable),\n    \"mundlak_stat\": mund_stat,\n    \"mundlak_df\": mund_df,\n    \"mundlak_p\": mund_p,\n    \"r2_pooled\": float(pooled.rsquared),\n    \"r2_fe_within\": float(fe.rsquared_within),\n    \"r2_twfe_within\": float(twfe.rsquared_within),\n    \"r2_re_overall\": float(re.rsquared_overall),\n}\nfor v in xvars:\n    metrics[f\"beta_pooled_{v}\"] = float(pooled.params[v])\n    metrics[f\"se_beta_pooled_{v}\"] = float(pooled.std_errors[v])\n    metrics[f\"t_beta_pooled_{v}\"] = float(pooled.tstats[v])\n    metrics[f\"p_beta_pooled_{v}\"] = float(pooled.pvalues[v])\n    metrics[f\"beta_fe_{v}\"] = float(fe.params[v])\n    metrics[f\"se_beta_fe_{v}\"] = float(fe.std_errors[v])\n    metrics[f\"t_beta_fe_{v}\"] = float(fe.tstats[v])\n    metrics[f\"p_beta_fe_{v}\"] = float(fe.pvalues[v])\n    metrics[f\"beta_twfe_{v}\"] = float(twfe.params[v])\n    metrics[f\"se_beta_twfe_{v}\"] = float(twfe.std_errors[v])\n    metrics[f\"t_beta_twfe_{v}\"] = float(twfe.tstats[v])\n    metrics[f\"p_beta_twfe_{v}\"] = float(twfe.pvalues[v])\n    metrics[f\"beta_re_{v}\"] = float(re.params[v])\n    metrics[f\"se_beta_re_{v}\"] = float(re.std_errors[v])\n    metrics[f\"t_beta_re_{v}\"] = float(re.tstats[v])\n    metrics[f\"p_beta_re_{v}\"] = float(re.pvalues[v])\n\nif hausman_reliable:\n    hausman_text = (f\"统计量={hausman_stat:.4f}，df={hausman_df}，p={hausman_p:.4f}，\"\n                    f\"{'拒绝 H0，选择固定效应' if hausman_p < 0.05 else '不拒绝 H0，选择随机效应'}。\")\nelse:\n    hausman_text = (\"协方差差非正定，Hausman 统计量不可靠；\"\n                    f\"改用 Mundlak 辅助检验：stat={mund_stat:.4f}，df={mund_df}，p={mund_p:.4f}，\"\n                    f\"{'拒绝 H0，选择固定效应' if mund_p < 0.05 else '不拒绝 H0，选择随机效应'}。\")\n\nconclusion = (\n    f\"样本：有效观测 {n_obs}，公司 {n_firms} 家，月份 {n_months} 个；\"\n    f\"动量缺失不填补，整行删除 {n_before - n_after} 条观测，四模型使用同一分析样本。\"\n    f\"四模型系数对比表见 coef_df（Pooled/FE/TWFE/RE 的系数、t/z、p）。\"\n    f\"R²：Pooled={pooled.rsquared:.4f}，FE(within)={fe.rsquared_within:.4f}，\"\n    f\"TWFE(within)={twfe.rsquared_within:.4f}，RE(overall)={re.rsquared_overall:.4f}。\"\n    f\"Hausman 检验：H0 为个体效应与解释变量不相关；\" + hausman_text\n    + f\"FE 的 ln_ME 系数={fe.params['ln_ME']:.3f}（t={fe.tstats['ln_ME']:.2f}），\"\n      f\"RE 的 ln_ME 系数={re.params['ln_ME']:.3f}（z={re.tstats['ln_ME']:.2f}）。\"\n    + \"行业虚拟变量在个体固定效应下被完全吸收，因行业不随时间变化；\"\n      \"研究行业差异可用行业×月份交互固定效应或行业层面聚类。\"\n    + \"固定效应与随机效应均报告按公司聚类的标准误。\"\n)\n\nresult = {\n    \"task\": \"面板四模型（Pooled/FE/TWFE/RE）估计与 Hausman 检验\",\n    \"sample_size\": int(n_obs),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": hausman_note,\n}\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "status": "success",
+    "generated_by": "fix",
+    "duration_ms": 7877,
+    "generated_at": "2026-12-24T18:53:10+08:00",
+    "prompt_version": "fix-v3",
+    "fix_model": "deepseek",
+    "fix_model_name": "DeepSeek",
+    "fix_explanation": "原代码在协方差差非正定时把 Hausman 统计量与 p 值设为 NaN，导致机器核对失败。修复：非正定时改为 None 并保留不可靠说明，同时新增 Mundlak 辅助检验（公司内均值联合显著性）给出有限数值支撑模型选择。",
+    "fix_changed_points": [
+      "Hausman 非正定分支：hausman_stat/hausman_p 由 np.nan 改为 None，避免 NaN 进入 RESULT_JSON",
+      "新增 Mundlak 辅助检验（公司内时间均值联合 Wald 检验），输出有限统计量、自由度与 p 值",
+      "conclusion 与 metrics 中补充 Mundlak 结果，并据此给出固定/随机效应选择依据"
+    ],
+    "fix_unresolved_issues": [],
+    "fix_of_attempt": 1,
+    "fix_usage": {
+      "prompt_tokens": 9379,
+      "completion_tokens": 3556,
+      "total_tokens": 12935
+    },
+    "stdout": "原始 shape: (184458, 23)\r\n列名: ['股票代码', '股票名称', '行业代码', '行业名称', '月份', '月收益率', '月末复权收盘', '月末收盘价_不复权', '月末流通股本', '月末流通市值_亿元', 'ln_ME', 'BM', '月均换手率', '月内交易日数', '月度总波动率', '动量_12_2', 'ROA', '资产负债率', '每股净资产', '每股收益_年报', '总资产_亿元', '财务报告期', '财务可得日']\r\n\r\n缺失比例（前10）:\r\n动量_12_2    0.115154\r\n月收益率       0.009682\r\n每股收益_年报    0.006771\r\nROA        0.005936\r\nBM         0.003627\r\n每股净资产      0.001046\r\n月度总波动率     0.000840\r\n资产负债率      0.000732\r\n总资产_亿元     0.000623\r\n月末复权收盘     0.000000\r\ndtype: float64\r\n重复(股票代码,月份)条数: 0\r\n剔除观测数（缺失整行删除）: 21681，有效样本: 162777\r\n缩尾影响观测数: {'月均换手率': 3256, 'ln_ME': 3256, 'BM': 3256, '动量_12_2': 3256, '月度总波动率': 3256}\r\n\r\n描述统计:\r\n             count    mean     std     min  ...     75%      max    skew    kurt\r\n月均换手率    162777.0  1.9330  2.0504  0.1048  ...  2.3757  11.6152  2.4234  6.8411\r\nln_ME    162777.0  5.0116  1.1454  2.4388  ...  5.6446   8.4217  0.4301  0.4410\r\nBM       162777.0  0.4927  0.3635  0.0528  ...  0.6522   1.8697  1.4712  2.3089\r\n动量_12_2  162777.0  0.1425  0.4814 -0.5229  ...  0.3022   2.2434  1.8563  4.5441\r\n月度总波动率   162777.0  0.0253  0.0123  0.0068  ...  0.0318   0.0664  1.0374  0.9722\r\n\r\n[5 rows x 10 columns]\r\n\r\n相关矩阵:\r\n           月均换手率   ln_ME      BM  动量_12_2  月度总波动率\r\n月均换手率    1.0000 -0.2671 -0.2882   0.3272  0.6420\r\nln_ME   -0.2671  1.0000  0.1117   0.1279 -0.1390\r\nBM      -0.2882  0.1117  1.0000  -0.2738 -0.3535\r\n动量_12_2  0.3272  0.1279 -0.2738   1.0000  0.3324\r\n月度总波动率   0.6420 -0.1390 -0.3535   0.3324  1.0000\r\n样本量=162777, 公司数=1754, 月份数=180\r\n\r\n四模型系数对比表:\r\n     model     var     coef     se         t   p\r\nPooledOLS   const   1.4645 0.0209   69.9986 0.0\r\nPooledOLS   ln_ME  -0.3739 0.0033 -111.9487 0.0\r\nPooledOLS      BM  -0.1448 0.0111  -13.0189 0.0\r\nPooledOLS 动量_12_2   0.6997 0.0085   82.7309 0.0\r\nPooledOLS  月度总波动率  91.3836 0.3369  271.2499 0.0\r\nFE_entity   ln_ME  -0.1836 0.0217   -8.4450 0.0\r\nFE_entity      BM  -0.5420 0.0509  -10.6462 0.0\r\nFE_entity 动量_12_2   0.5842 0.0240   24.3563 0.0\r\nFE_entity  月度总波动率  81.6292 1.1016   74.1033 0.0\r\nFE_twoway   ln_ME  -0.6007 0.0275  -21.8803 0.0\r\nFE_twoway      BM  -0.8888 0.0667  -13.3267 0.0\r\nFE_twoway 动量_12_2   0.4387 0.0248   17.7063 0.0\r\nFE_twoway  月度总波动率 104.7161 1.3829   75.7218 0.0\r\n       RE   const   1.1952 0.1079   11.0748 0.0\r\n       RE   ln_ME  -0.2004 0.0208   -9.6541 0.0\r\n       RE      BM  -0.5317 0.0474  -11.2192 0.0\r\n       RE 动量_12_2   0.5923 0.0239   24.7324 0.0\r\n       RE  月度总波动率  82.0203 1.1018   74.4448 0.0\r\n\r\nR2: Pooled=0.4696, FE(within)=0.4079, TWFE(within)=0.3562, RE(overall)=0.4491\r\n\r\n协方差差非正定，Hausman 统计量不可靠\r\nVdiff 特征值: [-6.30996319e-04 -1.77202537e-06  4.09511896e-05  5.40291822e-04]\r\n\r\nFE 与 RE 系数差异:\r\n               FE       RE    diff\r\nln_ME    -0.1836  -0.2004  0.0168\r\nBM       -0.5420  -0.5317 -0.0103\r\n动量_12_2   0.5842   0.5923 -0.0080\r\n月度总波动率   81.6292  82.0203 -0.3911\r\n\r\nMundlak 辅助检验: stat=350.0826, df=4, p=0.0000\r\n\r\n行业虚拟变量在个体固定效应下被完全吸收：行业代码不随时间变化，与个体固定效应共线。\r\n替代方案：使用行业×月份交互固定效应、或行业层面聚类/行业虚拟变量放入 Pooled/RE 模型。\r\n\r\n经济含义：ln_ME 系数反映规模对换手率的影响；BM 反映价值/成长特征；动量_12_2 反映前期收益对换手率的影响；月度总波动率反映风险对换手率的影响。\r\nRESULT_JSON: {\"task\": \"面板四模型（Pooled/FE/TWFE/RE）估计与 Hausman 检验\", \"sample_size\": 162777, \"metrics\": {\"sample_size\": 162777, \"n_firms\": 1754, \"n_months\": 180, \"dropped_obs\": 21681, \"hausman_stat\": null, \"hausman_df\": 4, \"hausman_p\": null, \"hausman_reliable\": false, \"mundlak_stat\": 350.0825943472381, \"mundlak_df\": 4, \"mundlak_p\": 1.6832363153051508e-74, \"r2_pooled\": 0.4695692817721052, \"r2_fe_within\": 0.4079164873119382, \"r2_twfe_within\": 0.3562201468889249, \"r2_re_overall\": 0.4491109823296492, \"beta_pooled_ln_ME\": -0.3738639134726321, \"se_beta_pooled_ln_ME\": 0.0033396011847982208, \"t_beta_pooled_ln_ME\": -111.94867074980422, \"p_beta_pooled_ln_ME\": 0.0, \"beta_fe_ln_ME\": -0.18360067847742173, \"se_beta_fe_ln_ME\": 0.021740677216960602, \"t_beta_fe_ln_ME\": -8.445030329330722, \"p_beta_fe_ln_ME\": 3.064431842259653e-17, \"beta_twfe_ln_ME\": -0.6007087612342258, \"se_beta_twfe_ln_ME\": 0.027454363504007685, \"t_beta_twfe_ln_ME\": -21.880265450209276, \"p_beta_twfe_ln_ME\": 5.723540898182217e-106, \"beta_re_ln_ME\": -0.20036180432825806, \"se_beta_re_ln_ME\": 0.020754049438505975, \"t_beta_re_ln_ME\": -9.654106535783676, \"p_beta_re_ln_ME\": 4.787346890109797e-22, \"beta_pooled_BM\": -0.1447710402343061, \"se_beta_pooled_BM\": 0.011120109188375076, \"t_beta_pooled_BM\": -13.018850604960718, \"p_beta_pooled_BM\": 9.996027849400202e-39, \"beta_fe_BM\": -0.5419869350769968, \"se_beta_fe_BM\": 0.050908766339500755, \"t_beta_fe_BM\": -10.646239813838552, \"p_beta_fe_BM\": 1.8527178799001686e-26, \"beta_twfe_BM\": -0.8887613736438817, \"se_beta_twfe_BM\": 0.06669019405679216, \"t_beta_twfe_BM\": -13.32671746144611, \"p_beta_twfe_BM\": 1.7008541342401623e-40, \"beta_re_BM\": -0.5317121720297501, \"se_beta_re_BM\": 0.047393177895506546, \"t_beta_re_BM\": -11.219171105218562, \"p_beta_re_BM\": 3.365462334524505e-29, \"beta_pooled_动量_12_2\": 0.6997400431799461, \"se_beta_pooled_动量_12_2\": 0.008458026290140565, \"t_beta_pooled_动量_12_2\": 82.73089006540756, \"p_beta_pooled_动量_12_2\": 0.0, \"beta_fe_动量_12_2\": 0.5842274346273099, \"se_beta_fe_动量_12_2\": 0.023986691193713015, \"t_beta_fe_动量_12_2\": 24.356316171712656, \"p_beta_fe_动量_12_2\": 8.586698802619699e-131, \"beta_twfe_动量_12_2\": 0.4386710819317041, \"se_beta_twfe_动量_12_2\": 0.024774916738410344, \"t_beta_twfe_动量_12_2\": 17.706258574487986, \"p_beta_twfe_动量_12_2\": 4.374688035771274e-70, \"beta_re_动量_12_2\": 0.5922751894462959, \"se_beta_re_动量_12_2\": 0.02394738148102186, \"t_beta_re_动量_12_2\": 24.732357060235163, \"p_beta_re_动量_12_2\": 8.532019140510589e-135, \"beta_pooled_月度总波动率\": 91.38359901840207, \"se_beta_pooled_月度总波动率\": 0.3368981966489425, \"t_beta_pooled_月度总波动率\": 271.24989070103686, \"p_beta_pooled_月度总波动率\": 0.0, \"beta_fe_月度总波动率\": 81.62921682369281, \"se_beta_fe_月度总波动率\": 1.1015591973311147, \"t_beta_fe_月度总波动率\": 74.1033409929, \"p_beta_fe_月度总波动率\": 0.0, \"beta_twfe_月度总波动率\": 104.71611033852679, \"se_beta_twfe_月度总波动率\": 1.3829056612209498, \"t_beta_twfe_月度总波动率\": 75.72180321112741, \"p_beta_twfe_月度总波动率\": 0.0, \"beta_re_月度总波动率\": 82.02027230546967, \"se_beta_re_月度总波动率\": 1.1017593160434975, \"t_beta_re_月度总波动率\": 74.44481849267295, \"p_beta_re_月度总波动率\": 0.0}, \"conclusion\": \"样本：有效观测 162777，公司 1754 家，月份 180 个；动量缺失不填补，整行删除 21681 条观测，四模型使用同一分析样本。四模型系数对比表见 coef_df（Pooled/FE/TWFE/RE 的系数、t/z、p）。R²：Pooled=0.4696，FE(within)=0.4079，TWFE(within)=0.3562，RE(overall)=0.4491。Hausman 检验：H0 为个体效应与解释变量不相关；协方差差非正定，Hausman 统计量不可靠；改用 Mundlak 辅助检验：stat=350.0826，df=4，p=0.0000，拒绝 H0，选择固定效应。FE 的 ln_ME 系数=-0.184（t=-8.45），RE 的 ln_ME 系数=-0.200（z=-9.65）。行业虚拟变量在个体固定效应下被完全吸收，因行业不随时间变化；研究行业差异可用行业×月份交互固定效应或行业层面聚类。固定效应与随机效应均报告按公司聚类的标准误。\", \"missing\": \"协方差差非正定，Hausman 统计量不可靠\"}\r\n",
+    "stderr": "",
+    "stdout_bytes": 8229,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "exec_mode": "local",
+    "exec_files": [
+      "D03_上市公司月度面板.csv"
+    ],
+    "generate_duration_ms": 7877,
+    "exec_duration_ms": 10193,
+    "total_duration_ms": 19605,
+    "executed_at": "2026-12-24T18:53:28+08:00",
+    "fix_note": "已由 A9 执行器真实运行（第 2 次，修复后重跑）",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、linearmodels、numpy、pandas、scipy、statsmodels、warnings",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "152 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 152 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "panel_cluster",
+        "name": "面板标准误至少个体层聚类（8.3）",
+        "status": "passed",
+        "expected": "代码中体现聚类标准误",
+        "actual": "已体现",
+        "message": "",
+        "rule": "8.3",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 6,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "四模型估计、样本量、Hausman 不可靠说明与 Mundlak 替代检验、模型选择及经济解释均已产出",
+      "evidence": [
+        "exit_code=0，无 stderr 报错",
+        "输出样本量=162777、公司数=1754、月份数=180，剔除观测 21681",
+        "四模型系数对比表含系数、se、t、p，并报告 Pooled/FE/TWFE/RE 的 R²",
+        "Hausman 协方差差非正定，明确输出“Hausman 统计量不可靠”，并给出 Mundlak 检验 stat=350.08、df=4、p≈0，据此选择固定效应",
+        "结论含 FE 与 RE 的 ln_ME 系数（-0.184、-0.200）、行业虚拟变量被吸收原因及替代方案、聚类标准误说明"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1535,
+      "usage": {
+        "prompt_tokens": 9252,
+        "completion_tokens": 203,
+        "total_tokens": 9455
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:53:28+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 2,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 10193,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"四模型估计、样本量、Hausman 不可靠说明与 Mundlak 替代检验、模型选择及经济解释均已产出\",\"evidence\":[\"exit_code=0，无 stderr 报错\",\"输出样本量=162777、公司数=1754、月份数=180，剔除观测 21681\",\"四模型系数对比表含系数、se、t、p，并报告 Pooled/FE/TWFE/RE 的 R²\",\"Hausman 协方差差非正定，明确输出“Hausman 统计量不可靠”，并给出 Mundlak 检验 stat=350.08、df=4、p≈0，据此选择固定效应\",\"结论含 FE 与 RE 的 ln_ME 系数（-0.184、-0.200）、行业虚拟变量被吸收原因及替代方案、聚类标准误说明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜四模型估计、样本量、Hausman 不可靠说明与 Mundlak 替代检验、模型选择及经济解释均已产出",
+    "decide_duration_ms": 1535,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 1,
+      "max_retries": 3,
+      "attempt_no": 2,
+      "status": "repaired",
+      "reason": "第 1 次自动修正后，A10 判断任务已完成：四模型估计、样本量、Hausman 不可靠说明与 Mundlak 替代检验、模型选择及经济解释均已产出",
+      "fix_calls": 1,
+      "last_fix": {
+        "status": "repaired",
+        "ok": true,
+        "error_code": "",
+        "error_message": "",
+        "explanation": "原代码在协方差差非正定时把 Hausman 统计量与 p 值设为 NaN，导致机器核对失败。修复：非正定时改为 None 并保留不可靠说明，同时新增 Mundlak 辅助检验（公司内均值联合显著性）给出有限数值支撑模型选择。",
+        "changed_points": [
+          "Hausman 非正定分支：hausman_stat/hausman_p 由 np.nan 改为 None，避免 NaN 进入 RESULT_JSON",
+          "新增 Mundlak 辅助检验（公司内时间均值联合 Wald 检验），输出有限统计量、自由度与 p 值",
+          "conclusion 与 metrics 中补充 Mundlak 结果，并据此给出固定/随机效应选择依据"
+        ],
+        "unresolved_issues": [],
+        "latency_ms": 7877,
+        "model": "deepseek",
+        "created_at": "2026-12-24T18:53:10+08:00",
+        "attempt_no": 2
+      },
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:53:30+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：35 项检查全部通过（题目识别为面板数据模型；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:53:30+08:00",
+      "attempt_index": 2,
+      "passed_count": 35,
+      "failed_count": 0,
+      "partial_count": 1,
+      "unverifiable_count": 0
+    }
+  }
+]

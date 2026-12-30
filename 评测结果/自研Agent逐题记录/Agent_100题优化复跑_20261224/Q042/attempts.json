@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取与结构摘要（容错编码） ============\npath = \"Q042_两只ETF日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"三种编码均无法读取数据文件\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head(5))\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\ndf[\"基金代码\"] = df[\"基金代码\"].astype(str).str.strip()\ndf[\"基金简称\"] = df[\"基金简称\"].astype(str).str.strip()\n\nn_before = len(df)\nn_dup = df.duplicated(subset=[\"基金代码\", \"日期\"]).sum()\ndf = df.drop_duplicates(subset=[\"基金代码\", \"日期\"], keep=\"last\")\nprint(f\"重复(基金代码+日期)记录数: {n_dup}，去重后行数: {len(df)}\")\n\nn_na = df[[\"日期\", \"收盘价\"]].isna().any(axis=1).sum()\ndf = df.dropna(subset=[\"日期\", \"收盘价\"])\nprint(f\"日期/收盘价缺失行数: {n_na}，删除后行数: {len(df)}\")\n\ndf = df.sort_values([\"基金代码\", \"日期\"]).reset_index(drop=True)\n\n# 时间连续性检查（按基金分别检查交易日间隔）\ngap_info = {}\nfor code, g in df.groupby(\"基金代码\"):\n    d = g[\"日期\"].sort_values()\n    gaps = d.diff().dt.days.dropna()\n    n_gap = int((gaps > 10).sum())\n    gap_info[code] = n_gap\n    print(f\"{code} 日期范围 {d.min().date()} ~ {d.max().date()}，\"\n          f\"观测数 {len(g)}，间隔>10天的缺口数 {n_gap}\")\n# 注意：缺口为停牌/非交易日，不做补齐（不插值、不填充），仅按实际交易日计算收益率\n\n# 极端值说明：收盘价不做缩尾（价格序列缩尾会扭曲收益率），仅报告3倍标准差外观测数\nfor code, g in df.groupby(\"基金代码\"):\n    p = g[\"收盘价\"]\n    out = int(((p - p.mean()).abs() > 3 * p.std(ddof=1)).sum())\n    print(f\"{code} 收盘价 3倍标准差外观测数: {out}（未缩尾，保留原值）\")\n\n# ============ 3. 收益率构造（简单收益率，按题面） ============\n# 注意：题面要求“简单收益率”，故用 P_t/P_{t-1}-1，而非对数收益率\ndf[\"ret\"] = df.groupby(\"基金代码\")[\"收盘价\"].pct_change()\nn_ret_na = df[\"ret\"].isna().sum()\ndf = df.dropna(subset=[\"ret\"])\nprint(f\"收益率首行缺失剔除数: {n_ret_na}，剩余行数: {len(df)}\")\n\n# ============ 4. 描述统计 ============\ndesc_rows = []\nfor code, g in df.groupby(\"基金代码\"):\n    r = g[\"ret\"]\n    desc_rows.append({\n        \"基金代码\": code,\n        \"基金简称\": g[\"基金简称\"].iloc[0],\n        \"样本量\": len(r),\n        \"均值\": r.mean(),\n        \"中位数\": r.median(),\n        \"标准差(ddof=1)\": r.std(ddof=1),\n        \"最小值\": r.min(),\n        \"最大值\": r.max(),\n        \"偏度\": r.skew(),\n        \"峰度\": r.kurt(),\n    })\ndesc = pd.DataFrame(desc_rows)\nprint(\"\\n描述统计（日简单收益率，小数）:\\n\", desc.to_string(index=False))\n\n# ============ 5. 下行标准差与索提诺比率 ============\n# 注意：题面未给出无风险利率字段，数据中亦无该字段。\n# 采用默认口径：无风险利率 = 0（即超额收益 = 收益率本身），并在结论中声明。\nannual_factor = 252  # 日频年化因子\n\nmetrics = {}\nfor code, g in df.groupby(\"基金代码\"):\n    name = g[\"基金简称\"].iloc[0]\n    r = g[\"ret\"].to_numpy()\n    n = len(r)\n    # 下行标准差：目标收益 0，分母为全部观测数 N（题面要求）\n    downside_dev_daily = np.sqrt(np.sum(np.minimum(r - 0.0, 0.0) ** 2) / n)\n    downside_dev_annual = downside_dev_daily * np.sqrt(annual_factor)\n    # 年化收益（算术平均日收益 * 252）\n    ann_ret = r.mean() * annual_factor\n    # 索提诺比率 = 年化超额收益 / 年化下行标准差（rf=0）\n    sortino = ann_ret / downside_dev_annual if downside_dev_annual > 0 else np.nan\n    # 年化波动率（对照）\n    ann_vol = r.std(ddof=1) * np.sqrt(annual_factor)\n\n    key = \"cyb\" if \"创业板\" in name else (\"hs300\" if \"300\" in name else code)\n    metrics[f\"downside_dev_annual_{key}\"] = float(downside_dev_annual)\n    metrics[f\"downside_dev_daily_{key}\"] = float(downside_dev_daily)\n    metrics[f\"sortino_{key}\"] = float(sortino)\n    metrics[f\"annual_return_{key}\"] = float(ann_ret)\n    metrics[f\"annual_vol_{key}\"] = float(ann_vol)\n    metrics[f\"mean_{key}\"] = float(r.mean())\n    metrics[f\"std_{key}\"] = float(r.std(ddof=1))\n    metrics[f\"sample_size_{key}\"] = int(n)\n    metrics[f\"n_negative_{key}\"] = int((r < 0).sum())\n    print(f\"\\n{name} ({code}): N={n}, 年化下行标准差={downside_dev_annual:.4f}, \"\n          f\"年化收益={ann_ret:.4f}, 索提诺={sortino:.4f}, 年化波动={ann_vol:.4f}\")\n\n# 比较\ns_cyb = metrics.get(\"sortino_cyb\", np.nan)\ns_hs = metrics.get(\"sortino_hs300\", np.nan)\nd_cyb = metrics.get(\"downside_dev_annual_cyb\", np.nan)\nd_hs = metrics.get(\"downside_dev_annual_hs300\", np.nan)\nif not (np.isnan(s_cyb) or np.isnan(s_hs)):\n    better = \"创业板ETF\" if s_cyb > s_hs else \"沪深300ETF\"\n    metrics[\"sortino_diff_cyb_minus_hs300\"] = float(s_cyb - s_hs)\n    metrics[\"downside_dev_diff_cyb_minus_hs300\"] = float(d_cyb - d_hs)\nelse:\n    better = \"无法比较\"\n\nmetrics[\"annual_factor\"] = annual_factor\nmetrics[\"sample_start\"] = str(df[\"日期\"].min().date())\nmetrics[\"sample_end\"] = str(df[\"日期\"].max().date())\nmetrics[\"n_stocks\"] = int(df[\"基金代码\"].nunique())\n\nconclusion = (\n    f\"样本期：{metrics['sample_start']} 至 {metrics['sample_end']}，日频简单收益率，\"\n    f\"年化因子 {annual_factor}，无风险利率按 0 处理（数据无该字段，默认口径）。\\n\"\n    f\"1. 年化下行标准差（目标收益0，分母为全部观测数N）：\"\n    f\"创业板ETF = {d_cyb:.4f}（{d_cyb*100:.2f}%），沪深300ETF = {d_hs:.4f}（{d_hs*100:.2f}%）。\\n\"\n    f\"2. 索提诺比率（年化超额收益/年化下行标准差）：\"\n    f\"创业板ETF = {s_cyb:.4f}，沪深300ETF = {s_hs:.4f}。\\n\"\n    f\"3. 下行风险调整后表现比较：索提诺比率较高者为 {better}，\"\n    f\"两者索提诺之差（创业板-沪深300）= {metrics.get('sortino_diff_cyb_minus_hs300', float('nan')):.4f}；\"\n    f\"年化下行标准差之差 = {metrics.get('downside_dev_diff_cyb_minus_hs300', float('nan')):.4f}。\"\n    f\"样本量：创业板ETF {metrics.get('sample_size_cyb', 0)} 个交易日，\"\n    f\"沪深300ETF {metrics.get('sample_size_hs300', 0)} 个交易日。\"\n)\n\nresult = {\n    \"task\": \"对沪深300ETF与创业板ETF基于日收盘价计算简单收益率、年化下行标准差与索提诺比率并比较下行风险调整后表现\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"数据中无无风险利率字段，索提诺比率的超额收益按无风险利率=0处理；\"\n               \"交易日存在停牌/非交易日缺口，未做补齐，仅按实际交易日计算收益率。\",\n}\n\nprint(\"\\n\" + conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码=utf-8\r\nshape: (5785, 4)\r\ncolumns: ['日期', '基金代码', '基金简称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n基金代码        str\r\n基金简称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 日期      0.0\r\n基金代码    0.0\r\n基金简称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n前5行:\r\n            日期       基金代码    基金简称    收盘价\r\n0  2015-01-05  159915.SZ  创业板ETF  1.424\r\n1  2015-01-06  159915.SZ  创业板ETF  1.502\r\n2  2015-01-07  159915.SZ  创业板ETF  1.474\r\n3  2015-01-08  159915.SZ  创业板ETF  1.493\r\n4  2015-01-09  159915.SZ  创业板ETF  1.503\r\n重复(基金代码+日期)记录数: 0，去重后行数: 5785\r\n日期/收盘价缺失行数: 0，删除后行数: 5785\r\n159915.SZ 日期范围 2015-01-05 ~ 2026-11-30，观测数 2892，间隔>10天的缺口数 4\r\n510300.SH 日期范围 2015-01-05 ~ 2026-11-30，观测数 2893，间隔>10天的缺口数 4\r\n159915.SZ 收盘价 3倍标准差外观测数: 12（未缩尾，保留原值）\r\n510300.SH 收盘价 3倍标准差外观测数: 2（未缩尾，保留原值）\r\n收益率首行缺失剔除数: 2，剩余行数: 5783\r\n\r\n描述统计（日简单收益率，小数）:\r\n      基金代码     基金简称  样本量       均值       中位数  标准差(ddof=1)       最小值      最大值        偏度       峰度\r\n159915.SZ   创业板ETF 2891 0.000440 -0.000605     0.021812 -0.162808 0.200000  0.317460 9.280453\r\n510300.SH 沪深300ETF 2892 0.000144  0.000094     0.014138 -0.100052 0.099913 -0.434022 9.782235\r\n\r\n创业板ETF (159915.SZ): N=2891, 年化下行标准差=0.2362, 年化收益=0.1108, 索提诺=0.4692, 年化波动=0.3463\r\n\r\n沪深300ETF (510300.SH): N=2892, 年化下行标准差=0.1616, 年化收益=0.0363, 索提诺=0.2245, 年化波动=0.2244\r\n\r\n样本期：2015-01-06 至 2026-11-30，日频简单收益率，年化因子 252，无风险利率按 0 处理（数据无该字段，默认口径）。\r\n1. 年化下行标准差（目标收益0，分母为全部观测数N）：创业板ETF = 0.2362（23.62%），沪深300ETF = 0.1616（16.16%）。\r\n2. 索提诺比率（年化超额收益/年化下行标准差）：创业板ETF = 0.4692，沪深300ETF = 0.2245。\r\n3. 下行风险调整后表现比较：索提诺比率较高者为 创业板ETF，两者索提诺之差（创业板-沪深300）= 0.2446；年化下行标准差之差 = 0.0746。样本量：创业板ETF 2891 个交易日，沪深300ETF 2892 个交易日。\r\nRESULT_JSON: {\"task\": \"对沪深300ETF与创业板ETF基于日收盘价计算简单收益率、年化下行标准差与索提诺比率并比较下行风险调整后表现\", \"sample_size\": 5783, \"metrics\": {\"downside_dev_annual_cyb\": 0.23618772683747438, \"downside_dev_daily_cyb\": 0.014878428284228886, \"sortino_cyb\": 0.4691824952107145, \"annual_return_cyb\": 0.11081514701575286, \"annual_vol_cyb\": 0.34625779730245104, \"mean_cyb\": 0.00043974264688790817, \"std_cyb\": 0.021812190980459455, \"sample_size_cyb\": 2891, \"n_negative_cyb\": 1477, \"downside_dev_annual_hs300\": 0.16157781587675923, \"downside_dev_daily_hs300\": 0.010178445671306874, \"sortino_hs300\": 0.22454781443800242, \"annual_return_hs300\": 0.036281945416792256, \"annual_vol_hs300\": 0.2244337282318699, \"mean_hs300\": 0.00014397597387615975, \"std_hs300\": 0.014137995969442471, \"sample_size_hs300\": 2892, \"n_negative_hs300\": 1413, \"sortino_diff_cyb_minus_hs300\": 0.24463468077271205, \"downside_dev_diff_cyb_minus_hs300\": 0.07460991096071515, \"annual_factor\": 252, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"n_stocks\": 2}, \"conclusion\": \"样本期：2015-01-06 至 2026-11-30，日频简单收益率，年化因子 252，无风险利率按 0 处理（数据无该字段，默认口径）。\\n1. 年化下行标准差（目标收益0，分母为全部观测数N）：创业板ETF = 0.2362（23.62%），沪深300ETF = 0.1616（16.16%）。\\n2. 索提诺比率（年化超额收益/年化下行标准差）：创业板ETF = 0.4692，沪深300ETF = 0.2245。\\n3. 下行风险调整后表现比较：索提诺比率较高者为 创业板ETF，两者索提诺之差（创业板-沪深300）= 0.2446；年化下行标准差之差 = 0.0746。样本量：创业板ETF 2891 个交易日，沪深300ETF 2892 个交易日。\", \"missing\": \"数据中无无风险利率字段，索提诺比率的超额收益按无风险利率=0处理；交易日存在停牌/非交易日缺口，未做补齐，仅按实际交易日计算收益率。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 6766,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:17:33+08:00",
+    "stdout_bytes": 4510,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q042_两只ETF日收盘价.csv"
+    ],
+    "generate_duration_ms": 6766,
+    "exec_duration_ms": 1451,
+    "total_duration_ms": 9604,
+    "executed_at": "2026-12-24T19:17:35+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "45 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 45 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，已给出两只ETF的年化下行标准差、索提诺比率及比较结论",
+      "evidence": [
+        "退出码0，stderr为空，无异常",
+        "输出年化下行标准差：创业板ETF 0.2362、沪深300ETF 0.1616",
+        "输出索提诺比率：创业板ETF 0.4692、沪深300ETF 0.2245",
+        "结论明确比较：索提诺较高者为创业板ETF，差值0.2446",
+        "给出描述统计、样本量、年化因子252与rf=0口径说明"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1387,
+      "usage": {
+        "prompt_tokens": 6527,
+        "completion_tokens": 135,
+        "total_tokens": 6662
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:17:35+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 1451,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，已给出两只ETF的年化下行标准差、索提诺比率及比较结论\",\"evidence\":[\"退出码0，stderr为空，无异常\",\"输出年化下行标准差：创业板ETF 0.2362、沪深300ETF 0.1616\",\"输出索提诺比率：创业板ETF 0.4692、沪深300ETF 0.2245\",\"结论明确比较：索提诺较高者为创业板ETF，差值0.2446\",\"给出描述统计、样本量、年化因子252与rf=0口径说明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，已给出两只ETF的年化下行标准差、索提诺比率及比较结论",
+    "decide_duration_ms": 1387,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:17:36+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：25 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:17:36+08:00",
+      "attempt_index": 1,
+      "passed_count": 25,
+      "failed_count": 0,
+      "partial_count": 2,
+      "unverifiable_count": 1
+    }
+  }
+]

@@ -1,0 +1,1426 @@
+{
+  "experiment_id": "EXP20261224-0221",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：商品与股指期货\n数据时间范围：2017-01-17至2026-11-30（主力连续合约数据起始日）\n所需字段：日期、合约代码、品种名称、收盘价、指数代码\n方法：基差 = 期货收盘价 − 现货指数收盘价；基差率 = 基差/现货；描述统计；Pearson 相关；年化展期收益近似\n完整题目：计算沪深300股指期货的基差与基差率，分析其分布特征、与现货收益的关系及展期收益量级。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 基差均值与标准差\n2. 基差率均值\n3. 基差率与现货收益率相关系数\n4. 年化展期收益近似值\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_514a1174",
+      "name": "Q096_IF主力连续日行情.csv",
+      "format": "csv",
+      "size": 93413,
+      "rows": 2394,
+      "cols": 4,
+      "columns": [
+        "日期",
+        "合约代码",
+        "品种名称",
+        "收盘价"
+      ],
+      "missing": 0
+    },
+    {
+      "file_id": "file_d33e9065",
+      "name": "Q096_沪深300日收盘价.csv",
+      "format": "csv",
+      "size": 89390,
+      "rows": 2893,
+      "cols": 3,
+      "columns": [
+        "日期",
+        "指数代码",
+        "收盘价"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 2 个数据文件",
+          "started_at": "2026-12-24T19:08:54+08:00",
+          "ended_at": "2026-12-24T19:08:54+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q096_IF主力连续日行情.csv：2394 行 × 4 列；Q096_沪深300日收盘价.csv：2893 行 × 3 列",
+          "started_at": "2026-12-24T19:08:54+08:00",
+          "ended_at": "2026-12-24T19:08:54+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验、T6 模型估计、T9 综合任务｜路径：完整规划（7 步）｜方法：统计基础与描述统计、研究设计与结论素养｜默认参数 6 项｜数据质量：Q096_IF主力连续日行情.csv：2394×4，问题 自动0/需声明2/需停止0；Q096_沪深300日收盘价.csv：2893×3，问题 自动0/需声明2/需停止0",
+          "started_at": "2026-12-24T19:08:54+08:00",
+          "ended_at": "2026-12-24T19:08:54+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：182 行，耗时 8235 ms，9238 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:08:54+08:00",
+          "ended_at": "2026-12-24T19:09:02+08:00",
+          "duration_ms": 8241
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，5406 ms，输出 114 行",
+          "started_at": "2026-12-24T19:09:02+08:00",
+          "ended_at": "2026-12-24T19:09:08+08:00",
+          "duration_ms": 5406
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值输出",
+          "started_at": "2026-12-24T19:09:08+08:00",
+          "ended_at": "2026-12-24T19:09:08+08:00",
+          "duration_ms": 866
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:09:08+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：32 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:09:08+08:00",
+          "ended_at": "2026-12-24T19:09:08+08:00",
+          "duration_ms": 18
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1629 字，指标 21 项）；A14 运行记录已保存（EXP20261224-0221，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:09:08+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport statsmodels.api as sm\n\n# ============ 1. 读取数据（容错编码） ============\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取 {path}\")\n\nfut = read_csv_flex(\"Q096_IF主力连续日行情.csv\")\nspot = read_csv_flex(\"Q096_沪深300日收盘价.csv\")\n\nprint(\"期货文件 shape:\", fut.shape, \"列:\", list(fut.columns))\nprint(\"现货文件 shape:\", spot.shape, \"列:\", list(spot.columns))\nprint(\"期货 dtype:\\n\", fut.dtypes)\nprint(\"现货 dtype:\\n\", spot.dtypes)\nprint(\"期货缺失:\\n\", fut.isna().sum())\nprint(\"现货缺失:\\n\", spot.isna().sum())\nprint(\"期货前5行:\\n\", fut.head())\nprint(\"现货前5行:\\n\", spot.head())\n\n# ============ 2. 数据质量检查 ============\nfut[\"日期\"] = pd.to_datetime(fut[\"日期\"], errors=\"coerce\")\nspot[\"日期\"] = pd.to_datetime(spot[\"日期\"], errors=\"coerce\")\nfut[\"收盘价\"] = pd.to_numeric(fut[\"收盘价\"], errors=\"coerce\")\nspot[\"收盘价\"] = pd.to_numeric(spot[\"收盘价\"], errors=\"coerce\")\n\nprint(\"期货日期解析失败数:\", fut[\"日期\"].isna().sum())\nprint(\"现货日期解析失败数:\", spot[\"日期\"].isna().sum())\n\n# 重复日期检查\nprint(\"期货重复日期数:\", fut[\"日期\"].duplicated().sum())\nprint(\"现货重复日期数:\", spot[\"日期\"].duplicated().sum())\n\n# 按键去重（日期），保留第一条并留痕\nn_fut_before = len(fut)\nfut = fut.sort_values(\"日期\").drop_duplicates(subset=[\"日期\"], keep=\"first\").reset_index(drop=True)\nn_spot_before = len(spot)\nspot = spot.sort_values(\"日期\").drop_duplicates(subset=[\"日期\"], keep=\"first\").reset_index(drop=True)\nprint(f\"期货去重: {n_fut_before} -> {len(fut)}\")\nprint(f\"现货去重: {n_spot_before} -> {len(spot)}\")\n\n# 异常值（均值±3σ）检查，不剔除，仅记录\nfor name, df in [(\"期货\", fut), (\"现货\", spot)]:\n    m, s = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\n    n_out = int(((df[\"收盘价\"] < m - 3 * s) | (df[\"收盘价\"] > m + 3 * s)).sum())\n    print(f\"{name} 收盘价 均值±3σ 外观测数: {n_out}\")\n\n# 时间连续性：记录间隔>常规频率的处数（不补齐）\nfor name, df in [(\"期货\", fut), (\"现货\", spot)]:\n    gaps = df[\"日期\"].diff().dt.days\n    med_gap = gaps.median()\n    n_gap = int((gaps > med_gap * 2).sum())\n    print(f\"{name} 日期间隔明显大于常规频率处数: {n_gap}（中位间隔 {med_gap} 天）\")\n\n# ============ 3. 合并与变量构造 ============\nfut2 = fut[[\"日期\", \"收盘价\"]].rename(columns={\"收盘价\": \"期货收盘价\"})\nspot2 = spot[[\"日期\", \"收盘价\"]].rename(columns={\"收盘价\": \"现货收盘价\"})\ndf = pd.merge(fut2, spot2, on=\"日期\", how=\"inner\").sort_values(\"日期\").reset_index(drop=True)\nprint(\"合并后样本量:\", len(df))\nprint(\"样本期:\", df[\"日期\"].min().date(), \"至\", df[\"日期\"].max().date())\n\n# 缺失处理：整行删除（并留痕）\nn_before = len(df)\ndf = df.dropna(subset=[\"期货收盘价\", \"现货收盘价\"]).reset_index(drop=True)\nprint(f\"缺失整行删除: {n_before} -> {len(df)}\")\n\n# 基差与基差率\ndf[\"基差\"] = df[\"期货收盘价\"] - df[\"现货收盘价\"]\ndf[\"基差率\"] = df[\"基差\"] / df[\"现货收盘价\"]\n\n# 对数收益率（首行剔除）\ndf[\"现货收益率\"] = np.log(df[\"现货收盘价\"]) - np.log(df[\"现货收盘价\"].shift(1))\ndf[\"期货收益率\"] = np.log(df[\"期货收盘价\"]) - np.log(df[\"期货收盘价\"].shift(1))\ndf_ret = df.dropna(subset=[\"现货收益率\", \"期货收益率\"]).reset_index(drop=True)\nprint(\"收益率样本量:\", len(df_ret))\n\n# ============ 4. 描述统计 ============\ndef desc(s):\n    return {\n        \"mean\": float(s.mean()),\n        \"median\": float(s.median()),\n        \"std\": float(s.std(ddof=1)),\n        \"min\": float(s.min()),\n        \"max\": float(s.max()),\n        \"skew\": float(s.skew()),\n        \"kurt\": float(s.kurt()),\n    }\n\nd_basis = desc(df[\"基差\"])\nd_rate = desc(df[\"基差率\"])\nd_spot_ret = desc(df_ret[\"现货收益率\"])\n\nprint(\"基差描述统计:\", d_basis)\nprint(\"基差率描述统计:\", d_rate)\nprint(\"现货收益率描述统计:\", d_spot_ret)\n\n# 相关矩阵（Pearson）\ncorr_mat = df_ret[[\"基差率\", \"现货收益率\", \"期货收益率\"]].corr(method=\"pearson\")\nprint(\"相关矩阵:\\n\", corr_mat)\n\ncorr_rate_spot = float(corr_mat.loc[\"基差率\", \"现货收益率\"])\ncorr_rate_fut = float(corr_mat.loc[\"基差率\", \"期货收益率\"])\n\n# 相关系数显著性检验（Pearson，H0: rho=0）\nr_val, p_val = stats.pearsonr(df_ret[\"基差率\"], df_ret[\"现货收益率\"])\nprint(f\"基差率与现货收益率 Pearson r={r_val:.4f}, p={p_val:.4f}\")\n\n# 回归：现货收益率对基差率（OLS，经典与HC1稳健标准误）\nX = sm.add_constant(df_ret[\"基差率\"])\nols = sm.OLS(df_ret[\"现货收益率\"], X).fit()\nols_hc1 = sm.OLS(df_ret[\"现货收益率\"], X).fit(cov_type=\"HC1\")\nprint(\"OLS 经典:\\n\", ols.summary())\nprint(\"OLS HC1 稳健:\\n\", ols_hc1.summary())\n\n# ============ 5. 年化展期收益近似 ============\n# 口径声明：展期收益近似 = 基差率（期货贴水/升水）年化，按 252 个交易日年化\n# 注意：题目未说明收益频率，此处采用日频数据、252 交易日年化口径\nannual_factor = 252\nroll_yield_daily_mean = float(df[\"基差率\"].mean())\nroll_yield_annual = roll_yield_daily_mean * annual_factor\nprint(f\"日均基差率: {roll_yield_daily_mean:.6f}\")\nprint(f\"年化展期收益近似(252日): {roll_yield_annual:.6f}\")\n\n# ============ 6. 结果输出 ============\nmetrics = {\n    \"sample_size\": int(len(df)),\n    \"sample_size_ret\": int(len(df_ret)),\n    \"sample_start\": str(df[\"日期\"].min().date()),\n    \"sample_end\": str(df[\"日期\"].max().date()),\n    \"basis_mean\": d_basis[\"mean\"],\n    \"basis_std\": d_basis[\"std\"],\n    \"basis_median\": d_basis[\"median\"],\n    \"basis_min\": d_basis[\"min\"],\n    \"basis_max\": d_basis[\"max\"],\n    \"basis_skew\": d_basis[\"skew\"],\n    \"basis_kurt\": d_basis[\"kurt\"],\n    \"basis_rate_mean\": d_rate[\"mean\"],\n    \"basis_rate_std\": d_rate[\"std\"],\n    \"basis_rate_median\": d_rate[\"median\"],\n    \"basis_rate_min\": d_rate[\"min\"],\n    \"basis_rate_max\": d_rate[\"max\"],\n    \"basis_rate_skew\": d_rate[\"skew\"],\n    \"basis_rate_kurt\": d_rate[\"kurt\"],\n    \"spot_ret_mean\": d_spot_ret[\"mean\"],\n    \"spot_ret_std\": d_spot_ret[\"std\"],\n    \"corr_basis_rate_spot_ret\": corr_rate_spot,\n    \"corr_basis_rate_fut_ret\": corr_rate_fut,\n    \"corr_p_value\": float(p_val),\n    \"beta_basis_rate\": float(ols.params[\"基差率\"]),\n    \"se_beta_basis_rate\": float(ols.bse[\"基差率\"]),\n    \"t_beta_basis_rate\": float(ols.tvalues[\"基差率\"]),\n    \"p_beta_basis_rate\": float(ols.pvalues[\"基差率\"]),\n    \"se_beta_basis_rate_hc1\": float(ols_hc1.bse[\"基差率\"]),\n    \"t_beta_basis_rate_hc1\": float(ols_hc1.tvalues[\"基差率\"]),\n    \"p_beta_basis_rate_hc1\": float(ols_hc1.pvalues[\"基差率\"]),\n    \"alpha\": float(ols.params[\"const\"]),\n    \"se_alpha\": float(ols.bse[\"const\"]),\n    \"t_alpha\": float(ols.tvalues[\"const\"]),\n    \"p_alpha\": float(ols.pvalues[\"const\"]),\n    \"r2\": float(ols.rsquared),\n    \"adj_r2\": float(ols.rsquared_adj),\n    \"f_stat\": float(ols.fvalue),\n    \"f_pvalue\": float(ols.f_pvalue),\n    \"roll_yield_daily_mean\": roll_yield_daily_mean,\n    \"roll_yield_annual\": roll_yield_annual,\n    \"annual_factor\": annual_factor,\n}\n\nconclusion = (\n    f\"样本：沪深300股指期货主力连续与现货指数日收盘价合并，样本期 {metrics['sample_start']} 至 {metrics['sample_end']}，\"\n    f\"有效样本量 {metrics['sample_size']}（收益率样本 {metrics['sample_size_ret']}）。\"\n    f\"数据处理：按日期去重、缺失整行删除、未缩尾（收盘价均值±3σ外观测仅记录不剔除），未补齐交易日缺口。\\n\"\n    f\"1. 基差均值：{metrics['basis_mean']:.4f} 点；基差标准差：{metrics['basis_std']:.4f} 点（样本标准差 ddof=1）。\"\n    f\"基差中位数 {metrics['basis_median']:.4f}，最小 {metrics['basis_min']:.4f}，最大 {metrics['basis_max']:.4f}，\"\n    f\"偏度 {metrics['basis_skew']:.4f}，峰度 {metrics['basis_kurt']:.4f}。\\n\"\n    f\"2. 基差率均值：{metrics['basis_rate_mean']:.6f}（即 {metrics['basis_rate_mean']*100:.4f}%）；\"\n    f\"基差率标准差 {metrics['basis_rate_std']:.6f}，中位数 {metrics['basis_rate_median']:.6f}，\"\n    f\"最小 {metrics['basis_rate_min']:.6f}，最大 {metrics['basis_rate_max']:.6f}。\\n\"\n    f\"3. 基差率与现货收益率 Pearson 相关系数：{metrics['corr_basis_rate_spot_ret']:.4f}\"\n    f\"（p={metrics['corr_p_value']:.4f}，H0: rho=0，5% 水平下{'显著' if metrics['corr_p_value']<0.05 else '不显著'}）；\"\n    f\"与期货收益率相关系数 {metrics['corr_basis_rate_fut_ret']:.4f}。\"\n    f\"回归（现货收益率对基差率，OLS）：beta={metrics['beta_basis_rate']:.3f}，经典 SE={metrics['se_beta_basis_rate']:.3f}，\"\n    f\"t={metrics['t_beta_basis_rate']:.2f}，p={metrics['p_beta_basis_rate']:.4f}；\"\n    f\"HC1 稳健 SE={metrics['se_beta_basis_rate_hc1']:.3f}，t={metrics['t_beta_basis_rate_hc1']:.2f}，\"\n    f\"p={metrics['p_beta_basis_rate_hc1']:.4f}；R²={metrics['r2']:.4f}，调整 R²={metrics['adj_r2']:.4f}，\"\n    f\"F={metrics['f_stat']:.2f}（p={metrics['f_pvalue']:.4f}）。\\n\"\n    f\"4. 年化展期收益近似：日均基差率 {metrics['roll_yield_daily_mean']:.6f}，按 {metrics['annual_factor']} 个交易日年化，\"\n    f\"年化展期收益近似 {metrics['roll_yield_annual']:.6f}（即 {metrics['roll_yield_annual']*100:.4f}%）。\"\n    f\"年化口径声明：题目未说明收益频率，此处采用日频数据、252 交易日年化。\"\n)\n\nresult = {\n    \"task\": \"计算沪深300股指期货基差与基差率，描述统计、Pearson 相关、OLS 回归及年化展期收益近似\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未说明收益频率，年化展期收益采用日频、252 交易日年化口径；未提供无风险利率字段，故未计算超额收益。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "期货文件 shape: (2394, 4) 列: ['日期', '合约代码', '品种名称', '收盘价']\r\n现货文件 shape: (2893, 3) 列: ['日期', '指数代码', '收盘价']\r\n期货 dtype:\r\n 日期          str\r\n合约代码        str\r\n品种名称        str\r\n收盘价     float64\r\ndtype: object\r\n现货 dtype:\r\n 日期          str\r\n指数代码        str\r\n收盘价     float64\r\ndtype: object\r\n期货缺失:\r\n 日期      0\r\n合约代码    0\r\n品种名称    0\r\n收盘价     0\r\ndtype: int64\r\n现货缺失:\r\n 日期      0\r\n指数代码    0\r\n收盘价     0\r\ndtype: int64\r\n期货前5行:\r\n            日期 合约代码     品种名称     收盘价\r\n0  2017-01-17  IF0  沪深300股指  3315.4\r\n1  2017-01-18  IF0  沪深300股指  3345.0\r\n2  2017-01-19  IF0  沪深300股指  3326.0\r\n3  2017-01-20  IF0  沪深300股指  3353.0\r\n4  2017-01-23  IF0  沪深300股指  3352.0\r\n现货前5行:\r\n            日期       指数代码       收盘价\r\n0  2015-01-05  000300.SH  3641.541\r\n1  2015-01-06  000300.SH  3641.059\r\n2  2015-01-07  000300.SH  3643.790\r\n3  2015-01-08  000300.SH  3559.259\r\n4  2015-01-09  000300.SH  3546.723\r\n期货日期解析失败数: 0\r\n现货日期解析失败数: 0\r\n期货重复日期数: 0\r\n现货重复日期数: 0\r\n期货去重: 2394 -> 2394\r\n现货去重: 2893 -> 2893\r\n期货 收盘价 均值±3σ 外观测数: 3\r\n现货 收盘价 均值±3σ 外观测数: 3\r\n期货 日期间隔明显大于常规频率处数: 505（中位间隔 1.0 天）\r\n现货 日期间隔明显大于常规频率处数: 609（中位间隔 1.0 天）\r\n合并后样本量: 2394\r\n样本期: 2017-01-17 至 2026-11-30\r\n缺失整行删除: 2394 -> 2394\r\n收益率样本量: 2393\r\n基差描述统计: {'mean': -12.71776232247285, 'median': -7.521499999999833, 'std': 21.99824334868163, 'min': -136.8409999999999, 'max': 142.74500000000035, 'skew': -1.318476234498446, 'kurt': 5.597634167044318}\r\n基差率描述统计: {'mean': -0.003014181781417674, 'median': -0.0018611862510646126, 'std': 0.005164393976747732, 'min': -0.0381232063711313, 'max': 0.035527663392531675, 'skew': -1.0392610966869893, 'kurt': 5.502364168203454}\r\n现货收益率描述统计: {'mean': 8.88405481418476e-05, 'median': 0.00015075658177465812, 'std': 0.011763043051880735, 'min': -0.08208776330585543, 'max': 0.08141990816478462, 'skew': -0.2237234293413967, 'kurt': 5.0678802950879005}\r\n相关矩阵:\r\n             基差率     现货收益率     期货收益率\r\n基差率    1.000000  0.141641  0.200917\r\n现货收益率  0.141641  1.000000  0.972175\r\n期货收益率  0.200917  0.972175  1.000000\r\n基差率与现货收益率 Pearson r=0.1416, p=0.0000\r\nOLS 经典:\r\n                             OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:                  现货收益率   R-squared:                       0.020\r\nModel:                            OLS   Adj. R-squared:                  0.020\r\nMethod:                 Least Squares   F-statistic:                     48.95\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):           3.39e-12\r\nTime:                        19:09:07   Log-Likelihood:                 7260.8\r\nNo. Observations:                2393   AIC:                        -1.452e+04\r\nDf Residuals:                    2391   BIC:                        -1.451e+04\r\nDf Model:                           1                                         \r\nCovariance Type:            nonrobust                                         \r\n==============================================================================\r\n                 coef    std err          t      P>|t|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst          0.0011      0.000      3.849      0.000       0.001       0.002\r\n基差率            0.3226      0.046      6.996      0.000       0.232       0.413\r\n==============================================================================\r\nOmnibus:                      234.281   Durbin-Watson:                   1.994\r\nProb(Omnibus):                  0.000   Jarque-Bera (JB):             1440.112\r\nSkew:                          -0.227   Prob(JB):                         0.00\r\nKurtosis:                       6.773   Cond. No.                         194.\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.\r\nOLS HC1 稳健:\r\n                             OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:                  现货收益率   R-squared:                       0.020\r\nModel:                            OLS   Adj. R-squared:                  0.020\r\nMethod:                 Least Squares   F-statistic:                     14.85\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):           0.000120\r\nTime:                        19:09:07   Log-Likelihood:                 7260.8\r\nNo. Observations:                2393   AIC:                        -1.452e+04\r\nDf Residuals:                    2391   BIC:                        -1.451e+04\r\nDf Model:                           1                                         \r\nCovariance Type:                  HC1                                         \r\n==============================================================================\r\n                 coef    std err          z      P>|z|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst          0.0011      0.000      3.090      0.002       0.000       0.002\r\n基差率            0.3226      0.084      3.854      0.000       0.158       0.487\r\n==============================================================================\r\nOmnibus:                      234.281   Durbin-Watson:                   1.994\r\nProb(Omnibus):                  0.000   Jarque-Bera (JB):             1440.112\r\nSkew:                          -0.227   Prob(JB):                         0.00\r\nKurtosis:                       6.773   Cond. No.                         194.\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors are heteroscedasticity robust (HC1)\r\n日均基差率: -0.003014\r\n年化展期收益近似(252日): -0.759574\r\nRESULT_JSON: {\"task\": \"计算沪深300股指期货基差与基差率，描述统计、Pearson 相关、OLS 回归及年化展期收益近似\", \"sample_size\": 2394, \"metrics\": {\"sample_size\": 2394, \"sample_size_ret\": 2393, \"sample_start\": \"2017-01-17\", \"sample_end\": \"2026-11-30\", \"basis_mean\": -12.71776232247285, \"basis_std\": 21.99824334868163, \"basis_median\": -7.521499999999833, \"basis_min\": -136.8409999999999, \"basis_max\": 142.74500000000035, \"basis_skew\": -1.318476234498446, \"basis_kurt\": 5.597634167044318, \"basis_rate_mean\": -0.003014181781417674, \"basis_rate_std\": 0.005164393976747732, \"basis_rate_median\": -0.0018611862510646126, \"basis_rate_min\": -0.0381232063711313, \"basis_rate_max\": 0.035527663392531675, \"basis_rate_skew\": -1.0392610966869893, \"basis_rate_kurt\": 5.502364168203454, \"spot_ret_mean\": 8.88405481418476e-05, \"spot_ret_std\": 0.011763043051880735, \"corr_basis_rate_spot_ret\": 0.1416413446945557, \"corr_basis_rate_fut_ret\": 0.20091744941094186, \"corr_p_value\": 3.394252224823733e-12, \"beta_basis_rate\": 0.3225520942462993, \"se_beta_basis_rate\": 0.04610194798261609, \"t_beta_basis_rate\": 6.9964959911873095, \"p_beta_basis_rate\": 3.3942522248238607e-12, \"se_beta_basis_rate_hc1\": 0.08370354791315138, \"t_beta_basis_rate_hc1\": 3.8535056432849295, \"p_beta_basis_rate_hc1\": 0.0001164385783916226, \"alpha\": 0.001061033518720442, \"se_alpha\": 0.0002756708381279936, \"t_alpha\": 3.8489146183384317, \"p_alpha\": 0.00012175208551602283, \"r2\": 0.020062270526882364, \"adj_r2\": 0.01965242622346408, \"f_stat\": 48.95095615470077, \"f_pvalue\": 3.3942522248227104e-12, \"roll_yield_daily_mean\": -0.003014181781417674, \"roll_yield_annual\": -0.7595738089172538, \"annual_factor\": 252}, \"conclusion\": \"样本：沪深300股指期货主力连续与现货指数日收盘价合并，样本期 2017-01-17 至 2026-11-30，有效样本量 2394（收益率样本 2393）。数据处理：按日期去重、缺失整行删除、未缩尾（收盘价均值±3σ外观测仅记录不剔除），未补齐交易日缺口。\\n1. 基差均值：-12.7178 点；基差标准差：21.9982 点（样本标准差 ddof=1）。基差中位数 -7.5215，最小 -136.8410，最大 142.7450，偏度 -1.3185，峰度 5.5976。\\n2. 基差率均值：-0.003014（即 -0.3014%）；基差率标准差 0.005164，中位数 -0.001861，最小 -0.038123，最大 0.035528。\\n3. 基差率与现货收益率 Pearson 相关系数：0.1416（p=0.0000，H0: rho=0，5% 水平下显著）；与期货收益率相关系数 0.2009。回归（现货收益率对基差率，OLS）：beta=0.323，经典 SE=0.046，t=7.00，p=0.0000；HC1 稳健 SE=0.084，t=3.85，p=0.0001；R²=0.0201，调整 R²=0.0197，F=48.95（p=0.0000）。\\n4. 年化展期收益近似：日均基差率 -0.003014，按 252 个交易日年化，年化展期收益近似 -0.759574（即 -75.9574%）。年化口径声明：题目未说明收益频率，此处采用日频数据、252 交易日年化。\", \"missing\": \"题目未说明收益频率，年化展期收益采用日频、252 交易日年化口径；未提供无风险利率字段，故未计算超额收益。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 8235,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:09:02+08:00",
+          "stdout_bytes": 9578,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q096_IF主力连续日行情.csv",
+            "Q096_沪深300日收盘价.csv"
+          ],
+          "generate_duration_ms": 8235,
+          "exec_duration_ms": 5406,
+          "total_duration_ms": 14507,
+          "executed_at": "2026-12-24T19:09:08+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas、scipy、statsmodels",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "78 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 78 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_t",
+              "name": "内部一致性：t = 系数/标准误",
+              "status": "passed",
+              "expected": "t 与系数、标准误自洽",
+              "actual": "核对 1 组",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 6,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 6,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，四个评分点均有明确数值输出",
+            "evidence": [
+              "退出码0，无stderr报错，RESULT_JSON完整输出",
+              "基差均值-12.7178、标准差21.9982已给出",
+              "基差率均值-0.003014已给出",
+              "基差率与现货收益率Pearson r=0.1416（p≈0）已给出",
+              "年化展期收益近似-0.759574（252日口径）已给出"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 866,
+            "usage": {
+              "prompt_tokens": 8489,
+              "completion_tokens": 120,
+              "total_tokens": 8609
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:09:08+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 5406,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值输出\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON完整输出\",\"基差均值-12.7178、标准差21.9982已给出\",\"基差率均值-0.003014已给出\",\"基差率与现货收益率Pearson r=0.1416（p≈0）已给出\",\"年化展期收益近似-0.759574（252日口径）已给出\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值输出",
+          "decide_duration_ms": 866,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:09:08+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：32 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:09:08+08:00",
+            "attempt_index": 1,
+            "passed_count": 32,
+            "failed_count": 0,
+            "partial_count": 0,
+            "unverifiable_count": 0
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：32 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（336 字）",
+            "evidence": "所属模块：商品与股指期货\n数据时间范围：2017-01-17至2026-11-30（主力连续合约数据起始日）\n所需字段：日期、合约代码、品种名称、收盘价、指数代码\n方法：基差 = 期货收盘价 − 现货指数收盘价；基差率 = 基差/现货；描述…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：描述性统计",
+            "status": "passed",
+            "expected": "代码里有 描述性统计 的实现痕迹",
+            "actual": "匹配到 `.corr(`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 647 字",
+            "evidence": "样本：沪深300股指期货主力连续与现货指数日收盘价合并，样本期 2017-01-17 至 2026-11-30，有效样本量 2394（收益率样本 2393）。数据处理：按日期去重、缺失整行删除、未缩尾（收盘价均值±3σ外观测仅记录不剔除），未补齐交易日缺口。\n1. 基差均值：-12.7178 点；基差标准差：21.99",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q096_IF主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2394/2394 个非空，2085 个不同值，范围 [2962.2, 5801]",
+            "evidence": "文件 Q096_IF主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2394/2394 个非空，2394 个不同值",
+            "evidence": "文件 Q096_IF主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "均值：-12.7178  = -12.7178",
+            "evidence": "来源 conclusion",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：标准差",
+            "status": "passed",
+            "expected": "实际输出 标准差 的数值",
+            "actual": "标准差：21.9982  = 21.9982（口径：未标注口径）",
+            "evidence": "来源 conclusion；口径：未标注口径",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：相关系数",
+            "status": "passed",
+            "expected": "实际输出 相关系数 的数值",
+            "actual": "corr_basis_rate_spot_ret = 0.1416413446945557",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=6.996、df=2392 得 p≈3.394e-12",
+            "actual": "上报 p=3.394e-12，绝对差 3.6e-16",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q096_IF主力连续日行情.csv、Q096_沪深300日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 2893",
+            "actual": "上报样本量 2394（数据 2893 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、scipy、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "78 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 78 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：内部一致性：t = 系数/标准误",
+            "status": "passed",
+            "expected": "t 与系数、标准误自洽",
+            "actual": "核对 1 组",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 39 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "已报告检验统计量/p 值",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 32,
+        "failed_count": 0,
+        "partial_count": 0,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:09:08+08:00",
+        "duration_ms": 18,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q096_IF主力连续日行情.csv",
+          "Q096_沪深300日收盘价.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 14507,
+      "retries": 0,
+      "started_at": "2026-12-24T19:08:54+08:00",
+      "finished_at": "2026-12-24T19:09:08+08:00",
+      "final_answer": "样本：沪深300股指期货主力连续与现货指数日收盘价合并，样本期 2017-01-17 至 2026-11-30，有效样本量 2394（收益率样本 2393）。数据处理：按日期去重、缺失整行删除、未缩尾（收盘价均值±3σ外观测仅记录不剔除），未补齐交易日缺口。\n1. 基差均值：-12.7178 点；基差标准差：21.9982 点（样本标准差 ddof=1）。基差中位数 -7.5215，最小 -136.8410，最大 142.7450，偏度 -1.3185，峰度 5.5976。\n2. 基差率均值：-0.003014（即 -0.3014%）；基差率标准差 0.005164，中位数 -0.001861，最小 -0.038123，最大 0.035528。\n3. 基差率与现货收益率 Pearson 相关系数：0.1416（p=0.0000，H0: rho=0，5% 水平下显著）；与期货收益率相关系数 0.2009。回归（现货收益率对基差率，OLS）：beta=0.323，经典 SE=0.046，t=7.00，p=0.0000；HC1 稳健 SE=0.084，t=3.85，p=0.0001；R²=0.0201，调整 R²=0.0197，F=48.95（p=0.0000）。\n4. 年化展期收益近似：日均基差率 -0.003014，按 252 个交易日年化，年化展期收益近似 -0.759574（即 -75.9574%）。年化口径声明：题目未说明收益频率，此处采用日频数据、252 交易日年化。\n\n关键指标（结构化结果）：\nsample_size：2394\nsample_size_ret：2393\nsample_start：2017-01-17\nsample_end：2026-11-30\nbasis_mean：-12.7178\nbasis_std：21.9982\nbasis_median：-7.5215\nbasis_min：-136.841\nbasis_max：142.745\nbasis_skew：-1.31848\nbasis_kurt：5.59763\nbasis_rate_mean：-0.00301418\nbasis_rate_std：0.00516439\nbasis_rate_median：-0.00186119\nbasis_rate_min：-0.0381232\nbasis_rate_max：0.0355277\nbasis_rate_skew：-1.03926\nbasis_rate_kurt：5.50236\nspot_ret_mean：8.88405e-05\nspot_ret_std：0.011763\ncorr_basis_rate_spot_ret：0.141641\ncorr_basis_rate_fut_ret：0.200917\ncorr_p_value：3.39425e-12\nbeta_basis_rate：0.322552\nse_beta_basis_rate：0.0461019\nt_beta_basis_rate：6.9965\np_beta_basis_rate：3.39425e-12\nse_beta_basis_rate_hc1：0.0837035\nt_beta_basis_rate_hc1：3.85351\np_beta_basis_rate_hc1：0.000116439\nalpha：0.00106103\nse_alpha：0.000275671\nt_alpha：3.84891\np_alpha：0.000121752\nr2：0.0200623\nadj_r2：0.0196524\nf_stat：48.951\nf_pvalue：3.39425e-12\nroll_yield_daily_mean：-0.00301418\nroll_yield_annual：-0.759574\nannual_factor：252",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 2394.0,
+          "text": "2394",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "basis_max",
+          "label": "最大值",
+          "value": 142.74500000000035,
+          "text": "142.74500000000035",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "corr",
+          "raw_key": "corr_basis_rate_spot_ret",
+          "label": "相关系数",
+          "value": 0.1416413446945557,
+          "text": "0.1416413446945557",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "beta",
+          "raw_key": "beta_basis_rate",
+          "label": "Beta（斜率/市场暴露）",
+          "value": 0.3225520942462993,
+          "text": "0.3225520942462993",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta",
+          "raw_key": "se_beta_basis_rate",
+          "label": "Beta 标准误",
+          "value": 0.04610194798261609,
+          "text": "0.04610194798261609",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "t_beta_basis_rate",
+          "label": "Beta 的 t 统计量",
+          "value": 6.9964959911873095,
+          "text": "6.9964959911873095",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta",
+          "raw_key": "p_beta_basis_rate",
+          "label": "Beta 的 p 值",
+          "value": 3.3942522248238607e-12,
+          "text": "3.3942522248238607e-12",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "alpha",
+          "raw_key": "alpha",
+          "label": "Alpha（截距/超额收益）",
+          "value": 0.001061033518720442,
+          "text": "0.001061033518720442",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_alpha",
+          "raw_key": "se_alpha",
+          "label": "Alpha 标准误",
+          "value": 0.0002756708381279936,
+          "text": "0.0002756708381279936",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_alpha",
+          "raw_key": "t_alpha",
+          "label": "Alpha 的 t 统计量",
+          "value": 3.8489146183384317,
+          "text": "3.8489146183384317",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_alpha",
+          "raw_key": "p_alpha",
+          "label": "Alpha 的 p 值",
+          "value": 0.00012175208551602283,
+          "text": "0.00012175208551602283",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "r2",
+          "raw_key": "r2",
+          "label": "R²（拟合优度）",
+          "value": 0.020062270526882364,
+          "text": "0.020062270526882364",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adj_r2",
+          "raw_key": "adj_r2",
+          "label": "调整 R²",
+          "value": 0.01965242622346408,
+          "text": "0.01965242622346408",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "f_stat",
+          "raw_key": "f_stat",
+          "label": "F 统计量",
+          "value": 48.95095615470077,
+          "text": "48.95095615470077",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "中位数 -7.5215",
+          "label": "中位数",
+          "value": -7.5215,
+          "text": "-7.5215",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        },
+        {
+          "key": "mean",
+          "raw_key": "均值：-12.7178 ",
+          "label": "均值",
+          "value": -12.7178,
+          "text": "-12.7178",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        },
+        {
+          "key": "min",
+          "raw_key": "最小 -136.8410",
+          "label": "最小值",
+          "value": -136.841,
+          "text": "-136.8410",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        },
+        {
+          "key": "std",
+          "raw_key": "标准差：21.9982 ",
+          "label": "标准差",
+          "value": 21.9982,
+          "text": "21.9982",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_basis_rate_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.08370354791315138,
+          "text": "0.08370354791315138",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "t_beta_basis_rate_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 3.8535056432849295,
+          "text": "3.8535056432849295",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_basis_rate_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.0001164385783916226,
+          "text": "0.0001164385783916226",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未说明收益频率，年化展期收益采用日频、252 交易日年化口径；未提供无风险利率字段，故未计算超额收益。",
+      "sample_size": 2394.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，四个评分点均有明确数值输出",
+        "evidence": [
+          "退出码0，无stderr报错，RESULT_JSON完整输出",
+          "基差均值-12.7178、标准差21.9982已给出",
+          "基差率均值-0.003014已给出",
+          "基差率与现货收益率Pearson r=0.1416（p≈0）已给出",
+          "年化展期收益近似-0.759574（252日口径）已给出"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 866,
+        "usage": {
+          "prompt_tokens": 8489,
+          "completion_tokens": 120,
+          "total_tokens": 8609
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:09:08+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 5406,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值输出\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON完整输出\",\"基差均值-12.7178、标准差21.9982已给出\",\"基差率均值-0.003014已给出\",\"基差率与现货收益率Pearson r=0.1416（p≈0）已给出\",\"年化展期收益近似-0.759574（252日口径）已给出\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:09:08+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:09:08+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q096_IF主力连续日行情.csv",
+      "Q096_沪深300日收盘价.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：32 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（336 字）",
+            "evidence": "所属模块：商品与股指期货\n数据时间范围：2017-01-17至2026-11-30（主力连续合约数据起始日）\n所需字段：日期、合约代码、品种名称、收盘价、指数代码\n方法：基差 = 期货收盘价 − 现货指数收盘价；基差率 = 基差/现货；描述…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：描述性统计",
+            "status": "passed",
+            "expected": "代码里有 描述性统计 的实现痕迹",
+            "actual": "匹配到 `.corr(`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 647 字",
+            "evidence": "样本：沪深300股指期货主力连续与现货指数日收盘价合并，样本期 2017-01-17 至 2026-11-30，有效样本量 2394（收益率样本 2393）。数据处理：按日期去重、缺失整行删除、未缩尾（收盘价均值±3σ外观测仅记录不剔除），未补齐交易日缺口。\n1. 基差均值：-12.7178 点；基差标准差：21.99",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q096_IF主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2394/2394 个非空，2085 个不同值，范围 [2962.2, 5801]",
+            "evidence": "文件 Q096_IF主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2394/2394 个非空，2394 个不同值",
+            "evidence": "文件 Q096_IF主力连续日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "均值：-12.7178  = -12.7178",
+            "evidence": "来源 conclusion",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：标准差",
+            "status": "passed",
+            "expected": "实际输出 标准差 的数值",
+            "actual": "标准差：21.9982  = 21.9982（口径：未标注口径）",
+            "evidence": "来源 conclusion；口径：未标注口径",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：相关系数",
+            "status": "passed",
+            "expected": "实际输出 相关系数 的数值",
+            "actual": "corr_basis_rate_spot_ret = 0.1416413446945557",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=6.996、df=2392 得 p≈3.394e-12",
+            "actual": "上报 p=3.394e-12，绝对差 3.6e-16",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q096_IF主力连续日行情.csv、Q096_沪深300日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 2893",
+            "actual": "上报样本量 2394（数据 2893 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、scipy、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "78 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 78 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：内部一致性：t = 系数/标准误",
+            "status": "passed",
+            "expected": "t 与系数、标准误自洽",
+            "actual": "核对 1 组",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 39 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "已报告检验统计量/p 值",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 32,
+        "failed_count": 0,
+        "partial_count": 0,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:09:08+08:00",
+        "duration_ms": 18,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q096_IF主力连续日行情.csv",
+          "Q096_沪深300日收盘价.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 336,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 17847,
+        "avg_latency_ms": 4550
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 17847,
+          "latency_ms": 9101,
+          "max_latency_ms": 8235,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4550,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 17847 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 5406
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:09:08"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 32 / 失败 0 / 无法验证 0）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:08:53+08:00",
+  "started_at": "2026-12-24T19:08:54+08:00",
+  "finished_at": "2026-12-24T19:09:08+08:00",
+  "duration_ms": 14000,
+  "_id": "EXP20261224-0221"
+}

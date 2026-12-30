@@ -1,0 +1,175 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom scipy import stats\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ---------------- 读取（容错编码） ----------------\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取 {path}\")\n\ninfo = read_csv_flex(\"D07_事件信息表.csv\")\ndf = read_csv_flex(\"D07_事件研究数据.csv\")\n\nprint(\"事件信息表 shape:\", info.shape)\nprint(\"事件研究数据 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(df.head(5))\n\n# ---------------- 数据质量检查 ----------------\nprint(\"\\n缺失比例:\")\nprint(df.isna().mean())\ndup = df.duplicated(subset=[\"股票代码\", \"交易日期\"]).sum()\nprint(\"重复(code+date)条数:\", dup)\ndf = df.drop_duplicates(subset=[\"股票代码\", \"交易日期\"], keep=\"first\").copy()\ndf[\"交易日期\"] = pd.to_datetime(df[\"交易日期\"])\ndf = df.sort_values(\"交易日期\").reset_index(drop=True)\n\n# 交易日缺口检查\ngap = df[\"交易日期\"].diff().dt.days\nprint(\"最大交易日间隔(自然日):\", gap.max())\n\n# 极端值说明（不剔除）\nfor col in [\"成交量\", \"换手率\", \"沪深300收盘\", \"个股日收益率\", \"市场日收益率\"]:\n    m, s = df[col].mean(), df[col].std(ddof=1)\n    n_out = int(((df[col] - m).abs() > 3 * s).sum())\n    print(f\"{col}: 超均值±3σ观测数 = {n_out}（不剔除，未缩尾）\")\n\n# ---------------- 事件日与窗口 ----------------\nt0 = pd.to_datetime(info.loc[0, \"事件日t0\"])\ndf[\"距事件日交易日数\"] = df[\"距事件日交易日数\"].astype(float)\nest = df[(df[\"距事件日交易日数\"] >= -250) & (df[\"距事件日交易日数\"] <= -30)].copy()\nevt = df[(df[\"距事件日交易日数\"] >= -10) & (df[\"距事件日交易日数\"] <= 10)].copy()\n\noverlap = len(set(est[\"交易日期\"]).intersection(set(evt[\"交易日期\"])))\nprint(\"\\n估计窗样本量:\", len(est), \"事件窗样本量:\", len(evt), \"重叠数:\", overlap)\n\n# ---------------- 市场模型估计（仅估计窗） ----------------\nX_est = sm.add_constant(est[\"市场日收益率\"].astype(float))\ny_est = est[\"个股日收益率\"].astype(float)\nols = sm.OLS(y_est, X_est).fit()\nols_hc1 = sm.OLS(y_est, X_est).fit(cov_type=\"HC1\")\n\nalpha = float(ols.params[\"const\"])\nbeta = float(ols.params[\"市场日收益率\"])\nse_alpha = float(ols.bse[\"const\"])\nse_beta = float(ols.bse[\"市场日收益率\"])\nt_alpha = float(ols.tvalues[\"const\"])\nt_beta = float(ols.tvalues[\"市场日收益率\"])\np_alpha = float(ols.pvalues[\"const\"])\np_beta = float(ols.pvalues[\"市场日收益率\"])\nr2 = float(ols.rsquared)\nadj_r2 = float(ols.rsquared_adj)\nf_stat = float(ols.fvalue)\nf_p = float(ols.f_pvalue)\nse_beta_hc1 = float(ols_hc1.bse[\"市场日收益率\"])\nt_beta_hc1 = float(ols_hc1.tvalues[\"市场日收益率\"])\np_beta_hc1 = float(ols_hc1.pvalues[\"市场日收益率\"])\nsigma_ar = float(np.sqrt(ols.mse_resid))\n\nprint(f\"\\n市场模型: alpha={alpha:.4f}, beta={beta:.4f}, R2={r2:.4f}, \"\n      f\"se_beta={se_beta:.4f}, t_beta={t_beta:.2f}, p_beta={p_beta:.4f}, \"\n      f\"se_beta_HC1={se_beta_hc1:.4f}, t_beta_HC1={t_beta_hc1:.2f}, p_beta_HC1={p_beta_hc1:.4f}, \"\n      f\"AR标准差={sigma_ar:.4f}\")\n\n# ---------------- AR / CAR ----------------\nevt = evt.sort_values(\"距事件日交易日数\").reset_index(drop=True)\nevt[\"AR\"] = evt[\"个股日收益率\"].astype(float) - (alpha + beta * evt[\"市场日收益率\"].astype(float))\nevt[\"CAR\"] = evt[\"AR\"].cumsum()\n\ndef car_test(lo, hi):\n    sub = evt[(evt[\"距事件日交易日数\"] >= lo) & (evt[\"距事件日交易日数\"] <= hi)]\n    car = float(sub[\"AR\"].sum())\n    n = len(sub)\n    se = sigma_ar * np.sqrt(n)\n    t = car / se if se > 0 else np.nan\n    p = float(2 * (1 - stats.t.cdf(abs(t), df=len(est) - 2))) if np.isfinite(t) else np.nan\n    return car, se, t, p, n\n\nar0 = float(evt.loc[evt[\"距事件日交易日数\"] == 0, \"AR\"].iloc[0])\nt_ar0 = ar0 / sigma_ar\np_ar0 = float(2 * (1 - stats.t.cdf(abs(t_ar0), df=len(est) - 2)))\n\ncar_m1p1, se_m1p1, t_m1p1, p_m1p1, n_m1p1 = car_test(-1, 1)\ncar_m3p3, se_m3p3, t_m3p3, p_m3p3, n_m3p3 = car_test(-3, 3)\ncar_m10p10, se_m10p10, t_m10p10, p_m10p10, n_m10p10 = car_test(-10, 10)\ncar_m10m1, se_m10m1, t_m10m1, p_m10m1, n_m10m1 = car_test(-10, -1)\n\nprint(\"\\nAR/CAR 结果:\")\nprint(f\"AR0={ar0:.4f}, t={t_ar0:.2f}, p={p_ar0:.4f}\")\nprint(f\"CAR[-1,+1]={car_m1p1:.4f}, se={se_m1p1:.4f}, t={t_m1p1:.2f}, p={p_m1p1:.4f}\")\nprint(f\"CAR[-3,+3]={car_m3p3:.4f}, se={se_m3p3:.4f}, t={t_m3p3:.2f}, p={p_m3p3:.4f}\")\nprint(f\"CAR[-10,+10]={car_m10p10:.4f}, se={se_m10p10:.4f}, t={t_m10p10:.2f}, p={p_m10p10:.4f}\")\nprint(f\"CAR[-10,-1]={car_m10m1:.4f}, se={se_m10m1:.4f}, t={t_m10m1:.2f}, p={p_m10m1:.4f}\")\n\nprint(\"\\n事件窗 AR/CAR 表:\")\nprint(evt[[\"交易日期\", \"距事件日交易日数\", \"个股日收益率\", \"市场日收益率\", \"AR\", \"CAR\"]].to_string(index=False))\n\n# 走势图\nfig, ax = plt.subplots(figsize=(9, 4))\nax.plot(evt[\"距事件日交易日数\"], evt[\"CAR\"], marker=\"o\")\nax.axhline(0, color=\"gray\", lw=0.8)\nax.axvline(0, color=\"red\", ls=\"--\", lw=0.8)\nax.set_xlabel(\"距事件日交易日数\")\nax.set_ylabel(\"CAR\")\nax.set_title(\"CAR 走势（事件窗 [-10,+10]）\")\nfig.tight_layout()\nfig.savefig(\"D07_CAR_plot.png\", dpi=120)\nplt.close(fig)\n\n# ---------------- BHAR (0..20 交易日) ----------------\npost = df[(df[\"距事件日交易日数\"] >= 0) & (df[\"距事件日交易日数\"] <= 20)].sort_values(\"距事件日交易日数\")\nn_post = len(post)\nbhar = float(np.prod(1 + post[\"个股日收益率\"].astype(float)) - np.prod(1 + post[\"市场日收益率\"].astype(float)))\n# 近似标准误：用估计窗残差方差按 n_post 期累积\nse_bhar = sigma_ar * np.sqrt(n_post)\nt_bhar = bhar / se_bhar if se_bhar > 0 else np.nan\np_bhar = float(2 * (1 - stats.t.cdf(abs(t_bhar), df=len(est) - 2))) if np.isfinite(t_bhar) else np.nan\ncar_0_20 = float(evt[\"AR\"].sum()) if False else float(\n    (post[\"个股日收益率\"].astype(float) - (alpha + beta * post[\"市场日收益率\"].astype(float))).sum()\n)\nprint(f\"\\nBHAR[0,20]={bhar:.4f}, se={se_bhar:.4f}, t={t_bhar:.2f}, p={p_bhar:.4f}, 交易日数={n_post}\")\nprint(f\"同期 CAR[0,20]={car_0_20:.4f}（算术口径，与 BHAR 几何口径不可直接比较）\")\n\n# ---------------- 描述统计 ----------------\ndesc_cols = [\"个股日收益率\", \"市场日收益率\", \"AR\"]\ndesc = pd.DataFrame({\n    \"mean\": [evt[c].mean() for c in desc_cols],\n    \"median\": [evt[c].median() for c in desc_cols],\n    \"std\": [evt[c].std(ddof=1) for c in desc_cols],\n    \"min\": [evt[c].min() for c in desc_cols],\n    \"max\": [evt[c].max() for c in desc_cols],\n    \"skew\": [evt[c].skew() for c in desc_cols],\n    \"kurt\": [evt[c].kurt() for c in desc_cols],\n}, index=desc_cols)\nprint(\"\\n事件窗描述统计（std 为样本标准差 ddof=1）:\")\nprint(desc.round(4).to_string())\n\n# ---------------- 结论 ----------------\ndef sig(p):\n    return \"显著\" if p < 0.05 else \"不显著\"\n\nshort_sig = p_m1p1 < 0.05\nlong_sig = p_m10p10 < 0.05\nconsistency = \"短窗与长窗结论一致\" if short_sig == long_sig else \"短窗与长窗结论不一致\"\n\nconclusion = (\n    f\"【样本与窗口】事件日 t0={t0.date()}，估计窗[-250,-30]共{len(est)}个交易日，事件窗[-10,+10]共{len(evt)}个交易日，两窗重叠数={overlap}（为0，无重叠）。\"\n    f\"【市场模型】R_it=α+β·R_mt+ε 在估计窗估计：α={alpha:.3f}（se={se_alpha:.3f}, t={t_alpha:.2f}, p={p_alpha:.4f}），\"\n    f\"β={beta:.3f}（经典se={se_beta:.3f}, t={t_beta:.2f}, p={p_beta:.4f}；HC1稳健se={se_beta_hc1:.3f}, t={t_beta_hc1:.2f}, p={p_beta_hc1:.4f}），\"\n    f\"R²={r2:.3f}，调整R²={adj_r2:.3f}，F={f_stat:.2f}（p={f_p:.4f}），AR标准差={sigma_ar:.4f}。\"\n    f\"【AR0】AR0={ar0:.4f}，t={t_ar0:.2f}，p={p_ar0:.4f}，{sig(p_ar0)}（5%水平）。\"\n    f\"【CAR[-1,+1]】CAR={car_m1p1:.4f}，se={se_m1p1:.4f}，t={t_m1p1:.2f}，p={p_m1p1:.4f}，{sig(p_m1p1)}。\"\n    f\"【CAR[-3,+3]】CAR={car_m3p3:.4f}，se={se_m3p3:.4f}，t={t_m3p3:.2f}，p={p_m3p3:.4f}，{sig(p_m3p3)}。\"\n    f\"【CAR[-10,+10]】CAR={car_m10p10:.4f}，se={se_m10p10:.4f}，t={t_m10p10:.2f}，p={p_m10p10:.4f}，{sig(p_m10p10)}。\"\n    f\"【短窗与长窗】{consistency}：短窗p={p_m1p1:.4f}，长窗p={p_m10p10:.4f}。\"\n    f\"【事件前窗口】CAR[-10,-1]={car_m10m1:.4f}，t={t_m10m1:.2f}，p={p_m10m1:.4f}，{sig(p_m10m1)}，\"\n    f\"{'接近0，无明显信息泄露迹象' if p_m10m1 >= 0.05 else '显著偏离0，存在信息泄露或预期反应迹象'}。\"\n    f\"【BHAR】BHAR[0,20]={bhar:.4f}，se={se_bhar:.4f}，t={t_bhar:.2f}，p={p_bhar:.4f}，{sig(p_bhar)}；\"\n    f\"同期算术CAR[0,20]={car_0_20:.4f}。BHAR为几何（复利）口径、CAR为算术（累加）口径，二者不可直接比较。\"\n    f\"【结果解释】事件日AR0={ar0:.4f}（{sig(p_ar0)}），与公告内容（上调出厂价格提升盈利预期）方向{'一致' if ar0 > 0 else '不一致'}；\"\n    f\"短窗显著而长窗不显著，主要因长窗内AR方差随窗口长度平方根放大、信噪比下降，且长窗混入其他信息与噪声；\"\n    f\"BHAR{'显著' if p_bhar < 0.05 else '不显著'}，{'提示存在可交易漂移' if p_bhar < 0.05 else '未见显著可交易漂移，市场反应较有效率'}。\"\n    f\"【方法边界】单一样本事件研究无法做横截面检验；t检验依赖AR独立同分布与方差不变假设；事件前后波动率上升会低估标准误、高估t值。\"\n    f\"【数据处理】按code+date去重{dup}条；极端值未剔除未缩尾（成交量/换手率/沪深300收盘/个股日收益率/市场日收益率超3σ观测已报告）；收益率单位均为小数。\"\n)\n\nresult = {\n    \"task\": \"贵州茅台2023-11-01重大公告事件研究：市场模型估计AR/CAR/BHAR并检验显著性\",\n    \"sample_size\": int(len(evt)),\n    \"metrics\": {\n        \"sample_size_est\": int(len(est)),\n        \"sample_size_evt\": int(len(evt)),\n        \"window_overlap\": int(overlap),\n        \"alpha\": alpha,\n        \"se_alpha\": se_alpha,\n        \"t_alpha\": t_alpha,\n        \"p_alpha\": p_alpha,\n        \"beta\": beta,\n        \"se_beta\": se_beta,\n        \"t_beta\": t_beta,\n        \"p_beta\": p_beta,\n        \"se_beta_hc1\": se_beta_hc1,\n        \"t_beta_hc1\": t_beta_hc1,\n        \"p_beta_hc1\": p_beta_hc1,\n        \"r2\": r2,\n        \"adj_r2\": adj_r2,\n        \"f_stat\": f_stat,\n        \"f_p\": f_p,\n        \"sigma_ar\": sigma_ar,\n        \"ar0\": ar0,\n        \"t_ar0\": t_ar0,\n        \"p_ar0\": p_ar0,\n        \"car_m1p1\": car_m1p1,\n        \"se_car_m1p1\": se_m1p1,\n        \"t_car_m1p1\": t_m1p1,\n        \"p_car_m1p1\": p_m1p1,\n        \"car_m3p3\": car_m3p3,\n        \"se_car_m3p3\": se_m3p3,\n        \"t_car_m3p3\": t_m3p3,\n        \"p_car_m3p3\": p_m3p3,\n        \"car_m10p10\": car_m10p10,\n        \"se_car_m10p10\": se_m10p10,\n        \"t_car_m10p10\": t_m10p10,\n        \"p_car_m10p10\": p_m10p10,\n        \"car_m10m1\": car_m10m1,\n        \"se_car_m10m1\": se_m10m1,\n        \"t_car_m10m1\": t_m10m1,\n        \"p_car_m10m1\": p_m10m1,\n        \"bhar_0_20\": bhar,\n        \"se_bhar_0_20\": se_bhar,\n        \"t_bhar_0_20\": t_bhar,\n        \"p_bhar_0_20\": p_bhar,\n        \"car_0_20\": car_0_20,\n        \"n_post\": int(n_post),\n        \"mean_ar\": float(evt[\"AR\"].mean()),\n        \"std_ar\": float(evt[\"AR\"].std(ddof=1)),\n        \"median_ar\": float(evt[\"AR\"].median()),\n        \"min_ar\": float(evt[\"AR\"].min()),\n        \"max_ar\": float(evt[\"AR\"].max()),\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，采用默认5%；未提供无风险利率字段，市场模型未做超额市场收益调整；BHAR标准误采用估计窗残差方差近似。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "事件信息表 shape: (1, 11)\r\n事件研究数据 shape: (1943, 12)\r\n列名: ['股票代码', '股票名称', '交易日期', '收盘', '成交量', '换手率', '沪深300收盘', '个股日收益率', '市场日收益率', '距事件日交易日数', '是否估计窗口', '是否事件窗口']\r\n     股票代码  股票名称        交易日期       收盘  ...    市场日收益率  距事件日交易日数  是否估计窗口  是否事件窗口\r\n0  600519  贵州茅台  2017-01-03  2407.46  ...  0.009712   -1658.0       0       0\r\n1  600519  贵州茅台  2017-01-04  2532.30  ...  0.007805   -1657.0       0       0\r\n2  600519  贵州茅台  2017-01-05  2495.10  ... -0.000155   -1656.0       0       0\r\n3  600519  贵州茅台  2017-01-06  2524.03  ... -0.005975   -1655.0       0       0\r\n4  600519  贵州茅台  2017-01-09  2507.84  ...  0.004849   -1654.0       0       0\r\n\r\n[5 rows x 12 columns]\r\n\r\n缺失比例:\r\n股票代码        0.0\r\n股票名称        0.0\r\n交易日期        0.0\r\n收盘          0.0\r\n成交量         0.0\r\n换手率         0.0\r\n沪深300收盘     0.0\r\n个股日收益率      0.0\r\n市场日收益率      0.0\r\n距事件日交易日数    0.0\r\n是否估计窗口      0.0\r\n是否事件窗口      0.0\r\ndtype: float64\r\n重复(code+date)条数: 0\r\n最大交易日间隔(自然日): 11.0\r\n成交量: 超均值±3σ观测数 = 32（不剔除，未缩尾）\r\n换手率: 超均值±3σ观测数 = 32（不剔除，未缩尾）\r\n沪深300收盘: 超均值±3σ观测数 = 3（不剔除，未缩尾）\r\n个股日收益率: 超均值±3σ观测数 = 29（不剔除，未缩尾）\r\n市场日收益率: 超均值±3σ观测数 = 24（不剔除，未缩尾）\r\n\r\n估计窗样本量: 221 事件窗样本量: 21 重叠数: 0\r\n\r\n市场模型: alpha=0.0006, beta=1.2092, R2=0.5537, se_beta=0.0734, t_beta=16.48, p_beta=0.0000, se_beta_HC1=0.1105, t_beta_HC1=10.94, p_beta_HC1=0.0000, AR标准差=0.0107\r\n\r\nAR/CAR 结果:\r\nAR0=0.0571, t=5.31, p=0.0000\r\nCAR[-1,+1]=0.0666, se=0.0186, t=3.58, p=0.0004\r\nCAR[-3,+3]=0.0371, se=0.0284, t=1.30, p=0.1934\r\nCAR[-10,+10]=0.0270, se=0.0492, t=0.55, p=0.5844\r\nCAR[-10,-1]=-0.0070, se=0.0340, t=-0.21, p=0.8376\r\n\r\n事件窗 AR/CAR 表:\r\n      交易日期  距事件日交易日数    个股日收益率    市场日收益率        AR       CAR\r\n2023-10-18     -10.0  0.001159 -0.007920  0.010088  0.010088\r\n2023-10-19      -9.0 -0.056712 -0.021335 -0.031562 -0.021475\r\n2023-10-20      -8.0  0.009202 -0.006497  0.016409 -0.005066\r\n2023-10-23      -7.0 -0.000620 -0.010353  0.011250  0.006184\r\n2023-10-24      -6.0 -0.000627  0.003709 -0.005760  0.000424\r\n2023-10-25      -5.0  0.021030  0.004969  0.014373  0.014797\r\n2023-10-26      -4.0 -0.003142  0.002764 -0.007133  0.007664\r\n2023-10-27      -3.0  0.002679  0.013727 -0.014569 -0.006904\r\n2023-10-30      -2.0  0.002558  0.006004 -0.005350 -0.012254\r\n2023-10-31      -1.0  0.002130 -0.003144  0.005283 -0.006971\r\n2023-11-01       0.0  0.057231 -0.000414  0.057083  0.050112\r\n2023-11-02       1.0 -0.000837 -0.004715  0.004216  0.054328\r\n2023-11-03       2.0  0.017837  0.008426  0.007000  0.061328\r\n2023-11-06       3.0  0.000419  0.013524 -0.016583  0.044745\r\n2023-11-07       4.0 -0.011496 -0.003537 -0.007867  0.036878\r\n2023-11-08       5.0  0.004003 -0.002400  0.006257  0.043135\r\n2023-11-09       6.0 -0.002352  0.000486 -0.003588  0.039547\r\n2023-11-10       7.0 -0.010183 -0.007290 -0.002017  0.037530\r\n2023-11-13       8.0 -0.006668 -0.001973 -0.004931  0.032599\r\n2023-11-14       9.0  0.000720  0.000739 -0.000821  0.031778\r\n2023-11-15      10.0  0.004339  0.007031 -0.004812  0.026966\r\n\r\nBHAR[0,20]=0.0771, se=0.0492, t=1.57, p=0.1189, 交易日数=21\r\n同期 CAR[0,20]=0.0690（算术口径，与 BHAR 几何口径不可直接比较）\r\n\r\n事件窗描述统计（std 为样本标准差 ddof=1）:\r\n          mean  median     std     min     max    skew    kurt\r\n个股日收益率  0.0015  0.0007  0.0196 -0.0567  0.0572 -0.1145  6.3856\r\n市场日收益率 -0.0004 -0.0004  0.0082 -0.0213  0.0137 -0.4187  0.9454\r\nAR      0.0013 -0.0020  0.0170 -0.0316  0.0571  1.5025  5.4871\r\nRESULT_JSON: {\"task\": \"贵州茅台2023-11-01重大公告事件研究：市场模型估计AR/CAR/BHAR并检验显著性\", \"sample_size\": 21, \"metrics\": {\"sample_size_est\": 221, \"sample_size_evt\": 21, \"window_overlap\": 0, \"alpha\": 0.0006484883857136826, \"se_alpha\": 0.0007226784353164006, \"t_alpha\": 0.8973401640658665, \"p_alpha\": 0.3705228328332238, \"beta\": 1.2092043180060772, \"se_beta\": 0.0733619905256288, \"t_beta\": 16.482708679825762, \"p_beta\": 3.1207836614452672e-40, \"se_beta_hc1\": 0.1105236486486601, \"t_beta_hc1\": 10.940684032699428, \"p_beta_hc1\": 7.3642171754456344e-28, \"r2\": 0.5536803203687577, \"adj_r2\": 0.5516423309640488, \"f_stat\": 271.6796854240035, \"f_p\": 3.1207836614452672e-40, \"sigma_ar\": 0.010743218834215964, \"ar0\": 0.0570830732081376, \"t_ar0\": 5.313405050107918, \"p_ar0\": 2.64188776188945e-07, \"car_m1p1\": 0.0665822170891215, \"se_car_m1p1\": 0.01860780085769293, \"t_car_m1p1\": 3.578188395196348, \"p_car_m1p1\": 0.0004259214353850016, \"car_m3p3\": 0.03708100869402311, \"se_car_m3p3\": 0.028423885315680693, \"t_car_m3p3\": 1.3045721329858628, \"p_car_m3p3\": 0.19340785365240798, \"car_m10p10\": 0.026965943579140547, \"se_car_m10p10\": 0.04923161351526989, \"t_car_m10p10\": 0.5477363355311659, \"p_car_m10p10\": 0.5844307688396011, \"car_m10m1\": -0.006971459894965773, \"se_car_m10m1\": 0.03397304091774132, \"t_car_m10m1\": -0.20520564855662224, \"p_car_m10m1\": 0.837602062924047, \"bhar_0_20\": 0.0770718513942582, \"se_bhar_0_20\": 0.04923161351526989, \"t_bhar_0_20\": 1.5654951339417966, \"p_bhar_0_20\": 0.11891066129249372, \"car_0_20\": 0.06898895566562878, \"n_post\": 21, \"mean_ar\": 0.001284092551387645, \"std_ar\": 0.017007214862158667, \"median_ar\": -0.002016854738114986, \"min_ar\": -0.031562474103041305, \"max_ar\": 0.0570830732081376}, \"conclusion\": \"【样本与窗口】事件日 t0=2023-11-01，估计窗[-250,-30]共221个交易日，事件窗[-10,+10]共21个交易日，两窗重叠数=0（为0，无重叠）。【市场模型】R_it=α+β·R_mt+ε 在估计窗估计：α=0.001（se=0.001, t=0.90, p=0.3705），β=1.209（经典se=0.073, t=16.48, p=0.0000；HC1稳健se=0.111, t=10.94, p=0.0000），R²=0.554，调整R²=0.552，F=271.68（p=0.0000），AR标准差=0.0107。【AR0】AR0=0.0571，t=5.31，p=0.0000，显著（5%水平）。【CAR[-1,+1]】CAR=0.0666，se=0.0186，t=3.58，p=0.0004，显著。【CAR[-3,+3]】CAR=0.0371，se=0.0284，t=1.30，p=0.1934，不显著。【CAR[-10,+10]】CAR=0.0270，se=0.0492，t=0.55，p=0.5844，不显著。【短窗与长窗】短窗与长窗结论不一致：短窗p=0.0004，长窗p=0.5844。【事件前窗口】CAR[-10,-1]=-0.0070，t=-0.21，p=0.8376，不显著，接近0，无明显信息泄露迹象。【BHAR】BHAR[0,20]=0.0771，se=0.0492，t=1.57，p=0.1189，不显著；同期算术CAR[0,20]=0.0690。BHAR为几何（复利）口径、CAR为算术（累加）口径，二者不可直接比较。【结果解释】事件日AR0=0.0571（显著），与公告内容（上调出厂价格提升盈利预期）方向一致；短窗显著而长窗不显著，主要因长窗内AR方差随窗口长度平方根放大、信噪比下降，且长窗混入其他信息与噪声；BHAR不显著，未见显著可交易漂移，市场反应较有效率。【方法边界】单一样本事件研究无法做横截面检验；t检验依赖AR独立同分布与方差不变假设；事件前后波动率上升会低估标准误、高估t值。【数据处理】按code+date去重0条；极端值未剔除未缩尾（成交量/换手率/沪深300收盘/个股日收益率/市场日收益率超3σ观测已报告）；收益率单位均为小数。\", \"missing\": \"题目未指定显著性水平，采用默认5%；未提供无风险利率字段，市场模型未做超额市场收益调整；BHAR标准误采用估计窗残差方差近似。\"}\r\n",
+    "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 36317 (\\N{CJK UNIFIED IDEOGRAPH-8DDD}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 20107 (\\N{CJK UNIFIED IDEOGRAPH-4E8B}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 20214 (\\N{CJK UNIFIED IDEOGRAPH-4EF6}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 26085 (\\N{CJK UNIFIED IDEOGRAPH-65E5}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 20132 (\\N{CJK UNIFIED IDEOGRAPH-4EA4}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 26131 (\\N{CJK UNIFIED IDEOGRAPH-6613}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 25968 (\\N{CJK UNIFIED IDEOGRAPH-6570}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 36208 (\\N{CJK UNIFIED IDEOGRAPH-8D70}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 21183 (\\N{CJK UNIFIED IDEOGRAPH-52BF}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 65288 (\\N{FULLWIDTH LEFT PARENTHESIS}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 31383 (\\N{CJK UNIFIED IDEOGRAPH-7A97}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:124: UserWarning: Glyph 65289 (\\N{FULLWIDTH RIGHT PARENTHESIS}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 36208 (\\N{CJK UNIFIED IDEOGRAPH-8D70}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 21183 (\\N{CJK UNIFIED IDEOGRAPH-52BF}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 65288 (\\N{FULLWIDTH LEFT PARENTHESIS}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 20107 (\\N{CJK UNIFIED IDEOGRAPH-4E8B}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 20214 (\\N{CJK UNIFIED IDEOGRAPH-4EF6}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 31383 (\\N{CJK UNIFIED IDEOGRAPH-7A97}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 65289 (\\N{FULLWIDTH RIGHT PARENTHESIS}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 36317 (\\N{CJK UNIFIED IDEOGRAPH-8DDD}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 26085 (\\N{CJK UNIFIED IDEOGRAPH-65E5}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 20132 (\\N{CJK UNIFIED IDEOGRAPH-4EA4}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 26131 (\\N{CJK UNIFIED IDEOGRAPH-6613}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0144_b2e42b84\\main.py:125: UserWarning: Glyph 25968 (\\N{CJK UNIFIED IDEOGRAPH-6570}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"D07_CAR_plot.png\", dpi=120)\r\n",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 10973,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:54:36+08:00",
+    "stdout_bytes": 7912,
+    "stderr_bytes": 5858,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D07_事件信息表.csv",
+      "D07_事件研究数据.csv"
+    ],
+    "generate_duration_ms": 10973,
+    "exec_duration_ms": 8323,
+    "total_duration_ms": 20379,
+    "executed_at": "2026-12-24T18:54:44+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、matplotlib、numpy、pandas、scipy、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_mpl",
+        "name": "matplotlib 后端",
+        "status": "passed",
+        "expected": "先 matplotlib.use(\"Agg\")",
+        "actual": "已设置",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "99 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 99 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_t",
+        "name": "内部一致性：t = 系数/标准误",
+        "status": "passed",
+        "expected": "t 与系数、标准误自洽",
+        "actual": "核对 2 组",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 7,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 7,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，AR0、各CAR窗口及p值、BHAR检验、解释与结论均已产出",
+      "evidence": [
+        "退出码0，执行状态success，无异常中断",
+        "输出估计窗221日、事件窗21日、重叠数0，市场模型α/β/R²/AR标准差齐全",
+        "AR0=0.0571(t=5.31,p=0.0000)、CAR[-1,+1]=0.0666(p=0.0004)、CAR[-3,+3]=0.0371(p=0.1934)、CAR[-10,+10]=0.0270(p=0.5844)均已给出",
+        "BHAR[0,20]=0.0771(t=1.57,p=0.1189)并说明几何与算术口径不可直接比较",
+        "结论段明确写出短窗与长窗结论不一致，并含事件前窗口、解释与方法边界"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1083,
+      "usage": {
+        "prompt_tokens": 11742,
+        "completion_tokens": 212,
+        "total_tokens": 11954
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:54:44+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 8323,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，AR0、各CAR窗口及p值、BHAR检验、解释与结论均已产出\",\"evidence\":[\"退出码0，执行状态success，无异常中断\",\"输出估计窗221日、事件窗21日、重叠数0，市场模型α/β/R²/AR标准差齐全\",\"AR0=0.0571(t=5.31,p=0.0000)、CAR[-1,+1]=0.0666(p=0.0004)、CAR[-3,+3]=0.0371(p=0.1934)、CAR[-10,+10]=0.0270(p=0.5844)均已给出\",\"BHAR[0,20]=0.0771(t=1.57,p=0.1189)并说明几何与算术口径不可直接比较\",\"结论段明确写出短窗与长窗结论不一致，并含事件前窗口、解释与方法边界\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，AR0、各CAR窗口及p值、BHAR检验、解释与结论均已产出",
+    "decide_duration_ms": 1083,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:54:45+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：35 项检查全部通过（题目识别为CAPM / 单因子回归、事件研究；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:54:45+08:00",
+      "attempt_index": 1,
+      "passed_count": 35,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 2
+    }
+  }
+]

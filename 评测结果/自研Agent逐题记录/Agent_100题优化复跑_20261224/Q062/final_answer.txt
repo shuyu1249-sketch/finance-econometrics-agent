@@ -1,0 +1,55 @@
+模型设定：r_stock_t = α + β1·r_hs300_t + β2·r_ind_t + β3·Δturnover_t + ε_t，样本期 2015-01-06 至 2026-11-30，有效样本量 2850，收益率与换手率变动均为小数口径，OLS 同时报告经典标准误与 HC1 稳健标准误。
+三个解释变量的 VIF：r_hs300=2.6822，r_ind=2.6845，d_turnover=1.0016。
+最大 VIF=2.6845，平均 VIF=2.1228。
+条件数=576.8198（statsmodels condition_number=576.8198）。
+多重共线性结论：三个解释变量 VIF 均远低于 10（最大 2.6845），平均 VIF=2.1228，条件数 576.8198 远低于 30 的经验阈值，且解释变量间相关系数最大为 0.7919，因此模型不存在严重多重共线性问题。
+回归结果：R²=0.4229，调整R²=0.4223，F=695.11（p=0.0000）；β_r_hs300=0.493（t=14.37，p=0.0000），β_r_ind=0.336（t=12.43，p=0.0000），β_d_turnover=2.865（t=17.51，p=0.0000）。
+残差诊断：Breusch-Pagan stat=136.9658（p=0.0000），Jarque-Bera stat=3414.1972（p=0.0000）。
+
+关键指标（结构化结果）：
+sample_size：2850
+sample_start：2015-01-06
+sample_end：2026-11-30
+alpha：-0.000194089
+se_alpha：0.000283688
+t_alpha：-0.684165
+p_alpha：0.493927
+r2：0.422874
+adj_r2：0.422266
+f_stat：695.111
+f_p：0
+vif_r_hs300：2.68216
+vif_r_ind：2.68447
+vif_d_turnover：1.00164
+max_vif：2.68447
+mean_vif：2.12276
+condition_number：576.82
+condition_number_sm：576.82
+bp_stat：136.966
+bp_p：1.70462e-29
+jb_stat：3414.2
+jb_p：0
+corr_r_hs300_r_ind：0.791925
+corr_r_hs300_d_turnover：0.0267765
+corr_r_ind_d_turnover：0.0396981
+beta_r_hs300：0.492945
+se_beta_r_hs300：0.0343071
+t_beta_r_hs300：14.3686
+p_beta_r_hs300：3.00305e-45
+se_beta_hc1_r_hs300：0.0414082
+t_beta_hc1_r_hs300：11.9045
+p_beta_hc1_r_hs300：1.12097e-32
+beta_r_ind：0.335909
+se_beta_r_ind：0.02702
+t_beta_r_ind：12.4319
+p_beta_r_ind：1.36552e-34
+se_beta_hc1_r_ind：0.0321248
+t_beta_hc1_r_ind：10.4564
+p_beta_hc1_r_ind：1.37002e-25
+beta_d_turnover：2.86519
+se_beta_d_turnover：0.163631
+t_beta_d_turnover：17.51
+p_beta_d_turnover：2.81529e-65
+se_beta_hc1_d_turnover：0.349222
+t_beta_hc1_d_turnover：8.2045
+p_beta_hc1_d_turnover：2.31554e-16

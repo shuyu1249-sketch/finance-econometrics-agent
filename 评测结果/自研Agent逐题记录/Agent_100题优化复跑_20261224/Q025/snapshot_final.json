@@ -1,0 +1,1019 @@
+{
+  "experiment_id": "EXP20261224-0150",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "给定上市公司月度面板中的月份、财务报告期与财务可得日，审计每个股票—月记录是否只使用了截至月末已经公开的财务报告，排查前视偏差。\n\n1、字段与样本：报告总行数、股票数、月份数、月份范围；检查财务报告期与财务可得日是否有缺失。\n\n2、月末对齐：把月份转换为月末日期；检查是否存在财务可得日大于月末、财务报告期大于月末、财务可得日早于财务报告期的记录；报告违规行数与示例。\n\n3、报告滞后：计算财务可得日减财务报告期的天数；最终回答必须给出最小值、P25、中位数、均值、P75、最大值，以及滞后超过 120 天和超过 180 天的行数；不得只报中位数或均值。\n\n4、报告期结构：统计财务报告期的月份分布（03-31、06-30、09-30、12-31），并统计每个月内出现的不同财务报告期数量；判断数据是否按月使用了最新可得报告。\n\n5、结论：给出“是否存在前视偏差”的明确结论；如果不存在，说明数据已按公告日做 point-in-time 对齐；如果存在，列出需要回溯修正的记录。不得用财务报告期直接替代可得日。\n\n输出要求：月末对齐审计表、滞后分布表、报告期结构表、违规明细（如有）、可复现的 Python 脚本。 以上内容均须在最终回答中直接给出；不要求另存 CSV、Excel、图片或独立脚本文件，未生成附件不扣分；图形可用数值表与文字描述替代。\n\n【本题评分点】三类违规行数（可得日>月末、报告期>月末、可得日<报告期）、滞后中位数与均值、滞后超过 120 天的行数、每月使用最新可得报告的比例；并给出是否存在前视偏差的结论。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_8c6f0e24",
+      "name": "D03_财务报告期与可得日.csv",
+      "format": "csv",
+      "size": 6857527,
+      "rows": 184458,
+      "cols": 4,
+      "columns": [
+        "股票代码",
+        "月份",
+        "财务报告期",
+        "财务可得日"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T18:56:40+08:00",
+          "ended_at": "2026-12-24T18:56:40+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "D03_财务报告期与可得日.csv：184458 行 × 4 列",
+          "started_at": "2026-12-24T18:56:40+08:00",
+          "ended_at": "2026-12-24T18:56:40+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验｜路径：完整规划（7 步）｜方法：统计基础与描述统计、面板数据模型、事件研究｜默认参数 9 项｜数据质量：D03_财务报告期与可得日.csv：184458×4，问题 自动0/需声明0/需停止0",
+          "started_at": "2026-12-24T18:56:41+08:00",
+          "ended_at": "2026-12-24T18:56:41+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：197 行，耗时 17082 ms，9154 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T18:56:41+08:00",
+          "ended_at": "2026-12-24T18:56:58+08:00",
+          "duration_ms": 17090
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，1750 ms，输出 54 行",
+          "started_at": "2026-12-24T18:56:58+08:00",
+          "ended_at": "2026-12-24T18:57:00+08:00",
+          "duration_ms": 1750
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，样本、三类违规、滞后分布、报告期结构与结论均已产出",
+          "started_at": "2026-12-24T18:57:00+08:00",
+          "ended_at": "2026-12-24T18:57:01+08:00",
+          "duration_ms": 1157
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:57:01+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：17 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T18:57:01+08:00",
+          "ended_at": "2026-12-24T18:57:02+08:00",
+          "duration_ms": 578
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（836 字，指标 4 项）；A14 运行记录已保存（EXP20261224-0150，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:57:02+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ---------- 1. 读取（容错编码） ----------\npath = \"D03_财务报告期与可得日.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        used_enc = enc\n        break\n    except Exception:\n        df = None\nif df is None:\n    raise RuntimeError(\"文件读取失败：utf-8/gbk/gb18030 均无法解析\")\n\nprint(\"读取编码:\", used_enc)\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ---------- 2. 字段与样本 ----------\ncol_code = \"股票代码\"\ncol_month = \"月份\"\ncol_period = \"财务报告期\"\ncol_avail = \"财务可得日\"\n\nn_rows_raw = len(df)\nn_missing_period = int(df[col_period].isna().sum())\nn_missing_avail = int(df[col_avail].isna().sum())\nn_missing_month = int(df[col_month].isna().sum())\nn_missing_code = int(df[col_code].isna().sum())\n\n# 重复键检查（code+month）\ndup_key = int(df.duplicated(subset=[col_code, col_month]).sum())\nif dup_key > 0:\n    df = df.drop_duplicates(subset=[col_code, col_month], keep=\"first\").copy()\n    print(f\"按键(code+month)去重，删除 {dup_key} 条重复记录\")\n\n# 日期解析\ndf[\"month_end\"] = pd.to_datetime(df[col_month].astype(str), format=\"%Y-%m\", errors=\"coerce\") \\\n                    + pd.offsets.MonthEnd(0)\ndf[\"period_dt\"] = pd.to_datetime(df[col_period].astype(str), errors=\"coerce\")\ndf[\"avail_dt\"] = pd.to_datetime(df[col_avail].astype(str), errors=\"coerce\")\n\nn_bad_month = int(df[\"month_end\"].isna().sum())\nn_bad_period = int(df[\"period_dt\"].isna().sum())\nn_bad_avail = int(df[\"avail_dt\"].isna().sum())\nprint(f\"日期解析失败：month={n_bad_month}, period={n_bad_period}, avail={n_bad_avail}\")\n\n# 剔除无法解析的行（留痕）\nmask_valid = df[\"month_end\"].notna() & df[\"period_dt\"].notna() & df[\"avail_dt\"].notna()\nn_dropped_unparsable = int((~mask_valid).sum())\ndf = df[mask_valid].copy()\n\nn_rows = len(df)\nn_stocks = int(df[col_code].nunique())\nn_months = int(df[\"month_end\"].nunique())\nmonth_min = df[\"month_end\"].min()\nmonth_max = df[\"month_end\"].max()\n\nprint(f\"样本：行数={n_rows}, 股票数={n_stocks}, 月份数={n_months}, \"\n      f\"月份范围={month_min.date()} ~ {month_max.date()}\")\n\n# ---------- 3. 月末对齐审计 ----------\ndf[\"viol_avail_gt_monthend\"] = df[\"avail_dt\"] > df[\"month_end\"]\ndf[\"viol_period_gt_monthend\"] = df[\"period_dt\"] > df[\"month_end\"]\ndf[\"viol_avail_lt_period\"] = df[\"avail_dt\"] < df[\"period_dt\"]\n\nn_v1 = int(df[\"viol_avail_gt_monthend\"].sum())\nn_v2 = int(df[\"viol_period_gt_monthend\"].sum())\nn_v3 = int(df[\"viol_avail_lt_period\"].sum())\nn_viol_any = int((df[\"viol_avail_gt_monthend\"] | df[\"viol_period_gt_monthend\"]\n                  | df[\"viol_avail_lt_period\"]).sum())\n\nprint(f\"违规行数：可得日>月末={n_v1}, 报告期>月末={n_v2}, 可得日<报告期={n_v3}, 任一={n_viol_any}\")\n\nviol_detail = df[df[\"viol_avail_gt_monthend\"] | df[\"viol_period_gt_monthend\"]\n                 | df[\"viol_avail_lt_period\"]][\n    [col_code, col_month, col_period, col_avail, \"month_end\", \"period_dt\", \"avail_dt\"]\n].copy()\nif len(viol_detail) > 0:\n    print(\"违规明细示例（前10行）：\")\n    print(viol_detail.head(10).to_string(index=False))\nelse:\n    print(\"无违规记录\")\n\n# ---------- 4. 报告滞后 ----------\ndf[\"lag_days\"] = (df[\"avail_dt\"] - df[\"period_dt\"]).dt.days\nlag = df[\"lag_days\"].astype(float)\n\nlag_min = float(lag.min())\nlag_p25 = float(lag.quantile(0.25))\nlag_median = float(lag.median())\nlag_mean = float(lag.mean())\nlag_p75 = float(lag.quantile(0.75))\nlag_max = float(lag.max())\nlag_std = float(lag.std(ddof=1))\nlag_skew = float(lag.skew())\nlag_kurt = float(lag.kurt())\n\nn_lag_gt120 = int((lag > 120).sum())\nn_lag_gt180 = int((lag > 180).sum())\nn_lag_neg = int((lag < 0).sum())\n\nprint(f\"滞后天数：min={lag_min:.0f}, P25={lag_p25:.0f}, median={lag_median:.0f}, \"\n      f\"mean={lag_mean:.2f}, P75={lag_p75:.0f}, max={lag_max:.0f}, std={lag_std:.2f}\")\nprint(f\"滞后>120天={n_lag_gt120}, 滞后>180天={n_lag_gt180}, 滞后<0={n_lag_neg}\")\n\n# 滞后分布表（分箱）\nbins = [-np.inf, 0, 30, 60, 90, 120, 180, np.inf]\nlabels = [\"<=0\", \"0-30\", \"30-60\", \"60-90\", \"90-120\", \"120-180\", \">180\"]\nlag_bin = pd.cut(lag, bins=bins, labels=labels, right=True)\nlag_dist = lag_bin.value_counts().reindex(labels).fillna(0).astype(int)\nlag_dist_df = pd.DataFrame({\"区间(天)\": labels, \"行数\": lag_dist.values})\nlag_dist_df[\"占比\"] = (lag_dist_df[\"行数\"] / n_rows).round(4)\nprint(\"滞后分布表：\")\nprint(lag_dist_df.to_string(index=False))\n\n# ---------- 5. 报告期结构 ----------\ndf[\"period_md\"] = df[\"period_dt\"].dt.strftime(\"%m-%d\")\nperiod_md_counts = df[\"period_md\"].value_counts()\nprint(\"财务报告期月份分布：\")\nprint(period_md_counts.to_string())\n\n# 每个月内不同财务报告期数量\nper_month_n_period = df.groupby(\"month_end\")[\"period_dt\"].nunique()\nprint(\"每月不同报告期数量分布：\")\nprint(per_month_n_period.value_counts().sort_index().to_string())\n\n# 每月是否使用最新可得报告：对每个 (股票, 月份)，比较该行报告期是否为该股票截至该月末\n# 可得日 <= 月末 的所有报告中报告期最大者\ndf_sorted = df.sort_values([col_code, \"month_end\", \"avail_dt\", \"period_dt\"])\n# 对每个股票-月，取可得日<=月末的记录中报告期最大者\navail_ok = df[df[\"avail_dt\"] <= df[\"month_end\"]].copy()\nlatest_period = avail_ok.groupby([col_code, \"month_end\"])[\"period_dt\"].max().rename(\"latest_period_dt\")\ndf = df.merge(latest_period, on=[col_code, \"month_end\"], how=\"left\")\ndf[\"is_latest\"] = df[\"period_dt\"] == df[\"latest_period_dt\"]\n# 若该股票-月无任何可得日<=月末的记录，则无法判断，记为 False 并单独统计\nn_no_avail = int(df[\"latest_period_dt\"].isna().sum())\nn_latest = int(df[\"is_latest\"].sum())\nlatest_ratio = float(n_latest / n_rows) if n_rows > 0 else float(\"nan\")\nprint(f\"每月使用最新可得报告比例：{latest_ratio:.4f} ({n_latest}/{n_rows})，\"\n      f\"无可用记录行数={n_no_avail}\")\n\n# 每月使用最新可得报告的比例（按月）\nmonth_latest = df.groupby(\"month_end\")[\"is_latest\"].mean()\nprint(\"按月最新报告使用比例（前10个月）：\")\nprint(month_latest.head(10).round(4).to_string())\n\n# ---------- 6. 结论 ----------\nhas_lookahead = (n_v1 > 0) or (n_v2 > 0) or (n_v3 > 0) or (latest_ratio < 1.0)\nif has_lookahead:\n    conclusion = (\n        f\"存在前视偏差风险。违规行数：可得日>月末={n_v1}，报告期>月末={n_v2}，\"\n        f\"可得日<报告期={n_v3}，任一违规={n_viol_any}；\"\n        f\"每月使用最新可得报告比例={latest_ratio:.4f}（{n_latest}/{n_rows}），\"\n        f\"无可用记录行数={n_no_avail}。\"\n        f\"滞后天数：min={lag_min:.0f}，P25={lag_p25:.0f}，中位数={lag_median:.0f}，\"\n        f\"均值={lag_mean:.2f}，P75={lag_p75:.0f}，max={lag_max:.0f}；\"\n        f\"滞后>120天={n_lag_gt120}，滞后>180天={n_lag_gt180}。\"\n        f\"需回溯修正的记录见违规明细（共{n_viol_any}条）。\"\n    )\nelse:\n    conclusion = (\n        f\"不存在前视偏差。三类违规行数均为0（可得日>月末={n_v1}，报告期>月末={n_v2}，\"\n        f\"可得日<报告期={n_v3}）；每月使用最新可得报告比例={latest_ratio:.4f}（{n_latest}/{n_rows}），\"\n        f\"数据已按公告日做 point-in-time 对齐。\"\n        f\"滞后天数：min={lag_min:.0f}，P25={lag_p25:.0f}，中位数={lag_median:.0f}，\"\n        f\"均值={lag_mean:.2f}，P75={lag_p75:.0f}，max={lag_max:.0f}；\"\n        f\"滞后>120天={n_lag_gt120}，滞后>180天={n_lag_gt180}。\"\n    )\n\n# ---------- 7. RESULT_JSON ----------\nmetrics = {\n    \"n_rows_raw\": n_rows_raw,\n    \"n_rows\": n_rows,\n    \"n_stocks\": n_stocks,\n    \"n_months\": n_months,\n    \"sample_start\": str(month_min.date()),\n    \"sample_end\": str(month_max.date()),\n    \"n_missing_period\": n_missing_period,\n    \"n_missing_avail\": n_missing_avail,\n    \"n_missing_month\": n_missing_month,\n    \"n_missing_code\": n_missing_code,\n    \"n_dup_key\": dup_key,\n    \"n_dropped_unparsable\": n_dropped_unparsable,\n    \"viol_avail_gt_monthend\": n_v1,\n    \"viol_period_gt_monthend\": n_v2,\n    \"viol_avail_lt_period\": n_v3,\n    \"viol_any\": n_viol_any,\n    \"lag_min\": lag_min,\n    \"lag_p25\": lag_p25,\n    \"lag_median\": lag_median,\n    \"lag_mean\": lag_mean,\n    \"lag_p75\": lag_p75,\n    \"lag_max\": lag_max,\n    \"lag_std\": lag_std,\n    \"lag_skew\": lag_skew,\n    \"lag_kurt\": lag_kurt,\n    \"n_lag_gt120\": n_lag_gt120,\n    \"n_lag_gt180\": n_lag_gt180,\n    \"n_lag_neg\": n_lag_neg,\n    \"latest_report_ratio\": latest_ratio,\n    \"n_latest_report\": n_latest,\n    \"n_no_avail_record\": n_no_avail,\n    \"period_md_03_31\": int(period_md_counts.get(\"03-31\", 0)),\n    \"period_md_06_30\": int(period_md_counts.get(\"06-30\", 0)),\n    \"period_md_09_30\": int(period_md_counts.get(\"09-30\", 0)),\n    \"period_md_12_31\": int(period_md_counts.get(\"12-31\", 0)),\n    \"has_lookahead_bias\": bool(has_lookahead),\n}\n\nresult = {\n    \"task\": \"审计股票-月面板中财务报告期与财务可得日的月末对齐情况，排查前视偏差\",\n    \"sample_size\": n_rows,\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，本题为描述性审计，未涉及假设检验；未使用无风险利率等字段。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "读取编码: utf-8\r\nshape: (184458, 4)\r\ncolumns: ['股票代码', '月份', '财务报告期', '财务可得日']\r\ndtypes:\r\n 股票代码     int64\r\n月份         str\r\n财务报告期      str\r\n财务可得日      str\r\ndtype: object\r\n   股票代码       月份       财务报告期       财务可得日\r\n0     1  2010-01  2009-09-30  2009-10-31\r\n1     1  2010-02  2009-09-30  2009-10-31\r\n2     1  2010-03  2009-09-30  2009-10-31\r\n3     1  2010-04  2010-03-31  2010-04-30\r\n4     1  2010-05  2010-03-31  2010-04-30\r\n日期解析失败：month=0, period=0, avail=0\r\n样本：行数=184458, 股票数=1786, 月份数=192, 月份范围=2010-01-31 ~ 2025-12-31\r\n违规行数：可得日>月末=0, 报告期>月末=0, 可得日<报告期=0, 任一=0\r\n无违规记录\r\n滞后天数：min=30, P25=31, median=31, mean=49.75, P75=62, max=121, std=32.16\r\n滞后>120天=8023, 滞后>180天=0, 滞后<0=0\r\n滞后分布表：\r\n  区间(天)    行数     占比\r\n    <=0     0 0.0000\r\n   0-30 32785 0.1777\r\n  30-60 92318 0.5005\r\n  60-90 31036 0.1683\r\n 90-120 20296 0.1100\r\n120-180  8023 0.0435\r\n   >180     0 0.0000\r\n财务报告期月份分布：\r\nperiod_md\r\n09-30    92318\r\n03-31    32785\r\n06-30    31036\r\n12-31    28319\r\n每月不同报告期数量分布：\r\nperiod_dt\r\n1    125\r\n2     67\r\n每月使用最新可得报告比例：1.0000 (184458/184458)，无可用记录行数=0\r\n按月最新报告使用比例（前10个月）：\r\nmonth_end\r\n2010-01-31    1.0\r\n2010-02-28    1.0\r\n2010-03-31    1.0\r\n2010-04-30    1.0\r\n2010-05-31    1.0\r\n2010-06-30    1.0\r\n2010-07-31    1.0\r\n2010-08-31    1.0\r\n2010-09-30    1.0\r\n2010-10-31    1.0\r\nRESULT_JSON: {\"task\": \"审计股票-月面板中财务报告期与财务可得日的月末对齐情况，排查前视偏差\", \"sample_size\": 184458, \"metrics\": {\"n_rows_raw\": 184458, \"n_rows\": 184458, \"n_stocks\": 1786, \"n_months\": 192, \"sample_start\": \"2010-01-31\", \"sample_end\": \"2025-12-31\", \"n_missing_period\": 0, \"n_missing_avail\": 0, \"n_missing_month\": 0, \"n_missing_code\": 0, \"n_dup_key\": 0, \"n_dropped_unparsable\": 0, \"viol_avail_gt_monthend\": 0, \"viol_period_gt_monthend\": 0, \"viol_avail_lt_period\": 0, \"viol_any\": 0, \"lag_min\": 30.0, \"lag_p25\": 31.0, \"lag_median\": 31.0, \"lag_mean\": 49.74543256459465, \"lag_p75\": 62.0, \"lag_max\": 121.0, \"lag_std\": 32.16125091588401, \"lag_skew\": 1.4890513404075545, \"lag_kurt\": 0.6400575896581576, \"n_lag_gt120\": 8023, \"n_lag_gt180\": 0, \"n_lag_neg\": 0, \"latest_report_ratio\": 1.0, \"n_latest_report\": 184458, \"n_no_avail_record\": 0, \"period_md_03_31\": 32785, \"period_md_06_30\": 31036, \"period_md_09_30\": 92318, \"period_md_12_31\": 28319, \"has_lookahead_bias\": false}, \"conclusion\": \"不存在前视偏差。三类违规行数均为0（可得日>月末=0，报告期>月末=0，可得日<报告期=0）；每月使用最新可得报告比例=1.0000（184458/184458），数据已按公告日做 point-in-time 对齐。滞后天数：min=30，P25=31，中位数=31，均值=49.75，P75=62，max=121；滞后>120天=8023，滞后>180天=0。\", \"missing\": \"题目未指定显著性水平，本题为描述性审计，未涉及假设检验；未使用无风险利率等字段。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 17082,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T18:56:58+08:00",
+          "stdout_bytes": 3144,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "D03_财务报告期与可得日.csv"
+          ],
+          "generate_duration_ms": 17082,
+          "exec_duration_ms": 1750,
+          "total_duration_ms": 19989,
+          "executed_at": "2026-12-24T18:57:00+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "67 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 67 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "panel_cluster",
+              "name": "面板标准误至少个体层聚类（8.3）",
+              "status": "partial",
+              "expected": "代码中体现聚类标准误",
+              "actual": "未在代码中找到聚类设置",
+              "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+              "rule": "8.3",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 1,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 1,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，样本、三类违规、滞后分布、报告期结构与结论均已产出",
+            "evidence": [
+              "退出码0，无stderr报错",
+              "输出样本：184458行、1786只股票、192个月、2010-01-31~2025-12-31，缺失均为0",
+              "三类违规行数均为0，并打印无违规记录",
+              "滞后min=30、P25=31、中位数=31、均值=49.75、P75=62、max=121，>120天8023行、>180天0行",
+              "报告期月份分布与每月不同报告期数量、最新可得报告比例1.0000及前视偏差结论均已输出"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1157,
+            "usage": {
+              "prompt_tokens": 7220,
+              "completion_tokens": 166,
+              "total_tokens": 7386
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:57:00+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 1750,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，样本、三类违规、滞后分布、报告期结构与结论均已产出\",\"evidence\":[\"退出码0，无stderr报错\",\"输出样本：184458行、1786只股票、192个月、2010-01-31~2025-12-31，缺失均为0\",\"三类违规行数均为0，并打印无违规记录\",\"滞后min=30、P25=31、中位数=31、均值=49.75、P75=62、max=121，>120天8023行、>180天0行\",\"报告期月份分布与每月不同报告期数量、最新可得报告比例1.0000及前视偏差结论均已输出\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，样本、三类违规、滞后分布、报告期结构与结论均已产出",
+          "decide_duration_ms": 1157,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T18:57:01+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：17 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T18:57:01+08:00",
+            "attempt_index": 1,
+            "passed_count": 17,
+            "failed_count": 0,
+            "partial_count": 3,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：17 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（666 字）",
+            "evidence": "给定上市公司月度面板中的月份、财务报告期与财务可得日，审计每个股票—月记录是否只使用了截至月末已经公开的财务报告，排查前视偏差。\n\n1、字段与样本：报告总行数、股票数、月份数、月份范围；检查财务报告期与财务可得日是否有缺失。\n\n2、月末对齐…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 181 字",
+            "evidence": "不存在前视偏差。三类违规行数均为0（可得日>月末=0，报告期>月末=0，可得日<报告期=0）；每月使用最新可得报告比例=1.0000（184458/184458），数据已按公告日做 point-in-time 对齐。滞后天数：min=30，P25=31，中位数=31，均值=49.75，P75=62，max=121；滞后",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（日期）",
+            "status": "passed",
+            "expected": "数据里能找到与「日期」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 D03_财务报告期与可得日.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "均值=49.75 = 49.75",
+            "evidence": "来源 conclusion",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：中位数",
+            "status": "passed",
+            "expected": "实际输出 中位数 的数值",
+            "actual": "中位数=31 = 31",
+            "evidence": "来源 conclusion",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`",
+            "evidence": "执行文件清单：D03_财务报告期与可得日.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 184458",
+            "actual": "上报样本量 184458（数据 184458 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "67 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 67 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "partial",
+            "expected": "代码中体现聚类标准误",
+            "actual": "未在代码中找到聚类设置",
+            "evidence": "规则 8.3",
+            "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "没有可核对的数值指标",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 17,
+        "failed_count": 0,
+        "partial_count": 3,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "规则核对：面板标准误至少个体层聚类（8.3）：面板模型未聚类会让标准误偏小、显著性被高估",
+          "规则核对：输出要素：数值结果：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:57:01+08:00",
+        "duration_ms": 578,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D03_财务报告期与可得日.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 19989,
+      "retries": 0,
+      "started_at": "2026-12-24T18:56:41+08:00",
+      "finished_at": "2026-12-24T18:57:00+08:00",
+      "final_answer": "不存在前视偏差。三类违规行数均为0（可得日>月末=0，报告期>月末=0，可得日<报告期=0）；每月使用最新可得报告比例=1.0000（184458/184458），数据已按公告日做 point-in-time 对齐。滞后天数：min=30，P25=31，中位数=31，均值=49.75，P75=62，max=121；滞后>120天=8023，滞后>180天=0。\n\n关键指标（结构化结果）：\nn_rows_raw：184458\nn_rows：184458\nn_stocks：1786\nn_months：192\nsample_start：2010-01-31\nsample_end：2025-12-31\nn_missing_period：0\nn_missing_avail：0\nn_missing_month：0\nn_missing_code：0\nn_dup_key：0\nn_dropped_unparsable：0\nviol_avail_gt_monthend：0\nviol_period_gt_monthend：0\nviol_avail_lt_period：0\nviol_any：0\nlag_min：30\nlag_p25：31\nlag_median：31\nlag_mean：49.7454\nlag_p75：62\nlag_max：121\nlag_std：32.1613\nlag_skew：1.48905\nlag_kurt：0.640058\nn_lag_gt120：8023\nn_lag_gt180：0\nn_lag_neg：0\nlatest_report_ratio：1\nn_latest_report：184458\nn_no_avail_record：0\nperiod_md_03_31：32785\nperiod_md_06_30：31036\nperiod_md_09_30：92318\nperiod_md_12_31：28319\nhas_lookahead_bias：否",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "max",
+          "raw_key": "lag_max",
+          "label": "最大值",
+          "value": 121.0,
+          "text": "121.0",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 184458.0,
+          "text": "184458",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "中位数=31",
+          "label": "中位数",
+          "value": 31.0,
+          "text": "31",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        },
+        {
+          "key": "mean",
+          "raw_key": "均值=49.75",
+          "label": "均值",
+          "value": 49.75,
+          "text": "49.75",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定显著性水平，本题为描述性审计，未涉及假设检验；未使用无风险利率等字段。",
+      "sample_size": 184458.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，样本、三类违规、滞后分布、报告期结构与结论均已产出",
+        "evidence": [
+          "退出码0，无stderr报错",
+          "输出样本：184458行、1786只股票、192个月、2010-01-31~2025-12-31，缺失均为0",
+          "三类违规行数均为0，并打印无违规记录",
+          "滞后min=30、P25=31、中位数=31、均值=49.75、P75=62、max=121，>120天8023行、>180天0行",
+          "报告期月份分布与每月不同报告期数量、最新可得报告比例1.0000及前视偏差结论均已输出"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1157,
+        "usage": {
+          "prompt_tokens": 7220,
+          "completion_tokens": 166,
+          "total_tokens": 7386
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T18:57:00+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 1750,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，样本、三类违规、滞后分布、报告期结构与结论均已产出\",\"evidence\":[\"退出码0，无stderr报错\",\"输出样本：184458行、1786只股票、192个月、2010-01-31~2025-12-31，缺失均为0\",\"三类违规行数均为0，并打印无违规记录\",\"滞后min=30、P25=31、中位数=31、均值=49.75、P75=62、max=121，>120天8023行、>180天0行\",\"报告期月份分布与每月不同报告期数量、最新可得报告比例1.0000及前视偏差结论均已输出\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T18:57:01+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T18:57:02+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "D03_财务报告期与可得日.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：17 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（666 字）",
+            "evidence": "给定上市公司月度面板中的月份、财务报告期与财务可得日，审计每个股票—月记录是否只使用了截至月末已经公开的财务报告，排查前视偏差。\n\n1、字段与样本：报告总行数、股票数、月份数、月份范围；检查财务报告期与财务可得日是否有缺失。\n\n2、月末对齐…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 181 字",
+            "evidence": "不存在前视偏差。三类违规行数均为0（可得日>月末=0，报告期>月末=0，可得日<报告期=0）；每月使用最新可得报告比例=1.0000（184458/184458），数据已按公告日做 point-in-time 对齐。滞后天数：min=30，P25=31，中位数=31，均值=49.75，P75=62，max=121；滞后",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（日期）",
+            "status": "passed",
+            "expected": "数据里能找到与「日期」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 D03_财务报告期与可得日.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "均值=49.75 = 49.75",
+            "evidence": "来源 conclusion",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：中位数",
+            "status": "passed",
+            "expected": "实际输出 中位数 的数值",
+            "actual": "中位数=31 = 31",
+            "evidence": "来源 conclusion",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`",
+            "evidence": "执行文件清单：D03_财务报告期与可得日.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 184458",
+            "actual": "上报样本量 184458（数据 184458 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "67 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 67 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "partial",
+            "expected": "代码中体现聚类标准误",
+            "actual": "未在代码中找到聚类设置",
+            "evidence": "规则 8.3",
+            "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "没有可核对的数值指标",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 17,
+        "failed_count": 0,
+        "partial_count": 3,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "规则核对：面板标准误至少个体层聚类（8.3）：面板模型未聚类会让标准误偏小、显著性被高估",
+          "规则核对：输出要素：数值结果：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:57:01+08:00",
+        "duration_ms": 578,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D03_财务报告期与可得日.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 666,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 16540,
+        "avg_latency_ms": 9119
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 16540,
+          "latency_ms": 18239,
+          "max_latency_ms": 17082,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 9119,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 16540 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        },
+        {
+          "code": "complex_strict",
+          "level": "info",
+          "message": "识别到 3 个方法，属于复杂任务",
+          "action": "保留完整数据质量检查与 A12 独立校验（只加强，不简化）"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 1750
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T18:57:02"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 17 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T18:56:40+08:00",
+  "started_at": "2026-12-24T18:56:40+08:00",
+  "finished_at": "2026-12-24T18:57:02+08:00",
+  "duration_ms": 22000,
+  "_id": "EXP20261224-0150"
+}

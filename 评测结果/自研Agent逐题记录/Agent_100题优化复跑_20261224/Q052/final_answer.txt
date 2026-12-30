@@ -1,0 +1,36 @@
+样本与口径：使用 招商银行 与 宁德时代 日收盘价，样本期 2018-06-12 至 2026-11-30，对齐后有效交易日 2055 个；收益率取日对数收益率，年化因子 252（题目未指定频率，采用日频年化口径）。数据处理：按 code+date 去重，收盘价超出均值±3σ 的观测 24 个不剔除，未做缩尾；收益率首行缺失已剔除。
+1. 最小方差组合权重：招商银行 0.8083，宁德时代 0.1917（解析解 w=(σ2²-σ12)/(σ1²+σ2²-2σ12)）。
+2. 最小方差组合年化收益 0.1321，年化波动 0.2552。
+3. 权重为0（全宁德时代）年化收益 0.3029、年化波动 0.4600；权重为1（全招商银行）年化收益 0.0916、年化波动 0.2708。
+4. 可行集与有效前沿：两资产日收益率相关系数 0.2438，权重网格[0,1]上组合波动最小点 w=0.81、波动 0.2552；有效前沿为最小方差组合（w=0.8083）至最高收益端（w=1）的权重区间，收益范围 0.0916~0.1318，波动范围 0.2552~0.2708。结论：最小方差组合位于两资产之间，分散化降低了组合波动；有效前沿上收益随波动单调上升，投资者按风险偏好选择前沿上的组合。
+
+关键指标（结构化结果）：
+sample_size：2055
+sample_start：2018-06-12
+sample_end：2026-11-30
+annual_factor：252
+corr_daily：0.2438
+mean_daily_cmb：0.000364
+mean_daily_catl：0.001202
+std_daily_cmb：0.017061
+std_daily_catl：0.028978
+annual_return_cmb：0.0916
+annual_return_catl：0.3029
+annual_vol_cmb：0.2708
+annual_vol_catl：0.46
+annual_cov：0.0304
+w_mv_cmb：0.8083
+w_mv_catl：0.1917
+mv_annual_return：0.1321
+mv_annual_vol：0.2552
+w0_annual_return：0.3029
+w0_annual_vol：0.46
+w1_annual_return：0.0916
+w1_annual_vol：0.2708
+grid_min_vol：0.2552
+grid_min_vol_w：0.81
+eff_frontier_w_min：0.8083
+eff_frontier_ret_min：0.0916
+eff_frontier_ret_max：0.1318
+eff_frontier_vol_min：0.2552
+eff_frontier_vol_max：0.2708

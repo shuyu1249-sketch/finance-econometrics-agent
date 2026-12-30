@@ -1,0 +1,1427 @@
+{
+  "experiment_id": "EXP20261224-0151",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "对沪深300指数水平与其对数收益率做 ADF 单位根检验，判断序列的平稳性。\n\n1、序列构造：按代码 000300 精确筛选沪深300指数（不得与 510300 沪深300ETF 混淆），按日期升序构造 lnP = ln(收盘点位) 与日对数收益率 ΔlnP；报告样本量。\n\n2、检验形式与滞后：对 lnP 使用含常数与趋势项（regression='ct'），对 ΔlnP 使用仅含常数项（'c'）；最大滞后 20，按 AIC 自动选择最终滞后阶数；说明形式选择的理由（价格含趋势、收益率无趋势）。\n\n3、结果输出：最终回答必须分别给出 lnP 与 ΔlnP 两张 ADF 表，每张表含 ADF 统计量、p 值、最终滞后阶数、有效样本量与 1%、5%、10% 临界值，并把统计量与临界值作比较；不得只写“平稳/不平稳”。\n\n4、结论：分别对 lnP 与 ΔlnP 给出平稳性判断，说明“不拒绝原假设”只说明证据不足、不等于证明存在单位根；指出对价格水平直接回归的伪回归风险与差分/协整的处理思路。\n\n5、概念澄清：说明检验形式（是否含趋势）如何影响结果、为何 p 值大不等于“单位根存在的概率大”，并解释 ADF 低功效的含义。\n\n输出要求：ADF 检验结果表（含临界值）、lnP 与 ΔlnP 的时间序列图、可复现的 Python 脚本。 以上内容均须在最终回答中直接给出；不要求另存 CSV、Excel、图片或独立脚本文件，未生成附件不扣分；图形可用数值表与文字描述替代。\n\n【本题评分点】lnP 的 ADF 统计量与 p 值、ΔlnP 的 ADF 统计量与 p 值、最终滞后阶数；并分别判断是否平稳。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_b5b59d42",
+      "name": "D02_ETF及指数日度收益.csv",
+      "format": "csv",
+      "size": 5855919,
+      "rows": 55867,
+      "cols": 8,
+      "columns": [
+        "日期",
+        "代码",
+        "名称",
+        "资产类型",
+        "收盘价_点",
+        "日收益率",
+        "日对数收益率",
+        "复权标志"
+      ],
+      "missing": 38
+    },
+    {
+      "file_id": "file_07683e90",
+      "name": "D02_指数月度行情.csv",
+      "format": "csv",
+      "size": 78772,
+      "rows": 1275,
+      "cols": 6,
+      "columns": [
+        "代码",
+        "名称",
+        "月份",
+        "月末收盘",
+        "月内交易日数",
+        "月收益率"
+      ],
+      "missing": 7
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 2 个数据文件",
+          "started_at": "2026-12-24T18:56:49+08:00",
+          "ended_at": "2026-12-24T18:56:49+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "D02_ETF及指数日度收益.csv：55867 行 × 8 列；D02_指数月度行情.csv：1275 行 × 6 列",
+          "started_at": "2026-12-24T18:56:49+08:00",
+          "ended_at": "2026-12-24T18:56:49+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T1 理论解释、T2 公式推导、T3 统计计算、T5 描述统计与检验、T6 模型估计、T9 综合任务｜路径：完整规划（7 步）｜方法：横截面 OLS 与内生性、时间序列均值方程｜默认参数 8 项｜数据质量：D02_ETF及指数日度收益.csv：55867×8，问题 自动0/需声明3/需停止0；D02_指数月度行情.csv：1275×6，问题 自动0/需声明3/需停止0",
+          "started_at": "2026-12-24T18:56:50+08:00",
+          "ended_at": "2026-12-24T18:56:50+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：132 行，耗时 6848 ms，9379 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T18:56:50+08:00",
+          "ended_at": "2026-12-24T18:56:57+08:00",
+          "duration_ms": 6855
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，6425 ms，输出 43 行",
+          "started_at": "2026-12-24T18:56:57+08:00",
+          "ended_at": "2026-12-24T18:57:03+08:00",
+          "duration_ms": 6425
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，输出含lnP与ΔlnP的ADF统计量、p值、滞后阶数、临界值及平稳性结论",
+          "started_at": "2026-12-24T18:57:03+08:00",
+          "ended_at": "2026-12-24T18:57:04+08:00",
+          "duration_ms": 1122
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:57:04+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：38 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T18:57:04+08:00",
+          "ended_at": "2026-12-24T18:57:05+08:00",
+          "duration_ms": 248
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1076 字，指标 3 项）；A14 运行记录已保存（EXP20261224-0151，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:57:05+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom statsmodels.tsa.stattools import adfuller\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ---------- 1. 容错读取 ----------\ndef read_csv_robust(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取 {path}\")\n\ndf = read_csv_robust(\"D02_ETF及指数日度收益.csv\")\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(df.head(5))\n\n# ---------- 2. 精确筛选 000300 ----------\ndf[\"代码\"] = pd.to_numeric(df[\"代码\"], errors=\"coerce\")\nsub = df[df[\"代码\"] == 300].copy()\nprint(\"筛选 000300 后行数:\", len(sub))\nprint(\"名称唯一值:\", sub[\"名称\"].dropna().unique()[:5])\n\n# ---------- 3. 日期处理 ----------\nsub[\"日期\"] = pd.to_datetime(sub[\"日期\"], errors=\"coerce\")\nsub = sub.dropna(subset=[\"日期\", \"收盘价_点\"])\nsub = sub.sort_values(\"日期\")\ndup_before = sub.duplicated(subset=[\"日期\"]).sum()\nsub = sub.drop_duplicates(subset=[\"日期\"], keep=\"last\")\nprint(f\"重复日期剔除条数: {dup_before}\")\n\n# 交易日缺口检查\ngap = sub[\"日期\"].diff().dt.days\nprint(\"最大日期间隔(天):\", gap.max())\n\n# ---------- 4. 构造 lnP 与 ΔlnP ----------\nsub[\"lnP\"] = np.log(sub[\"收盘价_点\"].astype(float))\nsub[\"dlnP\"] = sub[\"lnP\"].diff()\nn_missing_ret = sub[\"dlnP\"].isna().sum()\nsub_ret = sub.dropna(subset=[\"dlnP\"]).copy()\nprint(f\"首行收益率缺失剔除条数: {n_missing_ret}\")\n\n# ---------- 5. 描述统计 ----------\ndesc = sub[[\"收盘价_点\", \"lnP\"]].describe()\ndesc_ret = sub_ret[[\"dlnP\"]].describe()\nprint(\"\\nlnP 描述统计:\\n\", desc)\nprint(\"\\nΔlnP 描述统计:\\n\", desc_ret)\n\n# ---------- 6. ADF 检验 ----------\n# lnP: 含常数与趋势项 'ct'，最大滞后 20，AIC 自动选择\nadf_lnp = adfuller(sub[\"lnP\"].values, maxlag=20, regression=\"ct\", autolag=\"AIC\")\n# ΔlnP: 仅含常数项 'c'，最大滞后 20，AIC 自动选择\nadf_dlnp = adfuller(sub_ret[\"dlnP\"].values, maxlag=20, regression=\"c\", autolag=\"AIC\")\n\ndef unpack(res):\n    stat, pval, usedlag, nobs, crit, icbest = res\n    return {\n        \"stat\": float(stat),\n        \"pval\": float(pval),\n        \"usedlag\": int(usedlag),\n        \"nobs\": int(nobs),\n        \"crit_1\": float(crit[\"1%\"]),\n        \"crit_5\": float(crit[\"5%\"]),\n        \"crit_10\": float(crit[\"10%\"]),\n        \"icbest\": float(icbest),\n    }\n\nr_lnp = unpack(adf_lnp)\nr_dlnp = unpack(adf_dlnp)\n\nprint(\"\\n=== ADF: lnP (regression='ct', maxlag=20, AIC) ===\")\nprint(f\"ADF统计量={r_lnp['stat']:.4f}, p值={r_lnp['pval']:.4f}, 滞后阶数={r_lnp['usedlag']}, 有效样本={r_lnp['nobs']}\")\nprint(f\"临界值: 1%={r_lnp['crit_1']:.4f}, 5%={r_lnp['crit_5']:.4f}, 10%={r_lnp['crit_10']:.4f}\")\n\nprint(\"\\n=== ADF: ΔlnP (regression='c', maxlag=20, AIC) ===\")\nprint(f\"ADF统计量={r_dlnp['stat']:.4f}, p值={r_dlnp['pval']:.4f}, 滞后阶数={r_dlnp['usedlag']}, 有效样本={r_dlnp['nobs']}\")\nprint(f\"临界值: 1%={r_dlnp['crit_1']:.4f}, 5%={r_dlnp['crit_5']:.4f}, 10%={r_dlnp['crit_10']:.4f}\")\n\n# ---------- 7. 时间序列图 ----------\nfig, axes = plt.subplots(2, 1, figsize=(12, 8))\naxes[0].plot(sub[\"日期\"], sub[\"lnP\"], color=\"blue\")\naxes[0].set_title(\"lnP (沪深300指数对数价格)\")\naxes[0].set_ylabel(\"lnP\")\naxes[1].plot(sub_ret[\"日期\"], sub_ret[\"dlnP\"], color=\"red\")\naxes[1].set_title(\"ΔlnP (日对数收益率)\")\naxes[1].set_ylabel(\"ΔlnP\")\nplt.tight_layout()\nplt.savefig(\"adf_series.png\", dpi=100)\nplt.close()\nprint(\"\\n时间序列图已保存为 adf_series.png\")\n\n# ---------- 8. 平稳性判断 ----------\nlnp_stationary = r_lnp[\"pval\"] < 0.05\ndlnp_stationary = r_dlnp[\"pval\"] < 0.05\n\n# ---------- 9. RESULT_JSON ----------\nresult = {\n    \"task\": \"对沪深300指数(000300)的lnP与ΔlnP做ADF单位根检验\",\n    \"sample_size\": int(len(sub)),\n    \"metrics\": {\n        \"sample_size_lnp\": int(len(sub)),\n        \"sample_size_dlnp\": int(len(sub_ret)),\n        \"adf_stat_lnp\": r_lnp[\"stat\"],\n        \"adf_p_lnp\": r_lnp[\"pval\"],\n        \"adf_lag_lnp\": r_lnp[\"usedlag\"],\n        \"adf_nobs_lnp\": r_lnp[\"nobs\"],\n        \"adf_crit_1_lnp\": r_lnp[\"crit_1\"],\n        \"adf_crit_5_lnp\": r_lnp[\"crit_5\"],\n        \"adf_crit_10_lnp\": r_lnp[\"crit_10\"],\n        \"adf_stat_dlnp\": r_dlnp[\"stat\"],\n        \"adf_p_dlnp\": r_dlnp[\"pval\"],\n        \"adf_lag_dlnp\": r_dlnp[\"usedlag\"],\n        \"adf_nobs_dlnp\": r_dlnp[\"nobs\"],\n        \"adf_crit_1_dlnp\": r_dlnp[\"crit_1\"],\n        \"adf_crit_5_dlnp\": r_dlnp[\"crit_5\"],\n        \"adf_crit_10_dlnp\": r_dlnp[\"crit_10\"],\n        \"lnp_stationary\": bool(lnp_stationary),\n        \"dlnp_stationary\": bool(dlnp_stationary),\n    },\n    \"conclusion\": (\n        f\"样本：沪深300指数(代码000300)日度收盘点位，样本量 {len(sub)} 个交易日（ΔlnP 有效样本 {len(sub_ret)}）。\\n\"\n        f\"【lnP ADF 表】检验形式 regression='ct'（含常数与趋势项），最大滞后20，AIC自动选择最终滞后阶数={r_lnp['usedlag']}，\"\n        f\"有效样本量={r_lnp['nobs']}；ADF统计量={r_lnp['stat']:.4f}，p值={r_lnp['pval']:.4f}；\"\n        f\"临界值 1%={r_lnp['crit_1']:.4f}、5%={r_lnp['crit_5']:.4f}、10%={r_lnp['crit_10']:.4f}。\"\n        f\"统计量 {r_lnp['stat']:.4f} 与 5% 临界值 {r_lnp['crit_5']:.4f} 比较：\"\n        f\"{'统计量小于临界值，拒绝原假设' if r_lnp['stat'] < r_lnp['crit_5'] else '统计量大于临界值，不拒绝原假设'}；\"\n        f\"判断：lnP {'平稳' if lnp_stationary else '不平稳（存在单位根）'}。\\n\"\n        f\"【ΔlnP ADF 表】检验形式 regression='c'（仅含常数项），最大滞后20，AIC自动选择最终滞后阶数={r_dlnp['usedlag']}，\"\n        f\"有效样本量={r_dlnp['nobs']}；ADF统计量={r_dlnp['stat']:.4f}，p值={r_dlnp['pval']:.4f}；\"\n        f\"临界值 1%={r_dlnp['crit_1']:.4f}、5%={r_dlnp['crit_5']:.4f}、10%={r_dlnp['crit_10']:.4f}。\"\n        f\"统计量 {r_dlnp['stat']:.4f} 与 5% 临界值 {r_dlnp['crit_5']:.4f} 比较：\"\n        f\"{'统计量小于临界值，拒绝原假设' if r_dlnp['stat'] < r_dlnp['crit_5'] else '统计量大于临界值，不拒绝原假设'}；\"\n        f\"判断：ΔlnP {'平稳' if dlnp_stationary else '不平稳'}。\\n\"\n        f\"形式选择理由：价格水平含趋势，故用含常数与趋势项('ct')；收益率无趋势，故用仅含常数项('c')。\\n\"\n        f\"概念澄清：检验形式（是否含趋势）影响临界值与统计量，趋势项会吸收确定性趋势从而改变检验功效；\"\n        f\"p值大仅表示证据不足以拒绝单位根原假设，不等于'单位根存在的概率大'；\"\n        f\"ADF低功效指在小样本或近单位根情形下难以区分单位根与平稳过程，不拒绝原假设不等于证明存在单位根。\\n\"\n        f\"伪回归风险：对非平稳价格水平直接回归可能产生伪回归，需差分或协整处理。\"\n    ),\n    \"missing\": \"题目未指定显著性水平，默认采用5%；数据中无无风险利率字段，本题不涉及。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "原始 shape: (55867, 8)\r\n列名: ['日期', '代码', '名称', '资产类型', '收盘价_点', '日收益率', '日对数收益率', '复权标志']\r\n           日期      代码         名称 资产类型  收盘价_点      日收益率    日对数收益率 复权标志\r\n0  2014-01-02  510050  华夏上证50ETF  ETF  2.138       NaN       NaN  前复权\r\n1  2014-01-03  510050  华夏上证50ETF  ETF  2.111 -0.012629 -0.012709  前复权\r\n2  2014-01-06  510050  华夏上证50ETF  ETF  2.085 -0.012316 -0.012393  前复权\r\n3  2014-01-07  510050  华夏上证50ETF  ETF  2.084 -0.000480 -0.000480  前复权\r\n4  2014-01-08  510050  华夏上证50ETF  ETF  2.085  0.000480  0.000480  前复权\r\n筛选 000300 后行数: 3886\r\n名称唯一值: <StringArray>\r\n['沪深300']\r\nLength: 1, dtype: str\r\n重复日期剔除条数: 0\r\n最大日期间隔(天): 11.0\r\n首行收益率缺失剔除条数: 1\r\n\r\nlnP 描述统计:\r\n              收盘价_点          lnP\r\ncount  3886.000000  3886.000000\r\nmean   3539.823266     8.145665\r\nstd     794.914636     0.231830\r\nmin    2086.967000     7.643467\r\n25%    3027.951250     8.015641\r\n50%    3541.099500     8.172193\r\n75%    3997.133750     8.293333\r\nmax    5807.719000     8.666943\r\n\r\nΔlnP 描述统计:\r\n               dlnP\r\ncount  3885.000000\r\nmean      0.000069\r\nstd       0.013687\r\nmin      -0.091542\r\n25%      -0.006349\r\n50%       0.000187\r\n75%       0.006766\r\nmax       0.081420\r\n\r\n=== ADF: lnP (regression='ct', maxlag=20, AIC) ===\r\nADF统计量=-2.8141, p值=0.1918, 滞后阶数=14, 有效样本=3871\r\n临界值: 1%=-3.9611, 5%=-3.4116, 10%=-3.1277\r\n\r\n=== ADF: ΔlnP (regression='c', maxlag=20, AIC) ===\r\nADF统计量=-16.5592, p值=0.0000, 滞后阶数=13, 有效样本=3871\r\n临界值: 1%=-3.4320, 5%=-2.8623, 10%=-2.5672\r\n\r\n时间序列图已保存为 adf_series.png\r\nRESULT_JSON: {\"task\": \"对沪深300指数(000300)的lnP与ΔlnP做ADF单位根检验\", \"sample_size\": 3886, \"metrics\": {\"sample_size_lnp\": 3886, \"sample_size_dlnp\": 3885, \"adf_stat_lnp\": -2.8141441202822604, \"adf_p_lnp\": 0.19179797060082454, \"adf_lag_lnp\": 14, \"adf_nobs_lnp\": 3871, \"adf_crit_1_lnp\": -3.9611105974661935, \"adf_crit_5_lnp\": -3.4116247810148748, \"adf_crit_10_lnp\": -3.127718203421187, \"adf_stat_dlnp\": -16.55917285405665, \"adf_p_dlnp\": 1.914132724410546e-29, \"adf_lag_dlnp\": 13, \"adf_nobs_dlnp\": 3871, \"adf_crit_1_dlnp\": -3.432040426672218, \"adf_crit_5_dlnp\": -2.862286937857476, \"adf_crit_10_dlnp\": -2.567167604146806, \"lnp_stationary\": false, \"dlnp_stationary\": true}, \"conclusion\": \"样本：沪深300指数(代码000300)日度收盘点位，样本量 3886 个交易日（ΔlnP 有效样本 3885）。\\n【lnP ADF 表】检验形式 regression='ct'（含常数与趋势项），最大滞后20，AIC自动选择最终滞后阶数=14，有效样本量=3871；ADF统计量=-2.8141，p值=0.1918；临界值 1%=-3.9611、5%=-3.4116、10%=-3.1277。统计量 -2.8141 与 5% 临界值 -3.4116 比较：统计量大于临界值，不拒绝原假设；判断：lnP 不平稳（存在单位根）。\\n【ΔlnP ADF 表】检验形式 regression='c'（仅含常数项），最大滞后20，AIC自动选择最终滞后阶数=13，有效样本量=3871；ADF统计量=-16.5592，p值=0.0000；临界值 1%=-3.4320、5%=-2.8623、10%=-2.5672。统计量 -16.5592 与 5% 临界值 -2.8623 比较：统计量小于临界值，拒绝原假设；判断：ΔlnP 平稳。\\n形式选择理由：价格水平含趋势，故用含常数与趋势项('ct')；收益率无趋势，故用仅含常数项('c')。\\n概念澄清：检验形式（是否含趋势）影响临界值与统计量，趋势项会吸收确定性趋势从而改变检验功效；p值大仅表示证据不足以拒绝单位根原假设，不等于'单位根存在的概率大'；ADF低功效指在小样本或近单位根情形下难以区分单位根与平稳过程，不拒绝原假设不等于证明存在单位根。\\n伪回归风险：对非平稳价格水平直接回归可能产生伪回归，需差分或协整处理。\", \"missing\": \"题目未指定显著性水平，默认采用5%；数据中无无风险利率字段，本题不涉及。\"}\r\n",
+          "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:56: FutureWarning: adfuller currently returns a plain tuple whose length depends on the store and autolag arguments. In release 0.16 or after July 2027, whichever is later, the default behavior will switch to always returning an ADFullerResult. Set result_object=True to switch now, or result_object=False to keep the current behavior and silence this warning.\r\n  adf_lnp = adfuller(sub[\"lnP\"].values, maxlag=20, regression=\"ct\", autolag=\"AIC\")\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:58: FutureWarning: adfuller currently returns a plain tuple whose length depends on the store and autolag arguments. In release 0.16 or after July 2027, whichever is later, the default behavior will switch to always returning an ADFullerResult. Set result_object=True to switch now, or result_object=False to keep the current behavior and silence this warning.\r\n  adf_dlnp = adfuller(sub_ret[\"dlnP\"].values, maxlag=20, regression=\"c\", autolag=\"AIC\")\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 27818 (\\N{CJK UNIFIED IDEOGRAPH-6CAA}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 28145 (\\N{CJK UNIFIED IDEOGRAPH-6DF1}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 25351 (\\N{CJK UNIFIED IDEOGRAPH-6307}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 25968 (\\N{CJK UNIFIED IDEOGRAPH-6570}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 23545 (\\N{CJK UNIFIED IDEOGRAPH-5BF9}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 20215 (\\N{CJK UNIFIED IDEOGRAPH-4EF7}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 26684 (\\N{CJK UNIFIED IDEOGRAPH-683C}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 26085 (\\N{CJK UNIFIED IDEOGRAPH-65E5}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 25910 (\\N{CJK UNIFIED IDEOGRAPH-6536}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 30410 (\\N{CJK UNIFIED IDEOGRAPH-76CA}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0151_cc1362e2\\main.py:92: UserWarning: Glyph 29575 (\\N{CJK UNIFIED IDEOGRAPH-7387}) missing from font(s) DejaVu Sans.\r\n  plt.tight_layout()\r\n",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 6848,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T18:56:57+08:00",
+          "stdout_bytes": 4141,
+          "stderr_bytes": 3675,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "D02_ETF及指数日度收益.csv",
+            "D02_指数月度行情.csv"
+          ],
+          "generate_duration_ms": 6848,
+          "exec_duration_ms": 6425,
+          "total_duration_ms": 14395,
+          "executed_at": "2026-12-24T18:57:03+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、matplotlib、numpy、pandas、statsmodels",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_mpl",
+              "name": "matplotlib 后端",
+              "status": "passed",
+              "expected": "先 matplotlib.use(\"Agg\")",
+              "actual": "已设置",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "33 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 33 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 6,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 6,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，输出含lnP与ΔlnP的ADF统计量、p值、滞后阶数、临界值及平稳性结论",
+            "evidence": [
+              "退出码0，无异常，仅字体与FutureWarning",
+              "精确筛选代码000300得3886行，名称唯一值为沪深300",
+              "lnP：ADF=-2.8141，p=0.1918，滞后14，有效样本3871，含1%/5%/10%临界值",
+              "ΔlnP：ADF=-16.5592，p=0.0000，滞后13，有效样本3871，含临界值",
+              "结论给出lnP不平稳、ΔlnP平稳，并说明形式选择理由、伪回归风险与概念澄清"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1122,
+            "usage": {
+              "prompt_tokens": 8270,
+              "completion_tokens": 174,
+              "total_tokens": 8444
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:57:03+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 6425,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，输出含lnP与ΔlnP的ADF统计量、p值、滞后阶数、临界值及平稳性结论\",\"evidence\":[\"退出码0，无异常，仅字体与FutureWarning\",\"精确筛选代码000300得3886行，名称唯一值为沪深300\",\"lnP：ADF=-2.8141，p=0.1918，滞后14，有效样本3871，含1%/5%/10%临界值\",\"ΔlnP：ADF=-16.5592，p=0.0000，滞后13，有效样本3871，含临界值\",\"结论给出lnP不平稳、ΔlnP平稳，并说明形式选择理由、伪回归风险与概念澄清\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，输出含lnP与ΔlnP的ADF统计量、p值、滞后阶数、临界值及平稳性结论",
+          "decide_duration_ms": 1122,
+          "contract_gate": {
+            "checked_at": "2026-12-24T18:57:04+08:00",
+            "contract": {
+              "stock_codes": [
+                "000300"
+              ],
+              "excluded_codes": [],
+              "periods": [],
+              "n_stocks": null,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [
+                "adf"
+              ],
+              "unit": "",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 2,
+            "failed_count": 0
+          },
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T18:57:04+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：38 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T18:57:04+08:00",
+            "attempt_index": 1,
+            "passed_count": 38,
+            "failed_count": 0,
+            "partial_count": 1,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：38 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（704 字）",
+            "evidence": "对沪深300指数水平与其对数收益率做 ADF 单位根检验，判断序列的平稳性。\n\n1、序列构造：按代码 000300 精确筛选沪深300指数（不得与 510300 沪深300ETF 混淆），按日期升序构造 lnP = ln(收盘点位) 与日对…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：时间序列分析",
+            "status": "passed",
+            "expected": "代码里有 时间序列分析 的实现痕迹",
+            "actual": "匹配到 `adfuller`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 680 字",
+            "evidence": "样本：沪深300指数(代码000300)日度收盘点位，样本量 3886 个交易日（ΔlnP 有效样本 3885）。\n【lnP ADF 表】检验形式 regression='ct'（含常数与趋势项），最大滞后20，AIC自动选择最终滞后阶数=14，有效样本量=3871；ADF统计量=-2.8141，p值=0.1918；临",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，19 个不同值，范围 [1, 518880]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：名称",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，19 个不同值",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价_点",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，29758 个不同值，范围 [0.623, 18098.3]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，3886 个不同值",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：ADF 单位根检验 p 值",
+            "status": "passed",
+            "expected": "实际输出 ADF 单位根检验 p 值 的数值",
+            "actual": "adf_p_lnp = 0.19179797060082454",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：ADF 单位根检验统计量",
+            "status": "passed",
+            "expected": "实际输出 ADF 单位根检验统计量 的数值",
+            "actual": "ADF统计量=-2.8141 = -2.8141",
+            "evidence": "来源 conclusion",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D02_ETF及指数日度收益.csv、D02_指数月度行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 55867",
+            "actual": "上报样本量 3886（数据 55867 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：股票/标的代码",
+            "status": "passed",
+            "expected": "代码中显式使用 000300",
+            "actual": "全部出现",
+            "evidence": "题面股票代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "任务契约：ADF 输出",
+            "status": "passed",
+            "expected": "输出 ADF 统计量/p 值/滞后阶数",
+            "actual": "adf_p=0.191798",
+            "evidence": "RESULT_JSON",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、matplotlib、numpy、pandas、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：matplotlib 后端",
+            "status": "passed",
+            "expected": "先 matplotlib.use(\"Agg\")",
+            "actual": "已设置",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "33 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 33 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：概念界定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：概念界定",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：机制说明",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：机制说明",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：与相近概念的区别",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：与相近概念的区别",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：目标公式",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：目标公式",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：推导步骤",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：推导步骤",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：每步依据",
+            "status": "unverifiable",
+            "expected": "按表9-1 必须输出：每步依据",
+            "actual": "该要素没有自动核对规则",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 17 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "本题为平稳性检验，ADF 结果已输出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 38,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "规则核对：输出要素：每步依据：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:57:04+08:00",
+        "duration_ms": 248,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D02_ETF及指数日度收益.csv",
+          "D02_指数月度行情.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 14395,
+      "retries": 0,
+      "started_at": "2026-12-24T18:56:50+08:00",
+      "finished_at": "2026-12-24T18:57:03+08:00",
+      "final_answer": "样本：沪深300指数(代码000300)日度收盘点位，样本量 3886 个交易日（ΔlnP 有效样本 3885）。\n【lnP ADF 表】检验形式 regression='ct'（含常数与趋势项），最大滞后20，AIC自动选择最终滞后阶数=14，有效样本量=3871；ADF统计量=-2.8141，p值=0.1918；临界值 1%=-3.9611、5%=-3.4116、10%=-3.1277。统计量 -2.8141 与 5% 临界值 -3.4116 比较：统计量大于临界值，不拒绝原假设；判断：lnP 不平稳（存在单位根）。\n【ΔlnP ADF 表】检验形式 regression='c'（仅含常数项），最大滞后20，AIC自动选择最终滞后阶数=13，有效样本量=3871；ADF统计量=-16.5592，p值=0.0000；临界值 1%=-3.4320、5%=-2.8623、10%=-2.5672。统计量 -16.5592 与 5% 临界值 -2.8623 比较：统计量小于临界值，拒绝原假设；判断：ΔlnP 平稳。\n形式选择理由：价格水平含趋势，故用含常数与趋势项('ct')；收益率无趋势，故用仅含常数项('c')。\n概念澄清：检验形式（是否含趋势）影响临界值与统计量，趋势项会吸收确定性趋势从而改变检验功效；p值大仅表示证据不足以拒绝单位根原假设，不等于'单位根存在的概率大'；ADF低功效指在小样本或近单位根情形下难以区分单位根与平稳过程，不拒绝原假设不等于证明存在单位根。\n伪回归风险：对非平稳价格水平直接回归可能产生伪回归，需差分或协整处理。\n\n关键指标（结构化结果）：\nsample_size_lnp：3886\nsample_size_dlnp：3885\nadf_stat_lnp：-2.81414\nadf_p_lnp：0.191798\nadf_lag_lnp：14\nadf_nobs_lnp：3871\nadf_crit_1_lnp：-3.96111\nadf_crit_5_lnp：-3.41162\nadf_crit_10_lnp：-3.12772\nadf_stat_dlnp：-16.5592\nadf_p_dlnp：1.91413e-29\nadf_lag_dlnp：13\nadf_nobs_dlnp：3871\nadf_crit_1_dlnp：-3.43204\nadf_crit_5_dlnp：-2.86229\nadf_crit_10_dlnp：-2.56717\nlnp_stationary：否\ndlnp_stationary：是",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size_lnp",
+          "label": "样本量",
+          "value": 3886.0,
+          "text": "3886",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adf_p",
+          "raw_key": "adf_p_lnp",
+          "label": "ADF 单位根检验 p 值",
+          "value": 0.19179797060082454,
+          "text": "0.19179797060082454",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adf_stat",
+          "raw_key": "ADF统计量=-2.8141",
+          "label": "ADF 单位根检验统计量",
+          "value": -2.8141,
+          "text": "-2.8141",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定显著性水平，默认采用5%；数据中无无风险利率字段，本题不涉及。",
+      "sample_size": 3886.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，输出含lnP与ΔlnP的ADF统计量、p值、滞后阶数、临界值及平稳性结论",
+        "evidence": [
+          "退出码0，无异常，仅字体与FutureWarning",
+          "精确筛选代码000300得3886行，名称唯一值为沪深300",
+          "lnP：ADF=-2.8141，p=0.1918，滞后14，有效样本3871，含1%/5%/10%临界值",
+          "ΔlnP：ADF=-16.5592，p=0.0000，滞后13，有效样本3871，含临界值",
+          "结论给出lnP不平稳、ΔlnP平稳，并说明形式选择理由、伪回归风险与概念澄清"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1122,
+        "usage": {
+          "prompt_tokens": 8270,
+          "completion_tokens": 174,
+          "total_tokens": 8444
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T18:57:03+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 6425,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，输出含lnP与ΔlnP的ADF统计量、p值、滞后阶数、临界值及平稳性结论\",\"evidence\":[\"退出码0，无异常，仅字体与FutureWarning\",\"精确筛选代码000300得3886行，名称唯一值为沪深300\",\"lnP：ADF=-2.8141，p=0.1918，滞后14，有效样本3871，含1%/5%/10%临界值\",\"ΔlnP：ADF=-16.5592，p=0.0000，滞后13，有效样本3871，含临界值\",\"结论给出lnP不平稳、ΔlnP平稳，并说明形式选择理由、伪回归风险与概念澄清\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T18:57:04+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T18:57:05+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "D02_ETF及指数日度收益.csv",
+      "D02_指数月度行情.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：38 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（704 字）",
+            "evidence": "对沪深300指数水平与其对数收益率做 ADF 单位根检验，判断序列的平稳性。\n\n1、序列构造：按代码 000300 精确筛选沪深300指数（不得与 510300 沪深300ETF 混淆），按日期升序构造 lnP = ln(收盘点位) 与日对…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：时间序列分析",
+            "status": "passed",
+            "expected": "代码里有 时间序列分析 的实现痕迹",
+            "actual": "匹配到 `adfuller`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 680 字",
+            "evidence": "样本：沪深300指数(代码000300)日度收盘点位，样本量 3886 个交易日（ΔlnP 有效样本 3885）。\n【lnP ADF 表】检验形式 regression='ct'（含常数与趋势项），最大滞后20，AIC自动选择最终滞后阶数=14，有效样本量=3871；ADF统计量=-2.8141，p值=0.1918；临",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，19 个不同值，范围 [1, 518880]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：名称",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，19 个不同值",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价_点",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，29758 个不同值，范围 [0.623, 18098.3]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，3886 个不同值",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：ADF 单位根检验 p 值",
+            "status": "passed",
+            "expected": "实际输出 ADF 单位根检验 p 值 的数值",
+            "actual": "adf_p_lnp = 0.19179797060082454",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：ADF 单位根检验统计量",
+            "status": "passed",
+            "expected": "实际输出 ADF 单位根检验统计量 的数值",
+            "actual": "ADF统计量=-2.8141 = -2.8141",
+            "evidence": "来源 conclusion",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D02_ETF及指数日度收益.csv、D02_指数月度行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 55867",
+            "actual": "上报样本量 3886（数据 55867 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：股票/标的代码",
+            "status": "passed",
+            "expected": "代码中显式使用 000300",
+            "actual": "全部出现",
+            "evidence": "题面股票代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "任务契约：ADF 输出",
+            "status": "passed",
+            "expected": "输出 ADF 统计量/p 值/滞后阶数",
+            "actual": "adf_p=0.191798",
+            "evidence": "RESULT_JSON",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、matplotlib、numpy、pandas、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：matplotlib 后端",
+            "status": "passed",
+            "expected": "先 matplotlib.use(\"Agg\")",
+            "actual": "已设置",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "33 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 33 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：概念界定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：概念界定",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：机制说明",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：机制说明",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：与相近概念的区别",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：与相近概念的区别",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：目标公式",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：目标公式",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：推导步骤",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：推导步骤",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：每步依据",
+            "status": "unverifiable",
+            "expected": "按表9-1 必须输出：每步依据",
+            "actual": "该要素没有自动核对规则",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 17 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "本题为平稳性检验，ADF 结果已输出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 38,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "规则核对：输出要素：每步依据：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:57:04+08:00",
+        "duration_ms": 248,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D02_ETF及指数日度收益.csv",
+          "D02_指数月度行情.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 704,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 17823,
+        "avg_latency_ms": 3985
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 17823,
+          "latency_ms": 7970,
+          "max_latency_ms": 6848,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 3985,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 17823 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 6425
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T18:57:05"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 38 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T18:56:49+08:00",
+  "started_at": "2026-12-24T18:56:49+08:00",
+  "finished_at": "2026-12-24T18:57:05+08:00",
+  "duration_ms": 16000,
+  "_id": "EXP20261224-0151"
+}

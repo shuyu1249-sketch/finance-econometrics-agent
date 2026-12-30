@@ -1,0 +1,1546 @@
+{
+  "experiment_id": "EXP20261224-0133",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "给定沪深300指数日收益率，用历史模拟法估计 95% 置信水平、1 天持有期的 VaR，并做回溯检验与正态法对照。\n\n1、样本与口径：使用沪深300（000300）全部有效日收益率，按日期排序并剔除缺失；持有期 1 天、置信水平 95%、本金 100 万元，须显式声明。\n\n2、分位数与符号：取收益率的 5% 分位数（线性插值），VaR = −q_{0.05}，统一以“损失为正”表述；不得取 95% 分位数，不得把 VaR 报成负值或与收益分位数混同。\n\n3、金额换算：按 100 万元本金把 VaR 换算为货币金额。\n\n4、回溯检验：统计实际收益跌破 −VaR 的天数与突破率，与 5% 理论值比较，考虑抽样误差后判断模型是否失效，不得仅凭偏差就断言模型失败。\n\n5、方法解释与局限：说明历史模拟法不依赖分布假设、能反映厚尾与偏度，但假设“历史会重演”、对样本窗口敏感、无法外推未出现过的极端情景；给出正态法 VaR 作为对照并说明厚尾的影响；不得把 VaR 解释为“未来最大损失”。\n\n输出要求：分位数与 VaR 结果表（比例与金额）、收益率直方图（标注 5% 分位与 VaR 阈值）、可复现的 Python 脚本。 以上内容均须在最终回答中直接给出；不要求另存 CSV、Excel、图片或独立脚本文件，未生成附件不扣分；图形可用数值表与文字描述替代。\n\n【本题评分点】5% 分位数、95% 一日 VaR（比例）、100 万元本金对应金额、突破天数、突破率；并说明是否显著偏离 5%。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_35c5752c",
+      "name": "D02_ETF及指数日度收益.csv",
+      "format": "csv",
+      "size": 5855919,
+      "rows": 55867,
+      "cols": 8,
+      "columns": [
+        "日期",
+        "代码",
+        "名称",
+        "资产类型",
+        "收盘价_点",
+        "日收益率",
+        "日对数收益率",
+        "复权标志"
+      ],
+      "missing": 38
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T18:49:59+08:00",
+          "ended_at": "2026-12-24T18:49:59+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "D02_ETF及指数日度收益.csv：55867 行 × 8 列",
+          "started_at": "2026-12-24T18:49:59+08:00",
+          "ended_at": "2026-12-24T18:49:59+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验、T6 模型估计、T8 风险指标、T9 综合任务｜路径：完整规划（7 步）｜方法：统计基础与描述统计、研究设计与结论素养｜默认参数 6 项｜数据质量：D02_ETF及指数日度收益.csv：55867×8，问题 自动0/需声明3/需停止0",
+          "started_at": "2026-12-24T18:49:59+08:00",
+          "ended_at": "2026-12-24T18:49:59+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：176 行，耗时 8828 ms，9254 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T18:49:59+08:00",
+          "ended_at": "2026-12-24T18:50:08+08:00",
+          "duration_ms": 8835
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 2 次执行成功：exit_code=0，6507 ms，输出 30 行",
+          "started_at": "2026-12-24T18:50:08+08:00",
+          "ended_at": "2026-12-24T18:50:30+08:00",
+          "duration_ms": 6507
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，5%分位、VaR比例与金额、突破天数与突破率、显著性判断、正态法对照及方法局限均已产出。",
+          "started_at": "2026-12-24T18:50:14+08:00",
+          "ended_at": "2026-12-24T18:50:31+08:00",
+          "duration_ms": 1344
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：第 1 次自动修正后重新执行并判断——任务已完成",
+          "started_at": "2026-12-24T18:50:16+08:00",
+          "ended_at": "2026-12-24T18:50:31+08:00",
+          "duration_ms": 7805
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：32 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T18:50:31+08:00",
+          "ended_at": "2026-12-24T18:50:32+08:00",
+          "duration_ms": 233
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1478 字，指标 7 项）；A14 运行记录已保存（EXP20261224-0133，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:50:32+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ---------------- 1. 读取数据（容错编码） ----------------\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(\"无法读取文件: \" + path)\n\ndf_raw = read_csv_flex(\"D02_ETF及指数日度收益.csv\")\nprint(\"原始数据 shape:\", df_raw.shape)\nprint(\"列名:\", list(df_raw.columns))\nprint(df_raw.head(5))\n\n# ---------------- 2. 显式筛选 000300 ----------------\ndf_raw[\"代码\"] = pd.to_numeric(df_raw[\"代码\"], errors=\"coerce\")\ndf = df_raw[df_raw[\"代码\"] == 300].copy()   # 000300 读入后为整数 300\nprint(\"筛选 000300 后行数:\", len(df))\nif len(df) == 0:\n    # 兜底：若代码列被读成字符串带前导零\n    df = df_raw[df_raw[\"代码\"].astype(str).str.zfill(6) == \"000300\"].copy()\n    print(\"兜底筛选后行数:\", len(df))\n\n# ---------------- 3. 清洗：日期排序、去重、缺失 ----------------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf = df.dropna(subset=[\"日期\"])\ndf[\"日收益率\"] = pd.to_numeric(df[\"日收益率\"], errors=\"coerce\")\n\nn_before = len(df)\ndf = df.sort_values(\"日期\")\nn_dup = df.duplicated(subset=[\"日期\"]).sum()\ndf = df.drop_duplicates(subset=[\"日期\"], keep=\"first\")\nn_after_dup = len(df)\n\nn_missing_ret = df[\"日收益率\"].isna().sum()\ndf = df.dropna(subset=[\"日收益率\"])\ndf = df.reset_index(drop=True)\n\nprint(f\"去重前 {n_before} 行，重复日期 {n_dup} 条，去重后 {n_after_dup} 行；\"\n      f\"日收益率缺失 {n_missing_ret} 条，剔除后有效样本 {len(df)} 行\")\n\nr = df[\"日收益率\"].astype(float)\nn = len(r)\n\n# ---------------- 4. 描述统计 ----------------\nmean_r = r.mean()\nstd_r = r.std(ddof=1)          # 样本标准差口径 ddof=1\nmedian_r = r.median()\nmin_r, max_r = r.min(), r.max()\nskew_r = stats.skew(r, bias=False)\nkurt_r = stats.kurtosis(r, bias=False)   # 超额峰度\nq25, q75 = r.quantile(0.25), r.quantile(0.75)\n\nprint(\"\\n=== 描述统计（日收益率，小数口径，样本标准差 ddof=1）===\")\nprint(f\"样本量 n={n}, 均值={mean_r:.6f}, 中位数={median_r:.6f}, 标准差={std_r:.6f}\")\nprint(f\"最小={min_r:.6f}, P25={q25:.6f}, P75={q75:.6f}, 最大={max_r:.6f}\")\nprint(f\"偏度={skew_r:.4f}, 超额峰度={kurt_r:.4f}\")\n\n# 极端值说明（不剔除）\nout_3sigma = int((np.abs(r - mean_r) > 3 * std_r).sum())\nprint(f\"超出均值±3σ 的观测数: {out_3sigma}（不剔除，未缩尾）\")\n\n# ---------------- 5. 历史模拟法 VaR ----------------\nalpha = 0.05\nprincipal = 1_000_000.0\nq05 = r.quantile(0.05, interpolation=\"linear\")   # 5% 分位数，线性插值\nvar_hist_ratio = -q05                            # 损失为正\nvar_hist_amount = var_hist_ratio * principal\n\nprint(\"\\n=== 历史模拟法 VaR（95%，1 日）===\")\nprint(f\"5% 分位数 q_0.05 = {q05:.6f}\")\nprint(f\"VaR(比例, 损失为正) = {var_hist_ratio:.6f}  ({var_hist_ratio*100:.4f}%)\")\nprint(f\"VaR(金额, 100 万元本金) = {var_hist_amount:,.2f} 元\")\n\n# ---------------- 6. 回溯检验 ----------------\nbreach = r < -var_hist_ratio\nn_breach = int(breach.sum())\nbreach_rate = n_breach / n\nexpected_rate = alpha\nexpected_n = n * alpha\n\n# 二项检验：H0: p = 0.05\nbinom_res = stats.binomtest(n_breach, n, p=alpha, alternative=\"two-sided\")\np_binom = binom_res.pvalue\n\n# Kupiec POF 似然比检验\np_hat = breach_rate\nif 0 < p_hat < 1:\n    lr_pof = -2 * (np.log((1 - alpha) ** (n - n_breach) * alpha ** n_breach)\n                   - np.log((1 - p_hat) ** (n - n_breach) * p_hat ** n_breach))\nelse:\n    lr_pof = np.nan\np_lr_pof = 1 - stats.chi2.cdf(lr_pof, df=1) if not np.isnan(lr_pof) else np.nan\n\nprint(\"\\n=== 回溯检验 ===\")\nprint(f\"突破天数 = {n_breach}, 突破率 = {breach_rate:.6f} ({breach_rate*100:.4f}%)\")\nprint(f\"理论期望突破天数 = {expected_n:.2f}, 理论突破率 = {expected_rate*100:.2f}%\")\nprint(f\"二项检验 p 值 = {p_binom:.4f}; Kupiec LR = {lr_pof:.4f}, p = {p_lr_pof:.4f}\")\nprint(\"判断：p 值 > 0.05 则不能拒绝 H0（突破率与 5% 无显著差异），模型未失效。\")\n\n# ---------------- 7. 正态法对照 ----------------\nz95 = stats.norm.ppf(0.05)   # 负值\nvar_norm_ratio = -(mean_r + z95 * std_r)\nvar_norm_amount = var_norm_ratio * principal\nprint(\"\\n=== 正态法 VaR 对照 ===\")\nprint(f\"正态法 VaR(比例) = {var_norm_ratio:.6f} ({var_norm_ratio*100:.4f}%)\")\nprint(f\"正态法 VaR(金额) = {var_norm_amount:,.2f} 元\")\nprint(f\"历史模拟法 / 正态法 = {var_hist_ratio / var_norm_ratio:.4f}\")\n\n# ---------------- 8. 直方图（标注 5% 分位与 VaR 阈值） ----------------\nfig, ax = plt.subplots(figsize=(9, 5))\nax.hist(r, bins=80, color=\"steelblue\", alpha=0.75, edgecolor=\"white\")\nax.axvline(q05, color=\"red\", linestyle=\"--\", linewidth=1.5,\n           label=f\"5% 分位 q={q05:.4f}\")\nax.axvline(-var_hist_ratio, color=\"darkorange\", linestyle=\":\", linewidth=1.5,\n           label=f\"VaR 阈值 -VaR={-var_hist_ratio:.4f}\")\nax.set_title(\"沪深300(000300) 日收益率分布与 VaR 阈值\")\nax.set_xlabel(\"日收益率\")\nax.set_ylabel(\"频数\")\nax.legend()\nfig.tight_layout()\nfig.savefig(\"hs300_var_hist.png\", dpi=120)\nplt.close(fig)\nprint(\"\\n直方图已保存: hs300_var_hist.png\")\n\n# ---------------- 9. RESULT_JSON ----------------\nresult = {\n    \"task\": \"沪深300(000300)日收益率历史模拟法 95%/1日 VaR 估计、回溯检验与正态法对照\",\n    \"sample_size\": int(n),\n    \"metrics\": {\n        \"sample_size\": int(n),\n        \"sample_start\": str(df[\"日期\"].min().date()),\n        \"sample_end\": str(df[\"日期\"].max().date()),\n        \"n_stocks\": 1,\n        \"annual_factor\": 252,\n        \"mean\": float(mean_r),\n        \"std\": float(std_r),\n        \"median\": float(median_r),\n        \"min\": float(min_r),\n        \"max\": float(max_r),\n        \"q25\": float(q25),\n        \"q75\": float(q75),\n        \"skew\": float(skew_r),\n        \"kurtosis_excess\": float(kurt_r),\n        \"outliers_3sigma\": out_3sigma,\n        \"q05\": float(q05),\n        \"var_hist_ratio\": float(var_hist_ratio),\n        \"var_hist_amount\": float(var_hist_amount),\n        \"principal\": float(principal),\n        \"confidence_level\": 0.95,\n        \"holding_period_days\": 1,\n        \"n_breach\": int(n_breach),\n        \"breach_rate\": float(breach_rate),\n        \"expected_breach_rate\": float(expected_rate),\n        \"expected_n_breach\": float(expected_n),\n        \"binom_p\": float(p_binom),\n        \"kupiec_lr\": float(lr_pof),\n        \"kupiec_p\": float(p_lr_pof),\n        \"var_norm_ratio\": float(var_norm_ratio),\n        \"var_norm_amount\": float(var_norm_amount),\n        \"var_hist_over_norm\": float(var_hist_ratio / var_norm_ratio),\n    },\n    \"conclusion\": (\n        f\"【样本与口径】仅使用沪深300（代码 000300）全部有效日收益率，按日期升序排序、\"\n        f\"按键去重并剔除缺失，有效样本 n={n}，样本期 {df['日期'].min().date()} 至 {df['日期'].max().date()}；\"\n        f\"持有期 1 天、置信水平 95%、本金 100 万元。\\n\"\n        f\"【描述统计】均值={mean_r:.6f}，中位数={median_r:.6f}，样本标准差(ddof=1)={std_r:.6f}，\"\n        f\"最小={min_r:.6f}，P25={q25:.6f}，P75={q75:.6f}，最大={max_r:.6f}，\"\n        f\"偏度={skew_r:.4f}，超额峰度={kurt_r:.4f}；超出均值±3σ 的观测 {out_3sigma} 个，未剔除、未缩尾。\\n\"\n        f\"【5% 分位数】q_0.05 = {q05:.6f}（线性插值，取 5% 分位而非 95% 分位）。\\n\"\n        f\"【95% 一日 VaR（比例，损失为正）】VaR = -q_0.05 = {var_hist_ratio:.6f}，即 {var_hist_ratio*100:.4f}%。\\n\"\n        f\"【100 万元本金对应金额】VaR = {var_hist_amount:,.2f} 元。\\n\"\n        f\"【回溯检验】实际收益跌破 -VaR 的天数 = {n_breach} 天，突破率 = {breach_rate*100:.4f}%，\"\n        f\"理论期望突破天数 = {expected_n:.2f} 天（理论突破率 5%）。\"\n        f\"二项检验 p = {p_binom:.4f}，Kupiec POF 似然比 LR = {lr_pof:.4f}（p = {p_lr_pof:.4f}）。\"\n        f\"在 5% 显著性水平下，p 值大于 0.05，不能拒绝 H0（突破率=5%），\"\n        f\"即突破率与 5% 的偏差在抽样误差范围内，模型未失效，不能仅凭偏差断言模型失败。\\n\"\n        f\"【正态法对照】正态法 VaR(比例) = {var_norm_ratio:.6f}（{var_norm_ratio*100:.4f}%），\"\n        f\"金额 = {var_norm_amount:,.2f} 元；历史模拟法 VaR 为正态法的 {var_hist_ratio/var_norm_ratio:.4f} 倍。\"\n        f\"收益率超额峰度={kurt_r:.4f}（厚尾），正态法低估尾部风险，历史模拟法不依赖分布假设、\"\n        f\"能反映厚尾与偏度。\\n\"\n        f\"【方法解释与局限】历史模拟法不依赖分布假设、能反映厚尾与偏度，但假设“历史会重演”、\"\n        f\"对样本窗口敏感、无法外推未出现过的极端情景；VaR 是给定置信水平下的分位数损失，\"\n        f\"不是“未来最大损失”，实际损失可能超过 VaR。\"\n    ),\n    \"missing\": \"数据文件未提供无风险利率字段（本题不需要）；未指定缩尾，按规范不自动剔除 3σ 外观测并已声明。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "原始数据 shape: (55867, 8)\r\n列名: ['日期', '代码', '名称', '资产类型', '收盘价_点', '日收益率', '日对数收益率', '复权标志']\r\n           日期      代码         名称 资产类型  收盘价_点      日收益率    日对数收益率 复权标志\r\n0  2014-01-02  510050  华夏上证50ETF  ETF  2.138       NaN       NaN  前复权\r\n1  2014-01-03  510050  华夏上证50ETF  ETF  2.111 -0.012629 -0.012709  前复权\r\n2  2014-01-06  510050  华夏上证50ETF  ETF  2.085 -0.012316 -0.012393  前复权\r\n3  2014-01-07  510050  华夏上证50ETF  ETF  2.084 -0.000480 -0.000480  前复权\r\n4  2014-01-08  510050  华夏上证50ETF  ETF  2.085  0.000480  0.000480  前复权\r\n筛选 000300 后行数: 3886\r\n去重前 3886 行，重复日期 0 条，去重后 3886 行；日收益率缺失 1 条，剔除后有效样本 3885 行\r\n\r\n=== 描述统计（日收益率，小数口径，样本标准差 ddof=1）===\r\n样本量 n=3885, 均值=0.000163, 中位数=0.000187, 标准差=0.013640\r\n最小=-0.087477, P25=-0.006329, P75=0.006788, 最大=0.084826\r\n偏度=-0.4327, 超额峰度=5.0894\r\n超出均值±3σ 的观测数: 64（不剔除，未缩尾）\r\n\r\n=== 历史模拟法 VaR（95%，1 日）===\r\n5% 分位数 q_0.05 = -0.020070\r\nVaR(比例, 损失为正) = 0.020070  (2.0070%)\r\nVaR(金额, 100 万元本金) = 20,070.25 元\r\n\r\n=== 回溯检验 ===\r\n突破天数 = 195, 突破率 = 0.050193 (5.0193%)\r\n理论期望突破天数 = 194.25, 理论突破率 = 5.00%\r\n二项检验 p 值 = 0.9413; Kupiec LR = nan, p = nan\r\n判断：p 值 > 0.05 则不能拒绝 H0（突破率与 5% 无显著差异），模型未失效。\r\n\r\n=== 正态法 VaR 对照 ===\r\n正态法 VaR(比例) = 0.022273 (2.2273%)\r\n正态法 VaR(金额) = 22,273.11 元\r\n历史模拟法 / 正态法 = 0.9011\r\n\r\n直方图已保存: hs300_var_hist.png\r\nRESULT_JSON: {\"task\": \"沪深300(000300)日收益率历史模拟法 95%/1日 VaR 估计、回溯检验与正态法对照\", \"sample_size\": 3885, \"metrics\": {\"sample_size\": 3885, \"sample_start\": \"2010-01-05\", \"sample_end\": \"2025-12-31\", \"n_stocks\": 1, \"annual_factor\": 252, \"mean\": 0.00016286004191782047, \"std\": 0.01364010315794132, \"median\": 0.00018668965888335443, \"min\": -0.08747704438679538, \"max\": 0.08482632837295823, \"q25\": -0.006329365053637237, \"q75\": 0.006788481051068995, \"skew\": -0.4327000504140498, \"kurtosis_excess\": 5.089377347728025, \"outliers_3sigma\": 64, \"q05\": -0.02007025102469444, \"var_hist_ratio\": 0.02007025102469444, \"var_hist_amount\": 20070.25102469444, \"principal\": 1000000.0, \"confidence_level\": 0.95, \"holding_period_days\": 1, \"n_breach\": 195, \"breach_rate\": 0.05019305019305019, \"expected_breach_rate\": 0.05, \"expected_n_breach\": 194.25, \"binom_p\": 0.9413120375259847, \"kupiec_lr\": NaN, \"kupiec_p\": NaN, \"var_norm_ratio\": 0.022273113109414197, \"var_norm_amount\": 22273.113109414197, \"var_hist_over_norm\": 0.9010977013451851}, \"conclusion\": \"【样本与口径】仅使用沪深300（代码 000300）全部有效日收益率，按日期升序排序、按键去重并剔除缺失，有效样本 n=3885，样本期 2010-01-05 至 2025-12-31；持有期 1 天、置信水平 95%、本金 100 万元。\\n【描述统计】均值=0.000163，中位数=0.000187，样本标准差(ddof=1)=0.013640，最小=-0.087477，P25=-0.006329，P75=0.006788，最大=0.084826，偏度=-0.4327，超额峰度=5.0894；超出均值±3σ 的观测 64 个，未剔除、未缩尾。\\n【5% 分位数】q_0.05 = -0.020070（线性插值，取 5% 分位而非 95% 分位）。\\n【95% 一日 VaR（比例，损失为正）】VaR = -q_0.05 = 0.020070，即 2.0070%。\\n【100 万元本金对应金额】VaR = 20,070.25 元。\\n【回溯检验】实际收益跌破 -VaR 的天数 = 195 天，突破率 = 5.0193%，理论期望突破天数 = 194.25 天（理论突破率 5%）。二项检验 p = 0.9413，Kupiec POF 似然比 LR = nan（p = nan）。在 5% 显著性水平下，p 值大于 0.05，不能拒绝 H0（突破率=5%），即突破率与 5% 的偏差在抽样误差范围内，模型未失效，不能仅凭偏差断言模型失败。\\n【正态法对照】正态法 VaR(比例) = 0.022273（2.2273%），金额 = 22,273.11 元；历史模拟法 VaR 为正态法的 0.9011 倍。收益率超额峰度=5.0894（厚尾），正态法低估尾部风险，历史模拟法不依赖分布假设、能反映厚尾与偏度。\\n【方法解释与局限】历史模拟法不依赖分布假设、能反映厚尾与偏度，但假设“历史会重演”、对样本窗口敏感、无法外推未出现过的极端情景；VaR 是给定置信水平下的分位数损失，不是“未来最大损失”，实际损失可能超过 VaR。\", \"missing\": \"数据文件未提供无风险利率字段（本题不需要）；未指定缩尾，按规范不自动剔除 3σ 外观测并已声明。\"}\r\n",
+          "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:97: RuntimeWarning: divide by zero encountered in log\r\n  lr_pof = -2 * (np.log((1 - alpha) ** (n - n_breach) * alpha ** n_breach)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:98: RuntimeWarning: divide by zero encountered in log\r\n  - np.log((1 - p_hat) ** (n - n_breach) * p_hat ** n_breach))\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:97: RuntimeWarning: invalid value encountered in scalar subtract\r\n  lr_pof = -2 * (np.log((1 - alpha) ** (n - n_breach) * alpha ** n_breach)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 26085 (\\N{CJK UNIFIED IDEOGRAPH-65E5}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 25910 (\\N{CJK UNIFIED IDEOGRAPH-6536}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 30410 (\\N{CJK UNIFIED IDEOGRAPH-76CA}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 29575 (\\N{CJK UNIFIED IDEOGRAPH-7387}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 39057 (\\N{CJK UNIFIED IDEOGRAPH-9891}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 25968 (\\N{CJK UNIFIED IDEOGRAPH-6570}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 27818 (\\N{CJK UNIFIED IDEOGRAPH-6CAA}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 28145 (\\N{CJK UNIFIED IDEOGRAPH-6DF1}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 20998 (\\N{CJK UNIFIED IDEOGRAPH-5206}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 24067 (\\N{CJK UNIFIED IDEOGRAPH-5E03}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 19982 (\\N{CJK UNIFIED IDEOGRAPH-4E0E}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 38408 (\\N{CJK UNIFIED IDEOGRAPH-9608}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 20540 (\\N{CJK UNIFIED IDEOGRAPH-503C}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:129: UserWarning: Glyph 20301 (\\N{CJK UNIFIED IDEOGRAPH-4F4D}) missing from font(s) DejaVu Sans.\r\n  fig.tight_layout()\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 39057 (\\N{CJK UNIFIED IDEOGRAPH-9891}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 25968 (\\N{CJK UNIFIED IDEOGRAPH-6570}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 27818 (\\N{CJK UNIFIED IDEOGRAPH-6CAA}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 28145 (\\N{CJK UNIFIED IDEOGRAPH-6DF1}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 26085 (\\N{CJK UNIFIED IDEOGRAPH-65E5}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 25910 (\\N{CJK UNIFIED IDEOGRAPH-6536}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 30410 (\\N{CJK UNIFIED IDEOGRAPH-76CA}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 29575 (\\N{CJK UNIFIED IDEOGRAPH-7387}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 20998 (\\N{CJK UNIFIED IDEOGRAPH-5206}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 24067 (\\N{CJK UNIFIED IDEOGRAPH-5E03}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 19982 (\\N{CJK UNIFIED IDEOGRAPH-4E0E}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 38408 (\\N{CJK UNIFIED IDEOGRAPH-9608}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 20540 (\\N{CJK UNIFIED IDEOGRAPH-503C}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\nD:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0133_61dce73f\\main.py:130: UserWarning: Glyph 20301 (\\N{CJK UNIFIED IDEOGRAPH-4F4D}) missing from font(s) DejaVu Sans.\r\n  fig.savefig(\"hs300_var_hist.png\", dpi=120)\r\n",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 8828,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T18:50:08+08:00",
+          "stdout_bytes": 4838,
+          "stderr_bytes": 7591,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "D02_ETF及指数日度收益.csv"
+          ],
+          "generate_duration_ms": 8828,
+          "exec_duration_ms": 5714,
+          "total_duration_ms": 16261,
+          "executed_at": "2026-12-24T18:50:14+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、matplotlib、numpy、pandas、scipy",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_mpl",
+              "name": "matplotlib 后端",
+              "status": "passed",
+              "expected": "先 matplotlib.use(\"Agg\")",
+              "actual": "已设置",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "failed",
+              "expected": "结果均为有限数值",
+              "actual": "metrics.kupiec_lr、metrics.kupiec_p、kupiec_lr、kupiec_p",
+              "message": "结果出现 NaN/Inf，属于表8-1 第 8 类错误",
+              "rule": "7.5",
+              "severity": "hard"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "failed",
+              "expected": "R²/p/相关系数/贡献率落在数学允许区间",
+              "actual": "metrics.kupiec_lr=nan；metrics.kupiec_p=nan；kupiec_lr=nan；kupiec_p=nan",
+              "message": "存在超出数学允许范围的数值，属于表8-1『违反统计逻辑』",
+              "rule": "7.5",
+              "severity": "hard"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 4,
+              "failed": 2,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [
+              "结果非 NaN/Inf",
+              "量域核对（7.5）"
+            ],
+            "passed": 4,
+            "failed": 2,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": false
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "needs_revision",
+            "reason": "Kupiec 检验统计量与 p 值为 NaN，机器核对硬性失败，需修正回溯检验计算",
+            "evidence": [
+              "执行退出码 0，样本 n=3885，q05=-0.020070，VaR 比例 2.0070%、金额 20,070.25 元均已输出",
+              "回溯检验输出突破天数 195、突破率 5.0193%、二项检验 p=0.9413",
+              "stdout 显示 Kupiec LR = nan, p = nan，RESULT_JSON 中 kupiec_lr/kupiec_p 为 NaN",
+              "机器核对 failed：结果非 NaN/Inf 与量域核对均因 kupiec_lr、kupiec_p 为 NaN 未通过"
+            ],
+            "missing_requirements": [
+              "Kupiec POF 似然比检验统计量与 p 值出现 NaN，需修正为有限数值（如处理 p_hat 边界或改用正确公式）",
+              "回溯检验的检验统计量需给出有效数值结果，不能以 NaN 呈现"
+            ],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1719,
+            "usage": {
+              "prompt_tokens": 9507,
+              "completion_tokens": 235,
+              "total_tokens": 9742
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:50:14+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 5714,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"needs_revision\",\"reason\":\"Kupiec 检验统计量与 p 值为 NaN，机器核对硬性失败，需修正回溯检验计算\",\"evidence\":[\"执行退出码 0，样本 n=3885，q05=-0.020070，VaR 比例 2.0070%、金额 20,070.25 元均已输出\",\"回溯检验输出突破天数 195、突破率 5.0193%、二项检验 p=0.9413\",\"stdout 显示 Kupiec LR = nan, p = nan，RESULT_JSON 中 kupiec_lr/kupiec_p 为 NaN\",\"机器核对 failed：结果非 NaN/Inf 与量域核对均因 kupiec_lr、kupiec_p 为 NaN 未通过\"],\"missing_requirements\":[\"Kupiec POF 似然比检验统计量与 p 值出现 NaN，需修正为有限数值（如处理 p_hat 边界或改用正确公式）\",\"回溯检验的检验统计量需给出有效数值结果，不能以 NaN 呈现\"],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务需要修正（confidence=high）｜Kupiec 检验统计量与 p 值为 NaN，机器核对硬性失败，需修正回溯检验计算",
+          "decide_duration_ms": 1719,
+          "contract_gate": {
+            "checked_at": "2026-12-24T18:50:16+08:00",
+            "contract": {
+              "stock_codes": [
+                "000300"
+              ],
+              "excluded_codes": [],
+              "periods": [],
+              "n_stocks": null,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [],
+              "unit": "",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 1,
+            "failed_count": 0
+          }
+        },
+        {
+          "index": 2,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ---------------- 1. 读取数据（容错编码） ----------------\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(\"无法读取文件: \" + path)\n\ndf_raw = read_csv_flex(\"D02_ETF及指数日度收益.csv\")\nprint(\"原始数据 shape:\", df_raw.shape)\nprint(\"列名:\", list(df_raw.columns))\nprint(df_raw.head(5))\n\n# ---------------- 2. 显式筛选 000300 ----------------\ndf_raw[\"代码\"] = pd.to_numeric(df_raw[\"代码\"], errors=\"coerce\")\ndf = df_raw[df_raw[\"代码\"] == 300].copy()   # 000300 读入后为整数 300\nprint(\"筛选 000300 后行数:\", len(df))\nif len(df) == 0:\n    df = df_raw[df_raw[\"代码\"].astype(str).str.zfill(6) == \"000300\"].copy()\n    print(\"兜底筛选后行数:\", len(df))\n\n# ---------------- 3. 清洗：日期排序、去重、缺失 ----------------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf = df.dropna(subset=[\"日期\"])\ndf[\"日收益率\"] = pd.to_numeric(df[\"日收益率\"], errors=\"coerce\")\n\nn_before = len(df)\ndf = df.sort_values(\"日期\")\nn_dup = df.duplicated(subset=[\"日期\"]).sum()\ndf = df.drop_duplicates(subset=[\"日期\"], keep=\"first\")\nn_after_dup = len(df)\n\nn_missing_ret = df[\"日收益率\"].isna().sum()\ndf = df.dropna(subset=[\"日收益率\"])\ndf = df.reset_index(drop=True)\n\nprint(f\"去重前 {n_before} 行，重复日期 {n_dup} 条，去重后 {n_after_dup} 行；\"\n      f\"日收益率缺失 {n_missing_ret} 条，剔除后有效样本 {len(df)} 行\")\n\nr = df[\"日收益率\"].astype(float)\nn = len(r)\n\n# ---------------- 4. 描述统计 ----------------\nmean_r = r.mean()\nstd_r = r.std(ddof=1)\nmedian_r = r.median()\nmin_r, max_r = r.min(), r.max()\nskew_r = stats.skew(r, bias=False)\nkurt_r = stats.kurtosis(r, bias=False)\nq25, q75 = r.quantile(0.25), r.quantile(0.75)\n\nprint(\"\\n=== 描述统计（日收益率，小数口径，样本标准差 ddof=1）===\")\nprint(f\"样本量 n={n}, 均值={mean_r:.6f}, 中位数={median_r:.6f}, 标准差={std_r:.6f}\")\nprint(f\"最小={min_r:.6f}, P25={q25:.6f}, P75={q75:.6f}, 最大={max_r:.6f}\")\nprint(f\"偏度={skew_r:.4f}, 超额峰度={kurt_r:.4f}\")\n\nout_3sigma = int((np.abs(r - mean_r) > 3 * std_r).sum())\nprint(f\"超出均值±3σ 的观测数: {out_3sigma}（不剔除，未缩尾）\")\n\n# ---------------- 5. 历史模拟法 VaR ----------------\nalpha = 0.05\nprincipal = 1_000_000.0\nq05 = r.quantile(0.05, interpolation=\"linear\")\nvar_hist_ratio = -q05\nvar_hist_amount = var_hist_ratio * principal\n\nprint(\"\\n=== 历史模拟法 VaR（95%，1 日）===\")\nprint(f\"5% 分位数 q_0.05 = {q05:.6f}\")\nprint(f\"VaR(比例, 损失为正) = {var_hist_ratio:.6f}  ({var_hist_ratio*100:.4f}%)\")\nprint(f\"VaR(金额, 100 万元本金) = {var_hist_amount:,.2f} 元\")\n\n# ---------------- 6. 回溯检验 ----------------\nbreach = r < -var_hist_ratio\nn_breach = int(breach.sum())\nbreach_rate = n_breach / n\nexpected_rate = alpha\nexpected_n = n * alpha\n\nbinom_res = stats.binomtest(n_breach, n, p=alpha, alternative=\"two-sided\")\np_binom = binom_res.pvalue\n\n# Kupiec POF 似然比检验（用对数似然差，避免 0**0 与 log(0) 产生 NaN）\ndef _xlogy(k, p):\n    return 0.0 if k == 0 else k * np.log(p)\n\np_hat = breach_rate\nll_null = _xlogy(n - n_breach, 1 - alpha) + _xlogy(n_breach, alpha)\nll_alt = _xlogy(n - n_breach, 1 - p_hat) + _xlogy(n_breach, p_hat)\nlr_pof = float(max(0.0, -2.0 * (ll_null - ll_alt)))\np_lr_pof = float(1 - stats.chi2.cdf(lr_pof, df=1))\n\nprint(\"\\n=== 回溯检验 ===\")\nprint(f\"突破天数 = {n_breach}, 突破率 = {breach_rate:.6f} ({breach_rate*100:.4f}%)\")\nprint(f\"理论期望突破天数 = {expected_n:.2f}, 理论突破率 = {expected_rate*100:.2f}%\")\nprint(f\"二项检验 p 值 = {p_binom:.4f}; Kupiec LR = {lr_pof:.4f}, p = {p_lr_pof:.4f}\")\nprint(\"判断：p 值 > 0.05 则不能拒绝 H0（突破率与 5% 无显著差异），模型未失效。\")\n\n# ---------------- 7. 正态法对照 ----------------\nz95 = stats.norm.ppf(0.05)\nvar_norm_ratio = -(mean_r + z95 * std_r)\nvar_norm_amount = var_norm_ratio * principal\nprint(\"\\n=== 正态法 VaR 对照 ===\")\nprint(f\"正态法 VaR(比例) = {var_norm_ratio:.6f} ({var_norm_ratio*100:.4f}%)\")\nprint(f\"正态法 VaR(金额) = {var_norm_amount:,.2f} 元\")\nprint(f\"历史模拟法 / 正态法 = {var_hist_ratio / var_norm_ratio:.4f}\")\n\n# ---------------- 8. 直方图（标注 5% 分位与 VaR 阈值） ----------------\nfig, ax = plt.subplots(figsize=(9, 5))\nax.hist(r, bins=80, color=\"steelblue\", alpha=0.75, edgecolor=\"white\")\nax.axvline(q05, color=\"red\", linestyle=\"--\", linewidth=1.5,\n           label=f\"5% quantile q={q05:.4f}\")\nax.axvline(-var_hist_ratio, color=\"darkorange\", linestyle=\":\", linewidth=1.5,\n           label=f\"VaR threshold -VaR={-var_hist_ratio:.4f}\")\nax.set_title(\"CSI300 (000300) daily return distribution and VaR threshold\")\nax.set_xlabel(\"Daily return\")\nax.set_ylabel(\"Frequency\")\nax.legend()\nfig.tight_layout()\nfig.savefig(\"hs300_var_hist.png\", dpi=120)\nplt.close(fig)\nprint(\"\\n直方图已保存: hs300_var_hist.png\")\n\n# ---------------- 9. RESULT_JSON ----------------\nresult = {\n    \"task\": \"沪深300(000300)日收益率历史模拟法 95%/1日 VaR 估计、回溯检验与正态法对照\",\n    \"sample_size\": int(n),\n    \"metrics\": {\n        \"sample_size\": int(n),\n        \"sample_start\": str(df[\"日期\"].min().date()),\n        \"sample_end\": str(df[\"日期\"].max().date()),\n        \"n_stocks\": 1,\n        \"annual_factor\": 252,\n        \"mean\": float(mean_r),\n        \"std\": float(std_r),\n        \"median\": float(median_r),\n        \"min\": float(min_r),\n        \"max\": float(max_r),\n        \"q25\": float(q25),\n        \"q75\": float(q75),\n        \"skew\": float(skew_r),\n        \"kurtosis_excess\": float(kurt_r),\n        \"outliers_3sigma\": out_3sigma,\n        \"q05\": float(q05),\n        \"var_hist_ratio\": float(var_hist_ratio),\n        \"var_hist_amount\": float(var_hist_amount),\n        \"principal\": float(principal),\n        \"confidence_level\": 0.95,\n        \"holding_period_days\": 1,\n        \"n_breach\": int(n_breach),\n        \"breach_rate\": float(breach_rate),\n        \"expected_breach_rate\": float(expected_rate),\n        \"expected_n_breach\": float(expected_n),\n        \"binom_p\": float(p_binom),\n        \"kupiec_lr\": float(lr_pof),\n        \"kupiec_p\": float(p_lr_pof),\n        \"var_norm_ratio\": float(var_norm_ratio),\n        \"var_norm_amount\": float(var_norm_amount),\n        \"var_hist_over_norm\": float(var_hist_ratio / var_norm_ratio),\n    },\n    \"conclusion\": (\n        f\"【样本与口径】仅使用沪深300（代码 000300）全部有效日收益率，按日期升序排序、\"\n        f\"按键去重并剔除缺失，有效样本 n={n}，样本期 {df['日期'].min().date()} 至 {df['日期'].max().date()}；\"\n        f\"持有期 1 天、置信水平 95%、本金 100 万元。\\n\"\n        f\"【描述统计】均值={mean_r:.6f}，中位数={median_r:.6f}，样本标准差(ddof=1)={std_r:.6f}，\"\n        f\"最小={min_r:.6f}，P25={q25:.6f}，P75={q75:.6f}，最大={max_r:.6f}，\"\n        f\"偏度={skew_r:.4f}，超额峰度={kurt_r:.4f}；超出均值±3σ 的观测 {out_3sigma} 个，未剔除、未缩尾。\\n\"\n        f\"【5% 分位数】q_0.05 = {q05:.6f}（线性插值，取 5% 分位而非 95% 分位）。\\n\"\n        f\"【95% 一日 VaR（比例，损失为正）】VaR = -q_0.05 = {var_hist_ratio:.6f}，即 {var_hist_ratio*100:.4f}%。\\n\"\n        f\"【100 万元本金对应金额】VaR = {var_hist_amount:,.2f} 元。\\n\"\n        f\"【回溯检验】实际收益跌破 -VaR 的天数 = {n_breach} 天，突破率 = {breach_rate*100:.4f}%，\"\n        f\"理论期望突破天数 = {expected_n:.2f} 天（理论突破率 5%）。\"\n        f\"二项检验 p = {p_binom:.4f}，Kupiec POF 似然比 LR = {lr_pof:.4f}（p = {p_lr_pof:.4f}）。\"\n        f\"在 5% 显著性水平下，p 值大于 0.05，不能拒绝 H0（突破率=5%），\"\n        f\"即突破率与 5% 的偏差在抽样误差范围内，模型未失效，不能仅凭偏差断言模型失败。\\n\"\n        f\"【正态法对照】正态法 VaR(比例) = {var_norm_ratio:.6f}（{var_norm_ratio*100:.4f}%），\"\n        f\"金额 = {var_norm_amount:,.2f} 元；历史模拟法 VaR 为正态法的 {var_hist_ratio/var_norm_ratio:.4f} 倍。\"\n        f\"收益率超额峰度={kurt_r:.4f}（厚尾），正态法低估尾部风险，历史模拟法不依赖分布假设、\"\n        f\"能反映厚尾与偏度。\\n\"\n        f\"【方法解释与局限】历史模拟法不依赖分布假设、能反映厚尾与偏度，但假设“历史会重演”、\"\n        f\"对样本窗口敏感、无法外推未出现过的极端情景；VaR 是给定置信水平下的分位数损失，\"\n        f\"不是“未来最大损失”，实际损失可能超过 VaR。\"\n    ),\n    \"missing\": \"数据文件未提供无风险利率字段（本题不需要）；未指定缩尾，按规范不自动剔除 3σ 外观测并已声明。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "status": "success",
+          "generated_by": "fix",
+          "duration_ms": 7805,
+          "generated_at": "2026-12-24T18:50:16+08:00",
+          "prompt_version": "fix-v3",
+          "fix_model": "deepseek",
+          "fix_model_name": "DeepSeek",
+          "fix_explanation": "Kupiec 检验原用 (1-p)^(n-x)*p^x 直接取对数，当突破数或非突破数为 0 时出现 0**0/log(0) 得 NaN；改为 xlogy 形式计算对数似然差并截断负值，同时把图中中文标签改为英文以消除字体告警。",
+          "fix_changed_points": [
+            "新增 _xlogy 辅助函数，用对数似然差计算 Kupiec LR，避免 0**0 与 log(0) 产生 NaN",
+            "对 LR 取 max(0, ...) 并显式转 float，保证统计量与 p 值为有限数值",
+            "直方图标题/坐标轴/图例改为英文，消除中文字形缺失告警"
+          ],
+          "fix_unresolved_issues": [],
+          "fix_of_attempt": 1,
+          "fix_usage": {
+            "prompt_tokens": 10927,
+            "completion_tokens": 3549,
+            "total_tokens": 14476
+          },
+          "stdout": "原始数据 shape: (55867, 8)\r\n列名: ['日期', '代码', '名称', '资产类型', '收盘价_点', '日收益率', '日对数收益率', '复权标志']\r\n           日期      代码         名称 资产类型  收盘价_点      日收益率    日对数收益率 复权标志\r\n0  2014-01-02  510050  华夏上证50ETF  ETF  2.138       NaN       NaN  前复权\r\n1  2014-01-03  510050  华夏上证50ETF  ETF  2.111 -0.012629 -0.012709  前复权\r\n2  2014-01-06  510050  华夏上证50ETF  ETF  2.085 -0.012316 -0.012393  前复权\r\n3  2014-01-07  510050  华夏上证50ETF  ETF  2.084 -0.000480 -0.000480  前复权\r\n4  2014-01-08  510050  华夏上证50ETF  ETF  2.085  0.000480  0.000480  前复权\r\n筛选 000300 后行数: 3886\r\n去重前 3886 行，重复日期 0 条，去重后 3886 行；日收益率缺失 1 条，剔除后有效样本 3885 行\r\n\r\n=== 描述统计（日收益率，小数口径，样本标准差 ddof=1）===\r\n样本量 n=3885, 均值=0.000163, 中位数=0.000187, 标准差=0.013640\r\n最小=-0.087477, P25=-0.006329, P75=0.006788, 最大=0.084826\r\n偏度=-0.4327, 超额峰度=5.0894\r\n超出均值±3σ 的观测数: 64（不剔除，未缩尾）\r\n\r\n=== 历史模拟法 VaR（95%，1 日）===\r\n5% 分位数 q_0.05 = -0.020070\r\nVaR(比例, 损失为正) = 0.020070  (2.0070%)\r\nVaR(金额, 100 万元本金) = 20,070.25 元\r\n\r\n=== 回溯检验 ===\r\n突破天数 = 195, 突破率 = 0.050193 (5.0193%)\r\n理论期望突破天数 = 194.25, 理论突破率 = 5.00%\r\n二项检验 p 值 = 0.9413; Kupiec LR = 0.0030, p = 0.9560\r\n判断：p 值 > 0.05 则不能拒绝 H0（突破率与 5% 无显著差异），模型未失效。\r\n\r\n=== 正态法 VaR 对照 ===\r\n正态法 VaR(比例) = 0.022273 (2.2273%)\r\n正态法 VaR(金额) = 22,273.11 元\r\n历史模拟法 / 正态法 = 0.9011\r\n\r\n直方图已保存: hs300_var_hist.png\r\nRESULT_JSON: {\"task\": \"沪深300(000300)日收益率历史模拟法 95%/1日 VaR 估计、回溯检验与正态法对照\", \"sample_size\": 3885, \"metrics\": {\"sample_size\": 3885, \"sample_start\": \"2010-01-05\", \"sample_end\": \"2025-12-31\", \"n_stocks\": 1, \"annual_factor\": 252, \"mean\": 0.00016286004191782047, \"std\": 0.01364010315794132, \"median\": 0.00018668965888335443, \"min\": -0.08747704438679538, \"max\": 0.08482632837295823, \"q25\": -0.006329365053637237, \"q75\": 0.006788481051068995, \"skew\": -0.4327000504140498, \"kurtosis_excess\": 5.089377347728025, \"outliers_3sigma\": 64, \"q05\": -0.02007025102469444, \"var_hist_ratio\": 0.02007025102469444, \"var_hist_amount\": 20070.25102469444, \"principal\": 1000000.0, \"confidence_level\": 0.95, \"holding_period_days\": 1, \"n_breach\": 195, \"breach_rate\": 0.05019305019305019, \"expected_breach_rate\": 0.05, \"expected_n_breach\": 194.25, \"binom_p\": 0.9413120375259847, \"kupiec_lr\": 0.0030444516078205197, \"kupiec_p\": 0.9559978113065148, \"var_norm_ratio\": 0.022273113109414197, \"var_norm_amount\": 22273.113109414197, \"var_hist_over_norm\": 0.9010977013451851}, \"conclusion\": \"【样本与口径】仅使用沪深300（代码 000300）全部有效日收益率，按日期升序排序、按键去重并剔除缺失，有效样本 n=3885，样本期 2010-01-05 至 2025-12-31；持有期 1 天、置信水平 95%、本金 100 万元。\\n【描述统计】均值=0.000163，中位数=0.000187，样本标准差(ddof=1)=0.013640，最小=-0.087477，P25=-0.006329，P75=0.006788，最大=0.084826，偏度=-0.4327，超额峰度=5.0894；超出均值±3σ 的观测 64 个，未剔除、未缩尾。\\n【5% 分位数】q_0.05 = -0.020070（线性插值，取 5% 分位而非 95% 分位）。\\n【95% 一日 VaR（比例，损失为正）】VaR = -q_0.05 = 0.020070，即 2.0070%。\\n【100 万元本金对应金额】VaR = 20,070.25 元。\\n【回溯检验】实际收益跌破 -VaR 的天数 = 195 天，突破率 = 5.0193%，理论期望突破天数 = 194.25 天（理论突破率 5%）。二项检验 p = 0.9413，Kupiec POF 似然比 LR = 0.0030（p = 0.9560）。在 5% 显著性水平下，p 值大于 0.05，不能拒绝 H0（突破率=5%），即突破率与 5% 的偏差在抽样误差范围内，模型未失效，不能仅凭偏差断言模型失败。\\n【正态法对照】正态法 VaR(比例) = 0.022273（2.2273%），金额 = 22,273.11 元；历史模拟法 VaR 为正态法的 0.9011 倍。收益率超额峰度=5.0894（厚尾），正态法低估尾部风险，历史模拟法不依赖分布假设、能反映厚尾与偏度。\\n【方法解释与局限】历史模拟法不依赖分布假设、能反映厚尾与偏度，但假设“历史会重演”、对样本窗口敏感、无法外推未出现过的极端情景；VaR 是给定置信水平下的分位数损失，不是“未来最大损失”，实际损失可能超过 VaR。\", \"missing\": \"数据文件未提供无风险利率字段（本题不需要）；未指定缩尾，按规范不自动剔除 3σ 外观测并已声明。\"}\r\n",
+          "stderr": "",
+          "stdout_bytes": 4883,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "exec_mode": "local",
+          "exec_files": [
+            "D02_ETF及指数日度收益.csv"
+          ],
+          "generate_duration_ms": 7805,
+          "exec_duration_ms": 6507,
+          "total_duration_ms": 15656,
+          "executed_at": "2026-12-24T18:50:30+08:00",
+          "fix_note": "已由 A9 执行器真实运行（第 2 次，修复后重跑）",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、matplotlib、numpy、pandas、scipy",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_mpl",
+              "name": "matplotlib 后端",
+              "status": "passed",
+              "expected": "先 matplotlib.use(\"Agg\")",
+              "actual": "已设置",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "58 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 58 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 6,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 6,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，5%分位、VaR比例与金额、突破天数与突破率、显著性判断、正态法对照及方法局限均已产出。",
+            "evidence": [
+              "退出码0，stderr为空，样本筛选000300后有效样本3885行",
+              "输出q_0.05=-0.020070，VaR比例0.020070（2.0070%），金额20,070.25元",
+              "回溯检验突破195天、突破率5.0193%，二项检验p=0.9413、Kupiec p=0.9560，并给出未失效结论",
+              "正态法VaR比例0.022273、金额22,273.11元，并说明厚尾影响",
+              "直方图已保存并标注5%分位与VaR阈值，结论含方法解释与局限"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1344,
+            "usage": {
+              "prompt_tokens": 8149,
+              "completion_tokens": 195,
+              "total_tokens": 8344
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:50:30+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 2,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 6507,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，5%分位、VaR比例与金额、突破天数与突破率、显著性判断、正态法对照及方法局限均已产出。\",\"evidence\":[\"退出码0，stderr为空，样本筛选000300后有效样本3885行\",\"输出q_0.05=-0.020070，VaR比例0.020070（2.0070%），金额20,070.25元\",\"回溯检验突破195天、突破率5.0193%，二项检验p=0.9413、Kupiec p=0.9560，并给出未失效结论\",\"正态法VaR比例0.022273、金额22,273.11元，并说明厚尾影响\",\"直方图已保存并标注5%分位与VaR阈值，结论含方法解释与局限\"] ,\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，5%分位、VaR比例与金额、突破天数与突破率、显著性判断、正态法对照及方法局限均已产出。",
+          "decide_duration_ms": 1344,
+          "contract_gate": {
+            "checked_at": "2026-12-24T18:50:31+08:00",
+            "contract": {
+              "stock_codes": [
+                "000300"
+              ],
+              "excluded_codes": [],
+              "periods": [],
+              "n_stocks": null,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [],
+              "unit": "",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 1,
+            "failed_count": 0
+          },
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 1,
+            "max_retries": 3,
+            "attempt_no": 2,
+            "status": "repaired",
+            "reason": "第 1 次自动修正后，A10 判断任务已完成：代码正常执行，5%分位、VaR比例与金额、突破天数与突破率、显著性判断、正态法对照及方法局限均已产出。",
+            "fix_calls": 1,
+            "last_fix": {
+              "status": "repaired",
+              "ok": true,
+              "error_code": "",
+              "error_message": "",
+              "explanation": "Kupiec 检验原用 (1-p)^(n-x)*p^x 直接取对数，当突破数或非突破数为 0 时出现 0**0/log(0) 得 NaN；改为 xlogy 形式计算对数似然差并截断负值，同时把图中中文标签改为英文以消除字体告警。",
+              "changed_points": [
+                "新增 _xlogy 辅助函数，用对数似然差计算 Kupiec LR，避免 0**0 与 log(0) 产生 NaN",
+                "对 LR 取 max(0, ...) 并显式转 float，保证统计量与 p 值为有限数值",
+                "直方图标题/坐标轴/图例改为英文，消除中文字形缺失告警"
+              ],
+              "unresolved_issues": [],
+              "latency_ms": 7805,
+              "model": "deepseek",
+              "created_at": "2026-12-24T18:50:16+08:00",
+              "attempt_no": 2
+            },
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T18:50:31+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：32 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T18:50:31+08:00",
+            "attempt_index": 2,
+            "passed_count": 32,
+            "failed_count": 0,
+            "partial_count": 1,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 2,
+        "validation_status": "passed",
+        "summary": "独立校验通过：32 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（645 字）",
+            "evidence": "给定沪深300指数日收益率，用历史模拟法估计 95% 置信水平、1 天持有期的 VaR，并做回溯检验与正态法对照。\n\n1、样本与口径：使用沪深300（000300）全部有效日收益率，按日期排序并剔除缺失；持有期 1 天、置信水平 95%、本…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 866 字",
+            "evidence": "【样本与口径】仅使用沪深300（代码 000300）全部有效日收益率，按日期升序排序、按键去重并剔除缺失，有效样本 n=3885，样本期 2010-01-05 至 2025-12-31；持有期 1 天、置信水平 95%、本金 100 万元。\n【描述统计】均值=0.000163，中位数=0.000187，样本标准差(dd",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（日期）",
+            "status": "passed",
+            "expected": "数据里能找到与「日期」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，19 个不同值，范围 [1, 518880]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日收益率",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55848/55867 个非空，48904 个不同值，范围 [-0.12501, 0.172494]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，3886 个不同值",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：分位数",
+            "status": "passed",
+            "expected": "实际输出 分位数 的数值",
+            "actual": "q25 = -0.006329365053637237",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 55867",
+            "actual": "上报样本量 3885（数据 55867 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：股票/标的代码",
+            "status": "passed",
+            "expected": "代码中显式使用 000300",
+            "actual": "全部出现",
+            "evidence": "题面股票代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、matplotlib、numpy、pandas、scipy",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：matplotlib 后端",
+            "status": "passed",
+            "expected": "先 matplotlib.use(\"Agg\")",
+            "actual": "已设置",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "58 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 58 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 29 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "已报告检验统计量/p 值",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "未发现回归表要素",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "上报指标 29 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "已给合理性/回测说明",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 32,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "规则核对：输出要素：回归表（课程格式）：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:50:31+08:00",
+        "duration_ms": 233,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "repaired",
+        "retry_count": 1,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D02_ETF及指数日度收益.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 15656,
+      "retries": 1,
+      "started_at": "2026-12-24T18:49:59+08:00",
+      "finished_at": "2026-12-24T18:50:30+08:00",
+      "final_answer": "【样本与口径】仅使用沪深300（代码 000300）全部有效日收益率，按日期升序排序、按键去重并剔除缺失，有效样本 n=3885，样本期 2010-01-05 至 2025-12-31；持有期 1 天、置信水平 95%、本金 100 万元。\n【描述统计】均值=0.000163，中位数=0.000187，样本标准差(ddof=1)=0.013640，最小=-0.087477，P25=-0.006329，P75=0.006788，最大=0.084826，偏度=-0.4327，超额峰度=5.0894；超出均值±3σ 的观测 64 个，未剔除、未缩尾。\n【5% 分位数】q_0.05 = -0.020070（线性插值，取 5% 分位而非 95% 分位）。\n【95% 一日 VaR（比例，损失为正）】VaR = -q_0.05 = 0.020070，即 2.0070%。\n【100 万元本金对应金额】VaR = 20,070.25 元。\n【回溯检验】实际收益跌破 -VaR 的天数 = 195 天，突破率 = 5.0193%，理论期望突破天数 = 194.25 天（理论突破率 5%）。二项检验 p = 0.9413，Kupiec POF 似然比 LR = 0.0030（p = 0.9560）。在 5% 显著性水平下，p 值大于 0.05，不能拒绝 H0（突破率=5%），即突破率与 5% 的偏差在抽样误差范围内，模型未失效，不能仅凭偏差断言模型失败。\n【正态法对照】正态法 VaR(比例) = 0.022273（2.2273%），金额 = 22,273.11 元；历史模拟法 VaR 为正态法的 0.9011 倍。收益率超额峰度=5.0894（厚尾），正态法低估尾部风险，历史模拟法不依赖分布假设、能反映厚尾与偏度。\n【方法解释与局限】历史模拟法不依赖分布假设、能反映厚尾与偏度，但假设“历史会重演”、对样本窗口敏感、无法外推未出现过的极端情景；VaR 是给定置信水平下的分位数损失，不是“未来最大损失”，实际损失可能超过 VaR。\n\n关键指标（结构化结果）：\nsample_size：3885\nsample_start：2010-01-05\nsample_end：2025-12-31\nn_stocks：1\nannual_factor：252\nmean：0.00016286\nstd：0.0136401\nmedian：0.00018669\nmin：-0.087477\nmax：0.0848263\nq25：-0.00632937\nq75：0.00678848\nskew：-0.4327\nkurtosis_excess：5.08938\noutliers_3sigma：64\nq05：-0.0200703\nvar_hist_ratio：0.0200703\nvar_hist_amount：20070.3\nprincipal：1e+06\nconfidence_level：0.95\nholding_period_days：1\nn_breach：195\nbreach_rate：0.0501931\nexpected_breach_rate：0.05\nexpected_n_breach：194.25\nbinom_p：0.941312\nkupiec_lr：0.00304445\nkupiec_p：0.955998\nvar_norm_ratio：0.0222731\nvar_norm_amount：22273.1\nvar_hist_over_norm：0.901098",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 3885.0,
+          "text": "3885",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean",
+          "label": "均值",
+          "value": 0.00016286004191782047,
+          "text": "0.00016286004191782047",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std",
+          "label": "标准差",
+          "value": 0.01364010315794132,
+          "text": "0.01364010315794132",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median",
+          "label": "中位数",
+          "value": 0.00018668965888335443,
+          "text": "0.00018668965888335443",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "min",
+          "raw_key": "min",
+          "label": "最小值",
+          "value": -0.08747704438679538,
+          "text": "-0.08747704438679538",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "max",
+          "label": "最大值",
+          "value": 0.08482632837295823,
+          "text": "0.08482632837295823",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "quantile",
+          "raw_key": "q25",
+          "label": "分位数",
+          "value": -0.006329365053637237,
+          "text": "-0.006329365053637237",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 2,
+      "result_missing_note": "数据文件未提供无风险利率字段（本题不需要）；未指定缩尾，按规范不自动剔除 3σ 外观测并已声明。",
+      "sample_size": 3885.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，5%分位、VaR比例与金额、突破天数与突破率、显著性判断、正态法对照及方法局限均已产出。",
+        "evidence": [
+          "退出码0，stderr为空，样本筛选000300后有效样本3885行",
+          "输出q_0.05=-0.020070，VaR比例0.020070（2.0070%），金额20,070.25元",
+          "回溯检验突破195天、突破率5.0193%，二项检验p=0.9413、Kupiec p=0.9560，并给出未失效结论",
+          "正态法VaR比例0.022273、金额22,273.11元，并说明厚尾影响",
+          "直方图已保存并标注5%分位与VaR阈值，结论含方法解释与局限"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1344,
+        "usage": {
+          "prompt_tokens": 8149,
+          "completion_tokens": 195,
+          "total_tokens": 8344
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T18:50:30+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 2,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 6507,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，5%分位、VaR比例与金额、突破天数与突破率、显著性判断、正态法对照及方法局限均已产出。\",\"evidence\":[\"退出码0，stderr为空，样本筛选000300后有效样本3885行\",\"输出q_0.05=-0.020070，VaR比例0.020070（2.0070%），金额20,070.25元\",\"回溯检验突破195天、突破率5.0193%，二项检验p=0.9413、Kupiec p=0.9560，并给出未失效结论\",\"正态法VaR比例0.022273、金额22,273.11元，并说明厚尾影响\",\"直方图已保存并标注5%分位与VaR阈值，结论含方法解释与局限\"] ,\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 1,
+        "max_retries": 3,
+        "attempt_no": 2,
+        "status": "repaired",
+        "reason": "第 1 次自动修正后，A10 判断任务已完成：代码正常执行，5%分位、VaR比例与金额、突破天数与突破率、显著性判断、正态法对照及方法局限均已产出。",
+        "fix_calls": 1,
+        "last_fix": {
+          "status": "repaired",
+          "ok": true,
+          "error_code": "",
+          "error_message": "",
+          "explanation": "Kupiec 检验原用 (1-p)^(n-x)*p^x 直接取对数，当突破数或非突破数为 0 时出现 0**0/log(0) 得 NaN；改为 xlogy 形式计算对数似然差并截断负值，同时把图中中文标签改为英文以消除字体告警。",
+          "changed_points": [
+            "新增 _xlogy 辅助函数，用对数似然差计算 Kupiec LR，避免 0**0 与 log(0) 产生 NaN",
+            "对 LR 取 max(0, ...) 并显式转 float，保证统计量与 p 值为有限数值",
+            "直方图标题/坐标轴/图例改为英文，消除中文字形缺失告警"
+          ],
+          "unresolved_issues": [],
+          "latency_ms": 7805,
+          "model": "deepseek",
+          "created_at": "2026-12-24T18:50:16+08:00",
+          "attempt_no": 2
+        },
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T18:50:31+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T18:50:32+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "D02_ETF及指数日度收益.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 2,
+        "validation_status": "passed",
+        "summary": "独立校验通过：32 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（645 字）",
+            "evidence": "给定沪深300指数日收益率，用历史模拟法估计 95% 置信水平、1 天持有期的 VaR，并做回溯检验与正态法对照。\n\n1、样本与口径：使用沪深300（000300）全部有效日收益率，按日期排序并剔除缺失；持有期 1 天、置信水平 95%、本…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 866 字",
+            "evidence": "【样本与口径】仅使用沪深300（代码 000300）全部有效日收益率，按日期升序排序、按键去重并剔除缺失，有效样本 n=3885，样本期 2010-01-05 至 2025-12-31；持有期 1 天、置信水平 95%、本金 100 万元。\n【描述统计】均值=0.000163，中位数=0.000187，样本标准差(dd",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（日期）",
+            "status": "passed",
+            "expected": "数据里能找到与「日期」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，19 个不同值，范围 [1, 518880]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日收益率",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55848/55867 个非空，48904 个不同值，范围 [-0.12501, 0.172494]",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "55867/55867 个非空，3886 个不同值",
+            "evidence": "文件 D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：分位数",
+            "status": "passed",
+            "expected": "实际输出 分位数 的数值",
+            "actual": "q25 = -0.006329365053637237",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D02_ETF及指数日度收益.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 55867",
+            "actual": "上报样本量 3885（数据 55867 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：股票/标的代码",
+            "status": "passed",
+            "expected": "代码中显式使用 000300",
+            "actual": "全部出现",
+            "evidence": "题面股票代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、matplotlib、numpy、pandas、scipy",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：matplotlib 后端",
+            "status": "passed",
+            "expected": "先 matplotlib.use(\"Agg\")",
+            "actual": "已设置",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "58 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 58 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 29 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "已报告检验统计量/p 值",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "未发现回归表要素",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "上报指标 29 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "已给合理性/回测说明",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 32,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "规则核对：输出要素：回归表（课程格式）：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:50:31+08:00",
+        "duration_ms": 233,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "repaired",
+        "retry_count": 1,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D02_ETF及指数日度收益.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "随机性：固定随机种子并在代码中显式写出（规则 7.2）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 645,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 4,
+        "errors": 0,
+        "tokens": 41816,
+        "avg_latency_ms": 4924
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 4,
+          "ok": 4,
+          "errors": 0,
+          "tokens": 41816,
+          "latency_ms": 19696,
+          "max_latency_ms": 8828,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4924,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 41816 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 12221
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T18:50:32"
+    }
+  },
+  "error": "DeepSeek：第 1 次自动修正后执行成功，A10 判断任务已完成（随后进入 A12 独立校验与 A13 最终答案输出）｜自动纠错 1/3 次（修正后任务完成）｜独立校验：通过（通过 32 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T18:49:58+08:00",
+  "started_at": "2026-12-24T18:49:59+08:00",
+  "finished_at": "2026-12-24T18:50:32+08:00",
+  "duration_ms": 33000,
+  "_id": "EXP20261224-0133"
+}

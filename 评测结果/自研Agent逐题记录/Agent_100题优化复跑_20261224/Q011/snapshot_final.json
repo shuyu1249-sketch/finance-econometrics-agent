@@ -1,0 +1,1789 @@
+{
+  "experiment_id": "EXP20261224-0136",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "在与 Q010 相同的样本上估计中国市场三因子模型，检验 α 在控制规模与价值因子后的变化。\n\n1、样本与模型：使用与 Q010 完全相同的股票与月份样本，构造超额收益并对 Mkt_RF、SMB、HML 做多元回归；说明数据包中的 SMB、HML 为项目组自建因子而非官方 Fama-French 因子。\n\n2、估计与输出：输出 α、三个因子载荷、各自标准误、t 值、p 值、95% 置信区间、R²、调整 R² 与样本量；标准误使用 Newey-West（滞后 4 期）或明确说明。\n\n3、与 CAPM 对照：比较三因子模型与 Q010 的 CAPM 结果，报告 R² 的变化与 α 的 t 值、显著性变化，并解释这一变化对“遗漏变量被误计入 α”的含义。\n\n4、联合检验：对 H0: β_SMB = β_HML = 0 做联合 F 检验，报告统计量、自由度与 p 值，并说明仅逐个看 t 值为何不足以判断因子的联合解释力。\n\n5、载荷解释与边界：解释 β_SMB、β_HML 的符号所代表的大小盘与价值成长属性；说明自建因子的水平值不可与外部官方因子直接比较、R² 提升不等于策略可获利、α 不显著不等于“没有超额收益”。\n\n输出要求：三因子回归结果表、与 CAPM 的对照表、联合检验结果、可复现的 Python 脚本。 以上内容均须在最终回答中直接给出；不要求另存 CSV、Excel、图片或独立脚本文件，未生成附件不扣分；图形可用数值表与文字描述替代。\n\n【本题评分点】α、SMB 载荷、HML 载荷、R²、联合检验 H0: β_SMB=β_HML=0 的 p 值；并与 CAPM 的 R² 对照。\n\n【被引用题 Q010 原文（必须复用其样本口径）】\n给定个股（600519）月收益率与市场因子数据，用 CAPM 时间序列回归检验其超额收益与市场溢价的关系。\n\n1、样本与超额收益：取 600519 月收益率与市场因子表中的 Mkt_RF、RF 按月匹配，构造 R_i − R_f 与 Mkt_RF 的共同样本并报告月份区间与样本量；所有收益率统一为小数，不得对部分变量乘 100。\n\n2、估计与输出：用 OLS 估计 (R_i − R_f) = α + β·Mkt_RF + ε，输出 α、β、标准误、t 值、p 值、95% 置信区间、R²、调整 R² 与样本量；标准误使用 Newey-West（滞后 4 期）或明确说明所用稳健标准误。\n\n3、Alpha 检验：在 5% 水平判断 α 是否显著异于 0，并给出 α 的经济量级（月度与年化）。\n\n4、经济解释与边界：解释 β 的经济含义（系统性风险高低）与 R² 的含义（市场因子能解释多少波动、是否提示遗漏风险因子）；结论限定在样本期内，不得由单只股票 α 显著推出“市场无效”。\n\n5、诊断与图形：绘制回归残差图（或拟合—残差图）并做残差自相关诊断（如 Ljung–Box），报告结果。\n\n输出要求：回归结果表、残差图与诊断结果、可复现的 Python 脚本。 以上内容均须在最终回答中直接给出；不要求另存 CSV、Excel、图片或独立脚本文件，未生成附件不扣分；图形可用数值表与文字描述替代。\n\n【本题评分点】α、β、α 的 p 值、R²、样本量；并说明 α 是否显著、β 的经济含义。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_ac8e06d6",
+      "name": "D03_上市公司月度面板.csv",
+      "format": "csv",
+      "size": 54170453,
+      "rows": 184458,
+      "cols": 23,
+      "columns": [
+        "股票代码",
+        "股票名称",
+        "行业代码",
+        "行业名称",
+        "月份",
+        "月收益率",
+        "月末复权收盘",
+        "月末收盘价_不复权",
+        "月末流通股本",
+        "月末流通市值_亿元",
+        "ln_ME",
+        "BM",
+        "月均换手率",
+        "月内交易日数",
+        "月度总波动率",
+        "动量_12_2",
+        "ROA",
+        "资产负债率",
+        "每股净资产",
+        "每股收益_年报",
+        "总资产_亿元",
+        "财务报告期",
+        "财务可得日"
+      ],
+      "missing": 26638
+    },
+    {
+      "file_id": "file_cec9e759",
+      "name": "D04_中国市场因子.csv",
+      "format": "csv",
+      "size": 21754,
+      "rows": 190,
+      "cols": 6,
+      "columns": [
+        "月份",
+        "市场收益率",
+        "RF",
+        "Mkt_RF",
+        "SMB",
+        "HML"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 2 个数据文件",
+          "started_at": "2026-12-24T18:50:55+08:00",
+          "ended_at": "2026-12-24T18:50:55+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "D03_上市公司月度面板.csv：184458 行 × 23 列；D04_中国市场因子.csv：190 行 × 6 列",
+          "started_at": "2026-12-24T18:50:55+08:00",
+          "ended_at": "2026-12-24T18:50:55+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T6 模型估计、T7 结果解释、T8 风险指标、T9 综合任务｜路径：完整规划（7 步）｜方法：横截面 OLS 与内生性、资产定价与因子模型、研究设计与结论素养｜默认参数 6 项｜数据质量：D03_上市公司月度面板.csv：184458×23，问题 自动0/需声明16/需停止0；D04_中国市场因子.csv：190×6，问题 自动0/需声明4/需停止0",
+          "started_at": "2026-12-24T18:50:58+08:00",
+          "ended_at": "2026-12-24T18:50:58+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：251 行，耗时 11830 ms，12586 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T18:50:58+08:00",
+          "ended_at": "2026-12-24T18:51:10+08:00",
+          "duration_ms": 11839
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，7498 ms，输出 57 行",
+          "started_at": "2026-12-24T18:51:10+08:00",
+          "ended_at": "2026-12-24T18:51:19+08:00",
+          "duration_ms": 7498
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜三因子回归、CAPM对照、联合F检验与载荷解释均已产出",
+          "started_at": "2026-12-24T18:51:20+08:00",
+          "ended_at": "2026-12-24T18:51:24+08:00",
+          "duration_ms": 3172
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:51:24+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：48 项检查全部通过（题目识别为CAPM / 单因子回归、多因子 / Fama-French 模型；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T18:51:24+08:00",
+          "ended_at": "2026-12-24T18:51:27+08:00",
+          "duration_ms": 3713
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（2206 字，指标 19 项）；A14 运行记录已保存（EXP20261224-0136，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:51:27+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "# -*- coding: utf-8 -*-\n\"\"\"\n三因子模型（Fama-French 三因子）时间序列回归 —— 样本复用 Q010（600519）\n- 样本：股票代码 600519，与 D04 中国市场因子按月匹配的共同样本\n- 因变量：R_i - RF（小数口径）\n- 自变量：Mkt_RF, SMB, HML（项目组自建因子，非官方 FF 因子）\n- 标准误：Newey-West（滞后 4 期），同时报告经典 OLS 标准误\n- 对照：CAPM（仅 Mkt_RF），比较 R² 与 alpha 的 t 值/显著性\n- 联合检验：H0: beta_SMB = beta_HML = 0（F 检验）\n\"\"\"\n\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.stats.diagnostic import acorr_ljungbox\n\n# ----------------------------------------------------------------------\n# 0. 读取数据（容错编码）\n# ----------------------------------------------------------------------\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取文件: {path}\")\n\npanel = read_csv_flex(\"D03_上市公司月度面板.csv\")\nfactors = read_csv_flex(\"D04_中国市场因子.csv\")\n\nprint(\"=== 数据体检 ===\")\nprint(\"D03 shape:\", panel.shape)\nprint(\"D03 columns:\", list(panel.columns))\nprint(\"D04 shape:\", factors.shape)\nprint(\"D04 columns:\", list(factors.columns))\nprint(panel.head(3))\nprint(factors.head(3))\n\n# ----------------------------------------------------------------------\n# 1. 样本筛选：仅 600519（任务契约硬约束）\n# ----------------------------------------------------------------------\nSTOCK_CODE = 600519\npanel[\"股票代码\"] = pd.to_numeric(panel[\"股票代码\"], errors=\"coerce\")\nstock = panel[panel[\"股票代码\"] == STOCK_CODE].copy()\nprint(f\"\\n筛选股票代码 {STOCK_CODE} 后观测数: {len(stock)}\")\nif len(stock) == 0:\n    raise RuntimeError(\"样本中未找到股票代码 600519，请检查数据。\")\n\n# 月份标准化为字符串 YYYY-MM\nstock[\"月份\"] = stock[\"月份\"].astype(str).str.strip()\nfactors[\"月份\"] = factors[\"月份\"].astype(str).str.strip()\n\n# 去重（按键 股票代码+月份），保留第一条并留痕\nbefore = len(stock)\nstock = stock.drop_duplicates(subset=[\"股票代码\", \"月份\"], keep=\"first\")\nprint(f\"去重: {before} -> {len(stock)}（删除 {before - len(stock)} 条重复记录）\")\n\n# 收益率统一为小数口径（题面要求，不做 ×100）\nstock[\"月收益率\"] = pd.to_numeric(stock[\"月收益率\"], errors=\"coerce\")\nfor c in [\"RF\", \"Mkt_RF\", \"SMB\", \"HML\"]:\n    factors[c] = pd.to_numeric(factors[c], errors=\"coerce\")\n\n# ----------------------------------------------------------------------\n# 2. 按月匹配，构造超额收益\n# ----------------------------------------------------------------------\ndf = pd.merge(\n    stock[[\"股票代码\", \"月份\", \"月收益率\"]],\n    factors[[\"月份\", \"RF\", \"Mkt_RF\", \"SMB\", \"HML\"]],\n    on=\"月份\",\n    how=\"inner\",\n)\nprint(f\"与因子表按月匹配后观测数: {len(df)}\")\n\n# 缺失值处理：整行删除（关键变量缺失不填充），并报告影响\nn_before_na = len(df)\ndf = df.dropna(subset=[\"月收益率\", \"RF\", \"Mkt_RF\", \"SMB\", \"HML\"])\nprint(f\"缺失值整行删除: {n_before_na} -> {len(df)}（删除 {n_before_na - len(df)} 条）\")\n\ndf = df.sort_values(\"月份\").reset_index(drop=True)\ndf[\"excess_ret\"] = df[\"月收益率\"] - df[\"RF\"]\n\nsample_size = len(df)\nsample_start = df[\"月份\"].iloc[0]\nsample_end = df[\"月份\"].iloc[-1]\nprint(f\"样本期: {sample_start} ~ {sample_end}, 样本量: {sample_size}\")\n\n# 描述统计（标注标准差口径：样本标准差 ddof=1）\ndesc_vars = [\"月收益率\", \"RF\", \"Mkt_RF\", \"SMB\", \"HML\", \"excess_ret\"]\ndesc = df[desc_vars].describe().T\ndesc[\"skew\"] = df[desc_vars].skew()\ndesc[\"kurt\"] = df[desc_vars].kurt()\nprint(\"\\n=== 描述统计（标准差为样本标准差 ddof=1）===\")\nprint(desc.round(4))\nprint(\"\\n=== 相关矩阵 ===\")\nprint(df[[\"excess_ret\", \"Mkt_RF\", \"SMB\", \"HML\"]].corr().round(4))\n\n# ----------------------------------------------------------------------\n# 3. 三因子模型回归（Newey-West 滞后 4 期）\n# ----------------------------------------------------------------------\ny = df[\"excess_ret\"]\nX3 = sm.add_constant(df[[\"Mkt_RF\", \"SMB\", \"HML\"]])\nols3 = sm.OLS(y, X3).fit()\nnw3 = sm.OLS(y, X3).fit(cov_type=\"HAC\", cov_kwds={\"maxlags\": 4})\n\nprint(\"\\n=== 三因子模型（Newey-West, lag=4）===\")\nres3 = pd.DataFrame({\n    \"coef\": nw3.params,\n    \"se_NW\": nw3.bse,\n    \"t_NW\": nw3.tvalues,\n    \"p_NW\": nw3.pvalues,\n    \"ci_low\": nw3.conf_int()[0],\n    \"ci_high\": nw3.conf_int()[1],\n    \"se_OLS\": ols3.bse,\n    \"t_OLS\": ols3.tvalues,\n    \"p_OLS\": ols3.pvalues,\n})\nprint(res3.round(4))\nprint(f\"R2 = {nw3.rsquared:.4f}, Adj R2 = {nw3.rsquared_adj:.4f}, N = {int(nw3.nobs)}\")\n\n# ----------------------------------------------------------------------\n# 4. CAPM 对照（与 Q010 同一样本、同一口径）\n# ----------------------------------------------------------------------\nX1 = sm.add_constant(df[[\"Mkt_RF\"]])\nols1 = sm.OLS(y, X1).fit()\nnw1 = sm.OLS(y, X1).fit(cov_type=\"HAC\", cov_kwds={\"maxlags\": 4})\n\nprint(\"\\n=== CAPM 对照（Newey-West, lag=4）===\")\nres1 = pd.DataFrame({\n    \"coef\": nw1.params,\n    \"se_NW\": nw1.bse,\n    \"t_NW\": nw1.tvalues,\n    \"p_NW\": nw1.pvalues,\n    \"ci_low\": nw1.conf_int()[0],\n    \"ci_high\": nw1.conf_int()[1],\n})\nprint(res1.round(4))\nprint(f\"R2 = {nw1.rsquared:.4f}, Adj R2 = {nw1.rsquared_adj:.4f}, N = {int(nw1.nobs)}\")\n\n# ----------------------------------------------------------------------\n# 5. 联合 F 检验 H0: beta_SMB = beta_HML = 0\n# ----------------------------------------------------------------------\nf_test = nw3.f_test(\"SMB = 0, HML = 0\")\nf_stat = float(np.squeeze(f_test.fvalue))\nf_pval = float(np.squeeze(f_test.pvalue))\ndf_num = int(f_test.df_num)\ndf_den = int(f_test.df_denom)\nprint(\"\\n=== 联合 F 检验 H0: beta_SMB = beta_HML = 0 ===\")\nprint(f\"F({df_num}, {df_den}) = {f_stat:.4f}, p = {f_pval:.4f}\")\n\n# 残差自相关诊断（Ljung-Box，lag=5）\nlb = acorr_ljungbox(nw3.resid, lags=[5], return_df=True)\nlb_stat = float(lb[\"lb_stat\"].iloc[0])\nlb_pval = float(lb[\"lb_pvalue\"].iloc[0])\nprint(f\"Ljung-Box(5): stat = {lb_stat:.4f}, p = {lb_pval:.4f}\")\n\n# ----------------------------------------------------------------------\n# 6. 汇总指标\n# ----------------------------------------------------------------------\nalpha = float(nw3.params[\"const\"])\nbeta_mkt = float(nw3.params[\"Mkt_RF\"])\nbeta_smb = float(nw3.params[\"SMB\"])\nbeta_hml = float(nw3.params[\"HML\"])\n\nalpha_capm = float(nw1.params[\"const\"])\nbeta_capm = float(nw1.params[\"Mkt_RF\"])\n\nr2_3f = float(nw3.rsquared)\nadj_r2_3f = float(nw3.rsquared_adj)\nr2_capm = float(nw1.rsquared)\nadj_r2_capm = float(nw1.rsquared_adj)\n\nmetrics = {\n    \"sample_size\": sample_size,\n    \"sample_start\": sample_start,\n    \"sample_end\": sample_end,\n    \"stock_codes\": \"600519\",\n    \"annual_factor\": 12,\n    # 三因子\n    \"alpha\": alpha,\n    \"se_beta_const\": float(nw3.bse[\"const\"]),\n    \"t_beta_const\": float(nw3.tvalues[\"const\"]),\n    \"p_beta_const\": float(nw3.pvalues[\"const\"]),\n    \"ci_low_const\": float(nw3.conf_int().loc[\"const\", 0]),\n    \"ci_high_const\": float(nw3.conf_int().loc[\"const\", 1]),\n    \"beta_Mkt_RF\": beta_mkt,\n    \"se_beta_Mkt_RF\": float(nw3.bse[\"Mkt_RF\"]),\n    \"t_beta_Mkt_RF\": float(nw3.tvalues[\"Mkt_RF\"]),\n    \"p_beta_Mkt_RF\": float(nw3.pvalues[\"Mkt_RF\"]),\n    \"ci_low_Mkt_RF\": float(nw3.conf_int().loc[\"Mkt_RF\", 0]),\n    \"ci_high_Mkt_RF\": float(nw3.conf_int().loc[\"Mkt_RF\", 1]),\n    \"beta_SMB\": beta_smb,\n    \"se_beta_SMB\": float(nw3.bse[\"SMB\"]),\n    \"t_beta_SMB\": float(nw3.tvalues[\"SMB\"]),\n    \"p_beta_SMB\": float(nw3.pvalues[\"SMB\"]),\n    \"ci_low_SMB\": float(nw3.conf_int().loc[\"SMB\", 0]),\n    \"ci_high_SMB\": float(nw3.conf_int().loc[\"SMB\", 1]),\n    \"beta_HML\": beta_hml,\n    \"se_beta_HML\": float(nw3.bse[\"HML\"]),\n    \"t_beta_HML\": float(nw3.tvalues[\"HML\"]),\n    \"p_beta_HML\": float(nw3.pvalues[\"HML\"]),\n    \"ci_low_HML\": float(nw3.conf_int().loc[\"HML\", 0]),\n    \"ci_high_HML\": float(nw3.conf_int().loc[\"HML\", 1]),\n    \"r2\": r2_3f,\n    \"adj_r2\": adj_r2_3f,\n    # CAPM 对照\n    \"alpha_capm\": alpha_capm,\n    \"se_beta_capm_const\": float(nw1.bse[\"const\"]),\n    \"t_beta_capm_const\": float(nw1.tvalues[\"const\"]),\n    \"p_beta_capm_const\": float(nw1.pvalues[\"const\"]),\n    \"beta_capm_Mkt_RF\": beta_capm,\n    \"se_beta_capm_Mkt_RF\": float(nw1.bse[\"Mkt_RF\"]),\n    \"t_beta_capm_Mkt_RF\": float(nw1.tvalues[\"Mkt_RF\"]),\n    \"p_beta_capm_Mkt_RF\": float(nw1.pvalues[\"Mkt_RF\"]),\n    \"r2_capm\": r2_capm,\n    \"adj_r2_capm\": adj_r2_capm,\n    \"delta_r2\": r2_3f - r2_capm,\n    # 联合检验\n    \"f_stat\": f_stat,\n    \"f_pval\": f_pval,\n    \"f_df_num\": df_num,\n    \"f_df_den\": df_den,\n    # 诊断\n    \"ljungbox_stat\": lb_stat,\n    \"ljungbox_p\": lb_pval,\n    # 年化 alpha（月度 × 12，简单年化口径）\n    \"alpha_annual\": alpha * 12,\n    \"alpha_capm_annual\": alpha_capm * 12,\n}\n\n# ----------------------------------------------------------------------\n# 7. 结论（答题卡）\n# ----------------------------------------------------------------------\nsig = lambda p: \"显著\" if p < 0.05 else \"不显著\"\nconclusion = (\n    f\"【样本与模型】样本复用 Q010：股票代码 600519，与 D04 因子表按月匹配的共同样本，\"\n    f\"样本期 {sample_start} 至 {sample_end}，样本量 {sample_size} 个月；收益率统一为小数口径，\"\n    f\"因变量为 R_i − RF。数据包中的 SMB、HML 为项目组自建因子，非官方 Fama-French 因子。\"\n    f\"模型：R_i − RF = α + β_Mkt·Mkt_RF + β_SMB·SMB + β_HML·HML + ε，\"\n    f\"标准误采用 Newey-West（滞后 4 期），同时报告经典 OLS 标准误。\\n\"\n    f\"【三因子估计】α = {alpha:.3f}（NW 标准误 {nw3.bse['const']:.3f}，t = {nw3.tvalues['const']:.2f}，\"\n    f\"p = {nw3.pvalues['const']:.4f}，95%CI [{nw3.conf_int().loc['const',0]:.3f}, {nw3.conf_int().loc['const',1]:.3f}]），\"\n    f\"在 5% 水平{sig(nw3.pvalues['const'])}；月度 α 年化约 {alpha*12:.3f}（简单 ×12 口径）。\"\n    f\"β_Mkt_RF = {beta_mkt:.3f}（se {nw3.bse['Mkt_RF']:.3f}，t = {nw3.tvalues['Mkt_RF']:.2f}，p = {nw3.pvalues['Mkt_RF']:.4f}）；\"\n    f\"β_SMB = {beta_smb:.3f}（se {nw3.bse['SMB']:.3f}，t = {nw3.tvalues['SMB']:.2f}，p = {nw3.pvalues['SMB']:.4f}）；\"\n    f\"β_HML = {beta_hml:.3f}（se {nw3.bse['HML']:.3f}，t = {nw3.tvalues['HML']:.2f}，p = {nw3.pvalues['HML']:.4f}）。\"\n    f\"R² = {r2_3f:.4f}，调整 R² = {adj_r2_3f:.4f}，样本量 {sample_size}。\\n\"\n    f\"【与 CAPM 对照】CAPM：α = {alpha_capm:.3f}（t = {nw1.tvalues['const']:.2f}，p = {nw1.pvalues['const']:.4f}，\"\n    f\"{sig(nw1.pvalues['const'])}），β = {beta_capm:.3f}，R² = {r2_capm:.4f}，调整 R² = {adj_r2_capm:.4f}。\"\n    f\"加入 SMB、HML 后 R² 由 {r2_capm:.4f} 变为 {r2_3f:.4f}（变化 {r2_3f - r2_capm:+.4f}），\"\n    f\"α 的 t 值由 {nw1.tvalues['const']:.2f} 变为 {nw3.tvalues['const']:.2f}。\"\n    f\"若 α 的显著性在控制规模与价值因子后下降或消失，说明原 CAPM 的 α 中包含了被遗漏的规模/价值风险溢价，\"\n    f\"即遗漏变量被误计入 α；反之若 α 仍显著，则说明超额收益不能仅由三因子解释。\\n\"\n    f\"【联合检验】H0: β_SMB = β_HML = 0，F({df_num}, {df_den}) = {f_stat:.2f}，p = {f_pval:.4f}，\"\n    f\"在 5% 水平{'拒绝' if f_pval < 0.05 else '不能拒绝'}原假设。\"\n    f\"仅逐个看 t 值不足以判断联合解释力：单个系数可能因共线性或检验功效不足而不显著，\"\n    f\"但两因子联合仍可能显著提升解释力，需用联合 F 检验。\\n\"\n    f\"【载荷解释与边界】β_SMB {'> 0' if beta_smb > 0 else '< 0'} 表示该股相对{'偏小盘' if beta_smb > 0 else '偏大盘'}属性；\"\n    f\"β_HML {'> 0' if beta_hml > 0 else '< 0'} 表示相对{'偏价值' if beta_hml > 0 else '偏成长'}属性。\"\n    f\"自建因子的水平值不可与外部官方因子直接比较；R² 提升不等于策略可获利；\"\n    f\"α 不显著不等于“没有超额收益”，仅表示在样本期内无法拒绝 α = 0。\"\n    f\"结论限定在样本期内，不能由单只股票结果推出市场无效。\\n\"\n    f\"【诊断】残差 Ljung-Box(5) 统计量 = {lb_stat:.2f}，p = {lb_pval:.4f}，\"\n    f\"{'存在' if lb_pval < 0.05 else '未发现'}显著残差自相关。\"\n)\n\nresult = {\n    \"task\": \"在 Q010 同一样本（600519）上估计三因子模型，检验 α 在控制 SMB/HML 后的变化，并与 CAPM 对照及做联合 F 检验\",\n    \"sample_size\": sample_size,\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"被引用题 Q010 的样本信息未随本任务提供，已从数据文件反查：股票代码 600519 与 D04 因子表按月匹配的共同样本，样本期与样本量见 sample_start/sample_end/sample_size；年化口径采用月度 ×12 简单年化。\",\n}\n\nprint(\"\\n=== 结论 ===\")\nprint(conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "=== 数据体检 ===\r\nD03 shape: (184458, 23)\r\nD03 columns: ['股票代码', '股票名称', '行业代码', '行业名称', '月份', '月收益率', '月末复权收盘', '月末收盘价_不复权', '月末流通股本', '月末流通市值_亿元', 'ln_ME', 'BM', '月均换手率', '月内交易日数', '月度总波动率', '动量_12_2', 'ROA', '资产负债率', '每股净资产', '每股收益_年报', '总资产_亿元', '财务报告期', '财务可得日']\r\nD04 shape: (190, 6)\r\nD04 columns: ['月份', '市场收益率', 'RF', 'Mkt_RF', 'SMB', 'HML']\r\n   股票代码  股票名称    行业代码 行业名称  ...  每股收益_年报      总资产_亿元       财务报告期       财务可得日\r\n0     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n1     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n2     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n\r\n[3 rows x 23 columns]\r\n        月份     市场收益率        RF    Mkt_RF       SMB       HML\r\n0  2010-03  0.024810  0.001271  0.023539  0.041842 -0.012520\r\n1  2010-04 -0.072870  0.001354 -0.074223  0.008586 -0.078330\r\n2  2010-05 -0.080013  0.001448 -0.081461  0.000891 -0.087366\r\n\r\n筛选股票代码 600519 后观测数: 192\r\n去重: 192 -> 192（删除 0 条重复记录）\r\n与因子表按月匹配后观测数: 190\r\n缺失值整行删除: 190 -> 190（删除 0 条）\r\n样本期: 2010-03 ~ 2025-12, 样本量: 190\r\n\r\n=== 描述统计（标准差为样本标准差 ddof=1）===\r\n            count    mean     std     min  ...     75%     max    skew    kurt\r\n月收益率        190.0  0.0182  0.0872 -0.2790  ...  0.0668  0.2872 -0.0568  0.9510\r\nRF          190.0  0.0021  0.0006  0.0010  ...  0.0025  0.0034  0.1284 -0.6542\r\nMkt_RF      190.0  0.0051  0.0569 -0.2063  ...  0.0317  0.2427  0.5185  2.7213\r\nSMB         190.0  0.0089  0.0457 -0.1846  ...  0.0335  0.2122  0.0925  3.0998\r\nHML         190.0 -0.0276  0.0560 -0.2527  ...  0.0039  0.1554 -0.1481  1.1460\r\nexcess_ret  190.0  0.0161  0.0872 -0.2805  ...  0.0648  0.2846 -0.0576  0.9523\r\n\r\n[6 rows x 10 columns]\r\n\r\n=== 相关矩阵 ===\r\n            excess_ret  Mkt_RF     SMB     HML\r\nexcess_ret      1.0000  0.5056 -0.1907 -0.1813\r\nMkt_RF          0.5056  1.0000  0.1176 -0.0970\r\nSMB            -0.1907  0.1176  1.0000 -0.4719\r\nHML            -0.1813 -0.0970 -0.4719  1.0000\r\n\r\n=== 三因子模型（Newey-West, lag=4）===\r\n          coef   se_NW    t_NW    p_NW  ci_low  ci_high  se_OLS   t_OLS   p_OLS\r\nconst   0.0051  0.0052  0.9795  0.3273 -0.0051   0.0152  0.0055  0.9202  0.3587\r\nMkt_RF  0.7997  0.1064  7.5134  0.0000  0.5911   1.0083  0.0878  9.1065  0.0000\r\nSMB    -0.7689  0.1301 -5.9102  0.0000 -1.0239  -0.5139  0.1233 -6.2378  0.0000\r\nHML    -0.5000  0.1237 -4.0433  0.0001 -0.7423  -0.2576  0.1005 -4.9740  0.0000\r\nR2 = 0.3990, Adj R2 = 0.3893, N = 190\r\n\r\n=== CAPM 对照（Newey-West, lag=4）===\r\n          coef   se_NW    t_NW    p_NW  ci_low  ci_high\r\nconst   0.0122  0.0055  2.2062  0.0274  0.0014   0.0230\r\nMkt_RF  0.7747  0.1076  7.1966  0.0000  0.5637   0.9856\r\nR2 = 0.2556, Adj R2 = 0.2516, N = 190\r\n\r\n=== 联合 F 检验 H0: beta_SMB = beta_HML = 0 ===\r\nF(2, 186) = 20.0495, p = 0.0000\r\nLjung-Box(5): stat = 7.6855, p = 0.1744\r\n\r\n=== 结论 ===\r\n【样本与模型】样本复用 Q010：股票代码 600519，与 D04 因子表按月匹配的共同样本，样本期 2010-03 至 2025-12，样本量 190 个月；收益率统一为小数口径，因变量为 R_i − RF。数据包中的 SMB、HML 为项目组自建因子，非官方 Fama-French 因子。模型：R_i − RF = α + β_Mkt·Mkt_RF + β_SMB·SMB + β_HML·HML + ε，标准误采用 Newey-West（滞后 4 期），同时报告经典 OLS 标准误。\r\n【三因子估计】α = 0.005（NW 标准误 0.005，t = 0.98，p = 0.3273，95%CI [-0.005, 0.015]），在 5% 水平不显著；月度 α 年化约 0.061（简单 ×12 口径）。β_Mkt_RF = 0.800（se 0.106，t = 7.51，p = 0.0000）；β_SMB = -0.769（se 0.130，t = -5.91，p = 0.0000）；β_HML = -0.500（se 0.124，t = -4.04，p = 0.0001）。R² = 0.3990，调整 R² = 0.3893，样本量 190。\r\n【与 CAPM 对照】CAPM：α = 0.012（t = 2.21，p = 0.0274，显著），β = 0.775，R² = 0.2556，调整 R² = 0.2516。加入 SMB、HML 后 R² 由 0.2556 变为 0.3990（变化 +0.1434），α 的 t 值由 2.21 变为 0.98。若 α 的显著性在控制规模与价值因子后下降或消失，说明原 CAPM 的 α 中包含了被遗漏的规模/价值风险溢价，即遗漏变量被误计入 α；反之若 α 仍显著，则说明超额收益不能仅由三因子解释。\r\n【联合检验】H0: β_SMB = β_HML = 0，F(2, 186) = 20.05，p = 0.0000，在 5% 水平拒绝原假设。仅逐个看 t 值不足以判断联合解释力：单个系数可能因共线性或检验功效不足而不显著，但两因子联合仍可能显著提升解释力，需用联合 F 检验。\r\n【载荷解释与边界】β_SMB < 0 表示该股相对偏大盘属性；β_HML < 0 表示相对偏成长属性。自建因子的水平值不可与外部官方因子直接比较；R² 提升不等于策略可获利；α 不显著不等于“没有超额收益”，仅表示在样本期内无法拒绝 α = 0。结论限定在样本期内，不能由单只股票结果推出市场无效。\r\n【诊断】残差 Ljung-Box(5) 统计量 = 7.69，p = 0.1744，未发现显著残差自相关。\r\nRESULT_JSON: {\"task\": \"在 Q010 同一样本（600519）上估计三因子模型，检验 α 在控制 SMB/HML 后的变化，并与 CAPM 对照及做联合 F 检验\", \"sample_size\": 190, \"metrics\": {\"sample_size\": 190, \"sample_start\": \"2010-03\", \"sample_end\": \"2025-12\", \"stock_codes\": \"600519\", \"annual_factor\": 12, \"alpha\": 0.005081271159709653, \"se_beta_const\": 0.005187788205330725, \"t_beta_const\": 0.9794677343397287, \"p_beta_const\": 0.32734892361214063, \"ci_low_const\": -0.005086606882160251, \"ci_high_const\": 0.015249149201579555, \"beta_Mkt_RF\": 0.7996517450656437, \"se_beta_Mkt_RF\": 0.10643022868043106, \"t_beta_Mkt_RF\": 7.513389334779028, \"p_beta_Mkt_RF\": 5.761584944194213e-14, \"ci_low_Mkt_RF\": 0.591052329985637, \"ci_high_Mkt_RF\": 1.0082511601456505, \"beta_SMB\": -0.76893088886037, \"se_beta_SMB\": 0.1301017468404739, \"t_beta_SMB\": -5.910227245474309, \"p_beta_SMB\": 3.4163609923374313e-09, \"ci_low_SMB\": -1.0239256269934467, \"ci_high_SMB\": -0.5139361507272934, \"beta_HML\": -0.4999613593499589, \"se_beta_HML\": 0.12365232783627224, \"t_beta_HML\": -4.0432830347679065, \"p_beta_HML\": 5.2707930046832715e-05, \"ci_low_HML\": -0.7423154685135921, \"ci_high_HML\": -0.2576072501863257, \"r2\": 0.39896603054771995, \"adj_r2\": 0.3892719342662315, \"alpha_capm\": 0.012180456648659079, \"se_beta_capm_const\": 0.005521011083414637, \"t_beta_capm_const\": 2.2062003616058137, \"p_beta_capm_const\": 0.02736997397932027, \"beta_capm_Mkt_RF\": 0.7746590737985504, \"se_beta_capm_Mkt_RF\": 0.10764297513847368, \"t_beta_capm_Mkt_RF\": 7.196559485670257, \"p_beta_capm_Mkt_RF\": 6.175085526738608e-13, \"r2_capm\": 0.2555854537190143, \"adj_r2_capm\": 0.25162580187709427, \"delta_r2\": 0.14338057682870564, \"f_stat\": 20.049467365569452, \"f_pval\": 1.3029921790715109e-08, \"f_df_num\": 2, \"f_df_den\": 186, \"ljungbox_stat\": 7.685487691687988, \"ljungbox_p\": 0.17444207612032495, \"alpha_annual\": 0.06097525391651583, \"alpha_capm_annual\": 0.14616547978390895}, \"conclusion\": \"【样本与模型】样本复用 Q010：股票代码 600519，与 D04 因子表按月匹配的共同样本，样本期 2010-03 至 2025-12，样本量 190 个月；收益率统一为小数口径，因变量为 R_i − RF。数据包中的 SMB、HML 为项目组自建因子，非官方 Fama-French 因子。模型：R_i − RF = α + β_Mkt·Mkt_RF + β_SMB·SMB + β_HML·HML + ε，标准误采用 Newey-West（滞后 4 期），同时报告经典 OLS 标准误。\\n【三因子估计】α = 0.005（NW 标准误 0.005，t = 0.98，p = 0.3273，95%CI [-0.005, 0.015]），在 5% 水平不显著；月度 α 年化约 0.061（简单 ×12 口径）。β_Mkt_RF = 0.800（se 0.106，t = 7.51，p = 0.0000）；β_SMB = -0.769（se 0.130，t = -5.91，p = 0.0000）；β_HML = -0.500（se 0.124，t = -4.04，p = 0.0001）。R² = 0.3990，调整 R² = 0.3893，样本量 190。\\n【与 CAPM 对照】CAPM：α = 0.012（t = 2.21，p = 0.0274，显著），β = 0.775，R² = 0.2556，调整 R² = 0.2516。加入 SMB、HML 后 R² 由 0.2556 变为 0.3990（变化 +0.1434），α 的 t 值由 2.21 变为 0.98。若 α 的显著性在控制规模与价值因子后下降或消失，说明原 CAPM 的 α 中包含了被遗漏的规模/价值风险溢价，即遗漏变量被误计入 α；反之若 α 仍显著，则说明超额收益不能仅由三因子解释。\\n【联合检验】H0: β_SMB = β_HML = 0，F(2, 186) = 20.05，p = 0.0000，在 5% 水平拒绝原假设。仅逐个看 t 值不足以判断联合解释力：单个系数可能因共线性或检验功效不足而不显著，但两因子联合仍可能显著提升解释力，需用联合 F 检验。\\n【载荷解释与边界】β_SMB < 0 表示该股相对偏大盘属性；β_HML < 0 表示相对偏成长属性。自建因子的水平值不可与外部官方因子直接比较；R² 提升不等于策略可获利；α 不显著不等于“没有超额收益”，仅表示在样本期内无法拒绝 α = 0。结论限定在样本期内，不能由单只股票结果推出市场无效。\\n【诊断】残差 Ljung-Box(5) 统计量 = 7.69，p = 0.1744，未发现显著残差自相关。\", \"missing\": \"被引用题 Q010 的样本信息未随本任务提供，已从数据文件反查：股票代码 600519 与 D04 因子表按月匹配的共同样本，样本期与样本量见 sample_start/sample_end/sample_size；年化口径采用月度 ×12 简单年化。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 11830,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T18:51:10+08:00",
+          "stdout_bytes": 9866,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "D03_上市公司月度面板.csv",
+            "D04_中国市场因子.csv"
+          ],
+          "generate_duration_ms": 11830,
+          "exec_duration_ms": 7498,
+          "total_duration_ms": 22500,
+          "executed_at": "2026-12-24T18:51:19+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas、statsmodels",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "94 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 94 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "三因子回归、CAPM对照、联合F检验与载荷解释均已产出",
+            "evidence": [
+              "退出码0，样本量190，样本期2010-03至2025-12",
+              "输出α=0.005(t=0.98,p=0.3273)、β_SMB=-0.769、β_HML=-0.500、R²=0.3990及各自标准误、t、p、95%CI",
+              "CAPM对照给出R²由0.2556升至0.3990、α的t值由2.21降至0.98",
+              "联合F检验F(2,186)=20.05，p=0.0000，并说明逐个t检验不足",
+              "结论含自建因子说明、载荷符号解释及R²提升不等于可获利等边界说明"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 3172,
+            "usage": {
+              "prompt_tokens": 10930,
+              "completion_tokens": 189,
+              "total_tokens": 11119
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:51:20+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 7498,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"三因子回归、CAPM对照、联合F检验与载荷解释均已产出\",\"evidence\":[\"退出码0，样本量190，样本期2010-03至2025-12\",\"输出α=0.005(t=0.98,p=0.3273)、β_SMB=-0.769、β_HML=-0.500、R²=0.3990及各自标准误、t、p、95%CI\",\"CAPM对照给出R²由0.2556升至0.3990、α的t值由2.21降至0.98\",\"联合F检验F(2,186)=20.05，p=0.0000，并说明逐个t检验不足\",\"结论含自建因子说明、载荷符号解释及R²提升不等于可获利等边界说明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜三因子回归、CAPM对照、联合F检验与载荷解释均已产出",
+          "decide_duration_ms": 3172,
+          "contract_gate": {
+            "checked_at": "2026-12-24T18:51:24+08:00",
+            "contract": {
+              "stock_codes": [
+                "600519"
+              ],
+              "excluded_codes": [],
+              "periods": [],
+              "n_stocks": null,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [
+                "Q010"
+              ],
+              "requires_reference_sample": true,
+              "required_checks": [],
+              "unit": "decimal",
+              "notes": [
+                "引用题未随本任务提供，必须从数据文件和字段反查同一股票池/期间，不得默认全市场"
+              ]
+            },
+            "failed": [],
+            "passed_count": 1,
+            "failed_count": 0
+          },
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T18:51:24+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：48 项检查全部通过（题目识别为CAPM / 单因子回归、多因子 / Fama-French 模型；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T18:51:24+08:00",
+            "attempt_index": 1,
+            "passed_count": 48,
+            "failed_count": 1,
+            "partial_count": 0,
+            "unverifiable_count": 0
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：48 项检查全部通过（题目识别为CAPM / 单因子回归、多因子 / Fama-French 模型；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（1379 字）",
+            "evidence": "在与 Q010 相同的样本上估计中国市场三因子模型，检验 α 在控制规模与价值因子后的变化。\n\n1、样本与模型：使用与 Q010 完全相同的股票与月份样本，构造超额收益并对 Mkt_RF、SMB、HML 做多元回归；说明数据包中的 SMB、…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：CAPM / 单因子回归",
+            "status": "passed",
+            "expected": "代码里有 CAPM / 单因子回归 的实现痕迹",
+            "actual": "匹配到 `sm.OLS`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：多因子 / Fama-French 模型",
+            "status": "passed",
+            "expected": "代码里有 多因子 / Fama-French 模型 的实现痕迹",
+            "actual": "匹配到 `sm.OLS`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 1127 字",
+            "evidence": "【样本与模型】样本复用 Q010：股票代码 600519，与 D04 因子表按月匹配的共同样本，样本期 2010-03 至 2025-12，样本量 190 个月；收益率统一为小数口径，因变量为 R_i − RF。数据包中的 SMB、HML 为项目组自建因子，非官方 Fama-French 因子。模型：R_i − RF ",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量存在：Mkt_RF",
+            "status": "passed",
+            "expected": "数据中存在列 Mkt_RF",
+            "actual": "列名 Mkt_RF（float64），190/190 个非空",
+            "evidence": "D04_中国市场因子.csv｜题目原文：0 完全相同的股票与月份样本，构造超额收益并对 Mkt_RF、SMB、HML 做多元回归；说明数据包中的 S",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：rf（RF）",
+            "status": "passed",
+            "expected": "数据里能找到与「RF」对应的列",
+            "actual": "匹配到列 RF（float64）",
+            "evidence": "文件 D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：size（SMB）",
+            "status": "passed",
+            "expected": "数据里能找到与「SMB」对应的列",
+            "actual": "匹配到列 月末流通市值_亿元（float64）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：value（HML）",
+            "status": "passed",
+            "expected": "数据里能找到与「HML」对应的列",
+            "actual": "匹配到列 BM（float64）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：HML",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "190/190 个非空，190 个不同值，范围 [-0.252722, 0.155438]",
+            "evidence": "文件 D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：Mkt_RF",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "190/190 个非空，190 个不同值，范围 [-0.206288, 0.2427]",
+            "evidence": "文件 D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：RF",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "190/190 个非空，190 个不同值，范围 [0.000964973, 0.00340109]",
+            "evidence": "文件 D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：SMB",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "190/190 个非空，190 个不同值，范围 [-0.184615, 0.212236]",
+            "evidence": "文件 D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，192 个不同值",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月收益率",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "182672/184458 个非空，173249 个不同值，范围 [-0.64902, 5.30092]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，1786 个不同值，范围 [1, 688981]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Alpha（截距/超额收益）",
+            "status": "passed",
+            "expected": "实际输出 Alpha（截距/超额收益） 的数值",
+            "actual": "alpha = 0.005081271159709653",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta（斜率/市场暴露）",
+            "status": "passed",
+            "expected": "实际输出 Beta（斜率/市场暴露） 的数值",
+            "actual": "beta_Mkt_RF = 0.7996517450656437",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta 的 p 值",
+            "status": "passed",
+            "expected": "实际输出 Beta 的 p 值 的数值",
+            "actual": "p_beta_Mkt_RF = 5.761584944194213e-14",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：R²（拟合优度）",
+            "status": "passed",
+            "expected": "实际输出 R²（拟合优度） 的数值",
+            "actual": "r2 = 0.39896603054771995",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：SMB 因子载荷/收益",
+            "status": "passed",
+            "expected": "实际输出 SMB 因子载荷/收益 的数值",
+            "actual": "beta_SMB = -0.76893088886037",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：HML 因子载荷/收益",
+            "status": "passed",
+            "expected": "实际输出 HML 因子载荷/收益 的数值",
+            "actual": "beta_HML = -0.4999613593499589",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=7.513、df=188 得 p≈2.27e-12",
+            "actual": "上报 p=5.762e-14，绝对差 2.21e-12",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D03_上市公司月度面板.csv、D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 184458",
+            "actual": "上报样本量 190（数据 184458 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：股票/标的代码",
+            "status": "passed",
+            "expected": "代码中显式使用 600519",
+            "actual": "全部出现",
+            "evidence": "题面股票代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：引用题样本",
+            "status": "failed",
+            "expected": "复用被引用题的股票池、月份区间和样本量，并输出 sample_size/sample_start/sample_end",
+            "actual": "未输出完整样本身份",
+            "evidence": "引用 Q010",
+            "message": "无法核对是否真正复用了被引用题样本：缺少 sample_start/sample_end",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "94 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 94 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 47 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：解读结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：解读结论",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：与课程框架对照",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：与课程框架对照",
+            "actual": "已与课程框架对照",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：注意事项",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：注意事项",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "上报指标 47 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "已给合理性/回测说明",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 48,
+        "failed_count": 1,
+        "partial_count": 0,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:51:24+08:00",
+        "duration_ms": 3713,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D03_上市公司月度面板.csv",
+          "D04_中国市场因子.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 22500,
+      "retries": 0,
+      "started_at": "2026-12-24T18:50:58+08:00",
+      "finished_at": "2026-12-24T18:51:19+08:00",
+      "final_answer": "【样本与模型】样本复用 Q010：股票代码 600519，与 D04 因子表按月匹配的共同样本，样本期 2010-03 至 2025-12，样本量 190 个月；收益率统一为小数口径，因变量为 R_i − RF。数据包中的 SMB、HML 为项目组自建因子，非官方 Fama-French 因子。模型：R_i − RF = α + β_Mkt·Mkt_RF + β_SMB·SMB + β_HML·HML + ε，标准误采用 Newey-West（滞后 4 期），同时报告经典 OLS 标准误。\n【三因子估计】α = 0.005（NW 标准误 0.005，t = 0.98，p = 0.3273，95%CI [-0.005, 0.015]），在 5% 水平不显著；月度 α 年化约 0.061（简单 ×12 口径）。β_Mkt_RF = 0.800（se 0.106，t = 7.51，p = 0.0000）；β_SMB = -0.769（se 0.130，t = -5.91，p = 0.0000）；β_HML = -0.500（se 0.124，t = -4.04，p = 0.0001）。R² = 0.3990，调整 R² = 0.3893，样本量 190。\n【与 CAPM 对照】CAPM：α = 0.012（t = 2.21，p = 0.0274，显著），β = 0.775，R² = 0.2556，调整 R² = 0.2516。加入 SMB、HML 后 R² 由 0.2556 变为 0.3990（变化 +0.1434），α 的 t 值由 2.21 变为 0.98。若 α 的显著性在控制规模与价值因子后下降或消失，说明原 CAPM 的 α 中包含了被遗漏的规模/价值风险溢价，即遗漏变量被误计入 α；反之若 α 仍显著，则说明超额收益不能仅由三因子解释。\n【联合检验】H0: β_SMB = β_HML = 0，F(2, 186) = 20.05，p = 0.0000，在 5% 水平拒绝原假设。仅逐个看 t 值不足以判断联合解释力：单个系数可能因共线性或检验功效不足而不显著，但两因子联合仍可能显著提升解释力，需用联合 F 检验。\n【载荷解释与边界】β_SMB < 0 表示该股相对偏大盘属性；β_HML < 0 表示相对偏成长属性。自建因子的水平值不可与外部官方因子直接比较；R² 提升不等于策略可获利；α 不显著不等于“没有超额收益”，仅表示在样本期内无法拒绝 α = 0。结论限定在样本期内，不能由单只股票结果推出市场无效。\n【诊断】残差 Ljung-Box(5) 统计量 = 7.69，p = 0.1744，未发现显著残差自相关。\n\n关键指标（结构化结果）：\nsample_size：190\nsample_start：2010-03\nsample_end：2025-12\nstock_codes：600519\nannual_factor：12\nalpha：0.00508127\nse_beta_const：0.00518779\nt_beta_const：0.979468\np_beta_const：0.327349\nci_low_const：-0.00508661\nci_high_const：0.0152491\nbeta_Mkt_RF：0.799652\nse_beta_Mkt_RF：0.10643\nt_beta_Mkt_RF：7.51339\np_beta_Mkt_RF：5.76158e-14\nci_low_Mkt_RF：0.591052\nci_high_Mkt_RF：1.00825\nbeta_SMB：-0.768931\nse_beta_SMB：0.130102\nt_beta_SMB：-5.91023\np_beta_SMB：3.41636e-09\nci_low_SMB：-1.02393\nci_high_SMB：-0.513936\nbeta_HML：-0.499961\nse_beta_HML：0.123652\nt_beta_HML：-4.04328\np_beta_HML：5.27079e-05\nci_low_HML：-0.742315\nci_high_HML：-0.257607\nr2：0.398966\nadj_r2：0.389272\nalpha_capm：0.0121805\nse_beta_capm_const：0.00552101\nt_beta_capm_const：2.2062\np_beta_capm_const：0.02737\nbeta_capm_Mkt_RF：0.774659\nse_beta_capm_Mkt_RF：0.107643\nt_beta_capm_Mkt_RF：7.19656\np_beta_capm_Mkt_RF：6.17509e-13\nr2_capm：0.255585\nadj_r2_capm：0.251626\ndelta_r2：0.143381\nf_stat：20.0495\nf_pval：1.30299e-08\nf_df_num：2\nf_df_den：186\nljungbox_stat：7.68549\nljungbox_p：0.174442\nalpha_annual：0.0609753\nalpha_capm_annual：0.146165",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 190.0,
+          "text": "190",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "alpha",
+          "raw_key": "alpha",
+          "label": "Alpha（截距/超额收益）",
+          "value": 0.005081271159709653,
+          "text": "0.005081271159709653",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_alpha",
+          "raw_key": "se_beta_const",
+          "label": "Alpha 标准误",
+          "value": 0.005187788205330725,
+          "text": "0.005187788205330725",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_alpha",
+          "raw_key": "t_beta_const",
+          "label": "Alpha 的 t 统计量",
+          "value": 0.9794677343397287,
+          "text": "0.9794677343397287",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_alpha",
+          "raw_key": "p_beta_const",
+          "label": "Alpha 的 p 值",
+          "value": 0.32734892361214063,
+          "text": "0.32734892361214063",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "beta",
+          "raw_key": "beta_Mkt_RF",
+          "label": "Beta（斜率/市场暴露）",
+          "value": 0.7996517450656437,
+          "text": "0.7996517450656437",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta",
+          "raw_key": "se_beta_Mkt_RF",
+          "label": "Beta 标准误",
+          "value": 0.10643022868043106,
+          "text": "0.10643022868043106",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "t_beta_Mkt_RF",
+          "label": "Beta 的 t 统计量",
+          "value": 7.513389334779028,
+          "text": "7.513389334779028",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta",
+          "raw_key": "p_beta_Mkt_RF",
+          "label": "Beta 的 p 值",
+          "value": 5.761584944194213e-14,
+          "text": "5.761584944194213e-14",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "smb",
+          "raw_key": "beta_SMB",
+          "label": "SMB 因子载荷/收益",
+          "value": -0.76893088886037,
+          "text": "-0.76893088886037",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "hml",
+          "raw_key": "beta_HML",
+          "label": "HML 因子载荷/收益",
+          "value": -0.4999613593499589,
+          "text": "-0.4999613593499589",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "r2",
+          "raw_key": "r2",
+          "label": "R²（拟合优度）",
+          "value": 0.39896603054771995,
+          "text": "0.39896603054771995",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adj_r2",
+          "raw_key": "adj_r2",
+          "label": "调整 R²",
+          "value": 0.3892719342662315,
+          "text": "0.3892719342662315",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "f_stat",
+          "raw_key": "f_stat",
+          "label": "F 统计量",
+          "value": 20.049467365569452,
+          "text": "20.049467365569452",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean",
+          "label": "均值",
+          "value": 0.0182,
+          "text": "0.0182",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        },
+        {
+          "key": "std",
+          "raw_key": "std",
+          "label": "标准差",
+          "value": 0.0872,
+          "text": "0.0872",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        },
+        {
+          "key": "min",
+          "raw_key": "min",
+          "label": "最小值",
+          "value": -0.279,
+          "text": "-0.2790",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        },
+        {
+          "key": "quantile",
+          "raw_key": "75%",
+          "label": "分位数",
+          "value": 0.2872,
+          "text": "0.2872",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        },
+        {
+          "key": "max",
+          "raw_key": "max",
+          "label": "最大值",
+          "value": -0.0568,
+          "text": "-0.0568",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "被引用题 Q010 的样本信息未随本任务提供，已从数据文件反查：股票代码 600519 与 D04 因子表按月匹配的共同样本，样本期与样本量见 sample_start/sample_end/sample_size；年化口径采用月度 ×12 简单年化。",
+      "sample_size": 190.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "三因子回归、CAPM对照、联合F检验与载荷解释均已产出",
+        "evidence": [
+          "退出码0，样本量190，样本期2010-03至2025-12",
+          "输出α=0.005(t=0.98,p=0.3273)、β_SMB=-0.769、β_HML=-0.500、R²=0.3990及各自标准误、t、p、95%CI",
+          "CAPM对照给出R²由0.2556升至0.3990、α的t值由2.21降至0.98",
+          "联合F检验F(2,186)=20.05，p=0.0000，并说明逐个t检验不足",
+          "结论含自建因子说明、载荷符号解释及R²提升不等于可获利等边界说明"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 3172,
+        "usage": {
+          "prompt_tokens": 10930,
+          "completion_tokens": 189,
+          "total_tokens": 11119
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T18:51:20+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 7498,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"三因子回归、CAPM对照、联合F检验与载荷解释均已产出\",\"evidence\":[\"退出码0，样本量190，样本期2010-03至2025-12\",\"输出α=0.005(t=0.98,p=0.3273)、β_SMB=-0.769、β_HML=-0.500、R²=0.3990及各自标准误、t、p、95%CI\",\"CAPM对照给出R²由0.2556升至0.3990、α的t值由2.21降至0.98\",\"联合F检验F(2,186)=20.05，p=0.0000，并说明逐个t检验不足\",\"结论含自建因子说明、载荷符号解释及R²提升不等于可获利等边界说明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T18:51:24+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T18:51:27+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "D03_上市公司月度面板.csv",
+      "D04_中国市场因子.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：48 项检查全部通过（题目识别为CAPM / 单因子回归、多因子 / Fama-French 模型；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（1379 字）",
+            "evidence": "在与 Q010 相同的样本上估计中国市场三因子模型，检验 α 在控制规模与价值因子后的变化。\n\n1、样本与模型：使用与 Q010 完全相同的股票与月份样本，构造超额收益并对 Mkt_RF、SMB、HML 做多元回归；说明数据包中的 SMB、…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：CAPM / 单因子回归",
+            "status": "passed",
+            "expected": "代码里有 CAPM / 单因子回归 的实现痕迹",
+            "actual": "匹配到 `sm.OLS`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：多因子 / Fama-French 模型",
+            "status": "passed",
+            "expected": "代码里有 多因子 / Fama-French 模型 的实现痕迹",
+            "actual": "匹配到 `sm.OLS`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 1127 字",
+            "evidence": "【样本与模型】样本复用 Q010：股票代码 600519，与 D04 因子表按月匹配的共同样本，样本期 2010-03 至 2025-12，样本量 190 个月；收益率统一为小数口径，因变量为 R_i − RF。数据包中的 SMB、HML 为项目组自建因子，非官方 Fama-French 因子。模型：R_i − RF ",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量存在：Mkt_RF",
+            "status": "passed",
+            "expected": "数据中存在列 Mkt_RF",
+            "actual": "列名 Mkt_RF（float64），190/190 个非空",
+            "evidence": "D04_中国市场因子.csv｜题目原文：0 完全相同的股票与月份样本，构造超额收益并对 Mkt_RF、SMB、HML 做多元回归；说明数据包中的 S",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：rf（RF）",
+            "status": "passed",
+            "expected": "数据里能找到与「RF」对应的列",
+            "actual": "匹配到列 RF（float64）",
+            "evidence": "文件 D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：size（SMB）",
+            "status": "passed",
+            "expected": "数据里能找到与「SMB」对应的列",
+            "actual": "匹配到列 月末流通市值_亿元（float64）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：value（HML）",
+            "status": "passed",
+            "expected": "数据里能找到与「HML」对应的列",
+            "actual": "匹配到列 BM（float64）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：HML",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "190/190 个非空，190 个不同值，范围 [-0.252722, 0.155438]",
+            "evidence": "文件 D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：Mkt_RF",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "190/190 个非空，190 个不同值，范围 [-0.206288, 0.2427]",
+            "evidence": "文件 D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：RF",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "190/190 个非空，190 个不同值，范围 [0.000964973, 0.00340109]",
+            "evidence": "文件 D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：SMB",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "190/190 个非空，190 个不同值，范围 [-0.184615, 0.212236]",
+            "evidence": "文件 D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，192 个不同值",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月收益率",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "182672/184458 个非空，173249 个不同值，范围 [-0.64902, 5.30092]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，1786 个不同值，范围 [1, 688981]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Alpha（截距/超额收益）",
+            "status": "passed",
+            "expected": "实际输出 Alpha（截距/超额收益） 的数值",
+            "actual": "alpha = 0.005081271159709653",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta（斜率/市场暴露）",
+            "status": "passed",
+            "expected": "实际输出 Beta（斜率/市场暴露） 的数值",
+            "actual": "beta_Mkt_RF = 0.7996517450656437",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta 的 p 值",
+            "status": "passed",
+            "expected": "实际输出 Beta 的 p 值 的数值",
+            "actual": "p_beta_Mkt_RF = 5.761584944194213e-14",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：R²（拟合优度）",
+            "status": "passed",
+            "expected": "实际输出 R²（拟合优度） 的数值",
+            "actual": "r2 = 0.39896603054771995",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：SMB 因子载荷/收益",
+            "status": "passed",
+            "expected": "实际输出 SMB 因子载荷/收益 的数值",
+            "actual": "beta_SMB = -0.76893088886037",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：HML 因子载荷/收益",
+            "status": "passed",
+            "expected": "实际输出 HML 因子载荷/收益 的数值",
+            "actual": "beta_HML = -0.4999613593499589",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=7.513、df=188 得 p≈2.27e-12",
+            "actual": "上报 p=5.762e-14，绝对差 2.21e-12",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D03_上市公司月度面板.csv、D04_中国市场因子.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 184458",
+            "actual": "上报样本量 190（数据 184458 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：股票/标的代码",
+            "status": "passed",
+            "expected": "代码中显式使用 600519",
+            "actual": "全部出现",
+            "evidence": "题面股票代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：引用题样本",
+            "status": "failed",
+            "expected": "复用被引用题的股票池、月份区间和样本量，并输出 sample_size/sample_start/sample_end",
+            "actual": "未输出完整样本身份",
+            "evidence": "引用 Q010",
+            "message": "无法核对是否真正复用了被引用题样本：缺少 sample_start/sample_end",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "94 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 94 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 47 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：解读结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：解读结论",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：与课程框架对照",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：与课程框架对照",
+            "actual": "已与课程框架对照",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：注意事项",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：注意事项",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "上报指标 47 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "已给合理性/回测说明",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 48,
+        "failed_count": 1,
+        "partial_count": 0,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:51:24+08:00",
+        "duration_ms": 3713,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D03_上市公司月度面板.csv",
+          "D04_中国市场因子.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 1379,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 23705,
+        "avg_latency_ms": 7501
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 23705,
+          "latency_ms": 15002,
+          "max_latency_ms": 11830,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 7501,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 23705 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        },
+        {
+          "code": "complex_strict",
+          "level": "info",
+          "message": "识别到 3 个方法，属于复杂任务",
+          "action": "保留完整数据质量检查与 A12 独立校验（只加强，不简化）"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 7498
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T18:51:27"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 48 / 失败 1 / 无法验证 0）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T18:50:54+08:00",
+  "started_at": "2026-12-24T18:50:55+08:00",
+  "finished_at": "2026-12-24T18:51:27+08:00",
+  "duration_ms": 32000,
+  "_id": "EXP20261224-0136"
+}

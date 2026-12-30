@@ -1,0 +1,1589 @@
+{
+  "experiment_id": "EXP20261224-0190",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：横截面回归与OLS诊断\n数据时间范围：2015年1月至2026年11月（月度面板，30只股票）\n所需字段：月份、股票代码、股票名称、收盘价、换手率_小数、流通股本_股、指数代码\n方法：月度简单收益率；自然对数；混合 OLS；按股票代码聚类标准误；显著性水平5%\n完整题目：构建30只股票的月度面板，以月度简单收益率为被解释变量，以换手率、自然对数流通市值和市场收益率为三个解释变量，估计混合 OLS，报告三个解释变量的按股票代码聚类稳健 p 值、5%显著性判断、有效观测数、股票数与 R²。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 三个解释变量的聚类稳健 p 值\n2. 三个解释变量在5%水平是否显著\n3. 有效观测数与股票数\n4. R² 与稳健推断结论\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_8b579736",
+      "name": "Q065_30只股票月度面板.csv",
+      "format": "csv",
+      "size": 305748,
+      "rows": 4215,
+      "cols": 6,
+      "columns": [
+        "月份",
+        "股票代码",
+        "股票名称",
+        "收盘价",
+        "换手率_小数",
+        "流通股本_股"
+      ],
+      "missing": 0
+    },
+    {
+      "file_id": "file_9c741402",
+      "name": "Q065_沪深300月度收盘价.csv",
+      "format": "csv",
+      "size": 4020,
+      "rows": 143,
+      "cols": 3,
+      "columns": [
+        "月份",
+        "指数代码",
+        "收盘价"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 2 个数据文件",
+          "started_at": "2026-12-24T19:02:37+08:00",
+          "ended_at": "2026-12-24T19:02:37+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q065_30只股票月度面板.csv：4215 行 × 6 列；Q065_沪深300月度收盘价.csv：143 行 × 3 列",
+          "started_at": "2026-12-24T19:02:37+08:00",
+          "ended_at": "2026-12-24T19:02:37+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T6 模型估计｜路径：完整规划（7 步）｜方法：横截面 OLS 与内生性、面板数据模型｜默认参数 7 项｜数据质量：Q065_30只股票月度面板.csv：4215×6，问题 自动0/需声明3/需停止0；Q065_沪深300月度收盘价.csv：143×3，问题 自动0/需声明0/需停止0",
+          "started_at": "2026-12-24T19:02:37+08:00",
+          "ended_at": "2026-12-24T19:02:37+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：166 行，耗时 7933 ms，9279 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:02:37+08:00",
+          "ended_at": "2026-12-24T19:02:45+08:00",
+          "duration_ms": 7939
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，5367 ms，输出 158 行",
+          "started_at": "2026-12-24T19:02:45+08:00",
+          "ended_at": "2026-12-24T19:02:50+08:00",
+          "duration_ms": 5367
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，输出含三个解释变量聚类稳健p值、显著性判断、有效观测数、股票数与R²及稳健推断结论。",
+          "started_at": "2026-12-24T19:02:50+08:00",
+          "ended_at": "2026-12-24T19:02:51+08:00",
+          "duration_ms": 999
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:02:51+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：35 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:02:52+08:00",
+          "ended_at": "2026-12-24T19:02:52+08:00",
+          "duration_ms": 42
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1699 字，指标 23 项）；A14 运行记录已保存（EXP20261224-0190，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:02:52+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.stats.outliers_influence import variance_inflation_factor\nfrom statsmodels.stats.diagnostic import het_breuschpagan\nfrom scipy import stats\n\n# ---------------- 1. 读取数据（容错编码） ----------------\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取文件: {path}\")\n\npanel = read_csv_flex(\"Q065_30只股票月度面板.csv\")\nindex_df = read_csv_flex(\"Q065_沪深300月度收盘价.csv\")\n\nprint(\"面板 shape:\", panel.shape)\nprint(\"面板列名:\", list(panel.columns))\nprint(\"面板 dtype:\\n\", panel.dtypes)\nprint(\"面板缺失比例:\\n\", panel.isna().mean())\nprint(panel.head(5))\nprint(\"指数 shape:\", index_df.shape, \"列名:\", list(index_df.columns))\nprint(index_df.head(5))\n\n# ---------------- 2. 数据质量检查 ----------------\npanel[\"月份\"] = panel[\"月份\"].astype(str).str.strip()\nindex_df[\"月份\"] = index_df[\"月份\"].astype(str).str.strip()\npanel[\"股票代码\"] = panel[\"股票代码\"].astype(str).str.strip()\nindex_df[\"指数代码\"] = index_df[\"指数代码\"].astype(str).str.strip()\n\n# 重复键检查\ndup_panel = panel.duplicated(subset=[\"月份\", \"股票代码\"]).sum()\ndup_index = index_df.duplicated(subset=[\"月份\", \"指数代码\"]).sum()\nprint(f\"面板重复键(月份+股票代码): {dup_panel}\")\nprint(f\"指数重复键(月份+指数代码): {dup_index}\")\nif dup_panel > 0:\n    panel = panel.drop_duplicates(subset=[\"月份\", \"股票代码\"], keep=\"first\")\nif dup_index > 0:\n    index_df = index_df.drop_duplicates(subset=[\"月份\", \"指数代码\"], keep=\"first\")\n\n# 时间连续性检查\nmonths_all = sorted(panel[\"月份\"].unique())\nprint(\"面板月份数:\", len(months_all), \"首月:\", months_all[0], \"末月:\", months_all[-1])\n\n# 异常值（3σ）统计，不自动剔除\nfor col in [\"收盘价\", \"换手率_小数\", \"流通股本_股\"]:\n    mu, sd = panel[col].mean(), panel[col].std()\n    n_out = int(((panel[col] - mu).abs() > 3 * sd).sum())\n    print(f\"{col} 超出均值±3σ 观测数: {n_out}\")\n\n# ---------------- 3. 样本期过滤与变量构造 ----------------\npanel[\"月份_dt\"] = pd.to_datetime(panel[\"月份\"] + \"-01\", errors=\"coerce\")\nindex_df[\"月份_dt\"] = pd.to_datetime(index_df[\"月份\"] + \"-01\", errors=\"coerce\")\n\nstart, end = pd.Timestamp(\"2015-01-01\"), pd.Timestamp(\"2026-11-01\")\npanel = panel[(panel[\"月份_dt\"] >= start) & (panel[\"月份_dt\"] <= end)].copy()\nindex_df = index_df[(index_df[\"月份_dt\"] >= start) & (index_df[\"月份_dt\"] <= end)].copy()\n\npanel = panel.sort_values([\"股票代码\", \"月份_dt\"]).reset_index(drop=True)\nindex_df = index_df.sort_values([\"指数代码\", \"月份_dt\"]).reset_index(drop=True)\n\n# 月度简单收益率（小数）\npanel[\"ret\"] = panel.groupby(\"股票代码\")[\"收盘价\"].pct_change()\nindex_df[\"mkt_ret\"] = index_df.groupby(\"指数代码\")[\"收盘价\"].pct_change()\n\n# 对数流通市值\npanel[\"ln_mv\"] = np.log(panel[\"流通股本_股\"] * panel[\"收盘价\"])\n\n# 合并市场收益率\nmkt = index_df[[\"月份\", \"mkt_ret\"]].drop_duplicates(subset=[\"月份\"])\ndf = panel.merge(mkt, on=\"月份\", how=\"left\")\n\n# 缺失处理：整行删除（收益率首行缺失）\nn_before = len(df)\ndf = df.dropna(subset=[\"ret\", \"换手率_小数\", \"ln_mv\", \"mkt_ret\"]).copy()\nn_after = len(df)\nprint(f\"缺失整行删除: {n_before - n_after} 行, 剩余 {n_after} 行\")\n\n# 缩尾（上下1%，仅连续变量，声明影响观测数）\nwinsor_info = {}\nfor col in [\"ret\", \"换手率_小数\", \"ln_mv\", \"mkt_ret\"]:\n    lo, hi = df[col].quantile(0.01), df[col].quantile(0.99)\n    n_aff = int(((df[col] < lo) | (df[col] > hi)).sum())\n    df[col] = df[col].clip(lo, hi)\n    winsor_info[col] = n_aff\nprint(\"缩尾影响观测数(上下1%):\", winsor_info)\n\n# ---------------- 4. 描述统计与相关矩阵 ----------------\ndesc_cols = [\"ret\", \"换手率_小数\", \"ln_mv\", \"mkt_ret\"]\ndesc = df[desc_cols].describe().T\ndesc[\"skew\"] = df[desc_cols].skew()\ndesc[\"kurt\"] = df[desc_cols].kurt()\nprint(\"\\n描述统计:\\n\", desc.round(4))\nprint(\"\\n相关矩阵:\\n\", df[desc_cols].corr().round(4))\n\n# ---------------- 5. 混合 OLS + 聚类稳健标准误 ----------------\nX = sm.add_constant(df[[\"换手率_小数\", \"ln_mv\", \"mkt_ret\"]])\ny = df[\"ret\"]\n\nols = sm.OLS(y, X).fit()\nols_hc1 = sm.OLS(y, X).fit(cov_type=\"HC1\")\nols_cl = sm.OLS(y, X).fit(cov_type=\"cluster\", cov_kwds={\"groups\": df[\"股票代码\"]})\n\nprint(\"\\n=== 混合OLS 经典标准误 ===\")\nprint(ols.summary())\nprint(\"\\n=== 混合OLS HC1 稳健标准误 ===\")\nprint(ols_hc1.summary())\nprint(\"\\n=== 混合OLS 按股票代码聚类稳健标准误 ===\")\nprint(ols_cl.summary())\n\n# ---------------- 6. 诊断 ----------------\n# VIF\nvif_data = pd.DataFrame()\nvif_data[\"变量\"] = X.columns\nvif_data[\"VIF\"] = [variance_inflation_factor(X.values, i) for i in range(X.shape[1])]\nprint(\"\\nVIF:\\n\", vif_data.round(4))\n\n# 残差正态性\nresid = ols.resid\njb_stat, jb_p = stats.jarque_bera(resid)\nprint(f\"Jarque-Bera: stat={jb_stat:.4f}, p={jb_p:.4f}\")\n\n# 异方差 BP 检验\nbp_stat, bp_p, _, _ = het_breuschpagan(resid, X)\nprint(f\"Breusch-Pagan: stat={bp_stat:.4f}, p={bp_p:.4f}\")\n\n# ---------------- 7. 结果整理 ----------------\nvars_ = [\"换手率_小数\", \"ln_mv\", \"mkt_ret\"]\nmetrics = {}\nfor v in vars_:\n    metrics[f\"beta_{v}\"] = float(ols_cl.params[v])\n    metrics[f\"se_beta_{v}\"] = float(ols_cl.bse[v])\n    metrics[f\"t_beta_{v}\"] = float(ols_cl.tvalues[v])\n    metrics[f\"p_beta_{v}\"] = float(ols_cl.pvalues[v])\n    metrics[f\"se_beta_hc1_{v}\"] = float(ols_hc1.bse[v])\n    metrics[f\"p_beta_hc1_{v}\"] = float(ols_hc1.pvalues[v])\n    metrics[f\"se_beta_classic_{v}\"] = float(ols.bse[v])\n    metrics[f\"p_beta_classic_{v}\"] = float(ols.pvalues[v])\n\nmetrics[\"alpha\"] = float(ols_cl.params[\"const\"])\nmetrics[\"se_alpha\"] = float(ols_cl.bse[\"const\"])\nmetrics[\"t_alpha\"] = float(ols_cl.tvalues[\"const\"])\nmetrics[\"p_alpha\"] = float(ols_cl.pvalues[\"const\"])\nmetrics[\"r2\"] = float(ols_cl.rsquared)\nmetrics[\"adj_r2\"] = float(ols_cl.rsquared_adj)\nmetrics[\"f_stat\"] = float(ols_cl.fvalue)\nmetrics[\"f_pvalue\"] = float(ols_cl.f_pvalue)\nmetrics[\"sample_size\"] = int(n_after)\nmetrics[\"n_stocks\"] = int(df[\"股票代码\"].nunique())\nmetrics[\"sample_start\"] = str(df[\"月份\"].min())\nmetrics[\"sample_end\"] = str(df[\"月份\"].max())\nmetrics[\"jb_stat\"] = float(jb_stat)\nmetrics[\"jb_p\"] = float(jb_p)\nmetrics[\"bp_stat\"] = float(bp_stat)\nmetrics[\"bp_p\"] = float(bp_p)\nfor i, row in vif_data.iterrows():\n    metrics[f\"vif_{row['变量']}\"] = float(row[\"VIF\"])\nfor k, v in winsor_info.items():\n    metrics[f\"winsor_affected_{k}\"] = int(v)\n\n# 显著性判断\nsig = {}\nfor v in vars_:\n    p = metrics[f\"p_beta_{v}\"]\n    sig[v] = \"显著\" if p < 0.05 else \"不显著\"\n\nconclusion_lines = [\n    f\"模型设定：ret_it = α + β1*换手率_it + β2*ln(流通市值)_it + β3*市场收益率_t + ε_it，混合OLS，按股票代码聚类稳健标准误，显著性水平5%。\",\n    f\"样本期：{metrics['sample_start']} 至 {metrics['sample_end']}；有效观测数：{metrics['sample_size']}；股票数：{metrics['n_stocks']}。\",\n    f\"换手率：系数={metrics['beta_换手率_小数']:.3f}，聚类稳健标准误={metrics['se_beta_换手率_小数']:.3f}，t={metrics['t_beta_换手率_小数']:.2f}，p={metrics['p_beta_换手率_小数']:.4f}，5%水平{sig['换手率_小数']}。\",\n    f\"ln(流通市值)：系数={metrics['beta_ln_mv']:.3f}，聚类稳健标准误={metrics['se_beta_ln_mv']:.3f}，t={metrics['t_beta_ln_mv']:.2f}，p={metrics['p_beta_ln_mv']:.4f}，5%水平{sig['ln_mv']}。\",\n    f\"市场收益率：系数={metrics['beta_mkt_ret']:.3f}，聚类稳健标准误={metrics['se_beta_mkt_ret']:.3f}，t={metrics['t_beta_mkt_ret']:.2f}，p={metrics['p_beta_mkt_ret']:.4f}，5%水平{sig['mkt_ret']}。\",\n    f\"R²={metrics['r2']:.4f}，调整R²={metrics['adj_r2']:.4f}，F={metrics['f_stat']:.2f}（p={metrics['f_pvalue']:.4f}）。\",\n    f\"稳健推断结论：在按股票代码聚类稳健标准误下，5%显著性判断为：换手率{sig['换手率_小数']}、ln(流通市值){sig['ln_mv']}、市场收益率{sig['mkt_ret']}。\",\n    f\"诊断：VIF分别为换手率={metrics['vif_换手率_小数']:.2f}、ln_mv={metrics['vif_ln_mv']:.2f}、mkt_ret={metrics['vif_mkt_ret']:.2f}；Jarque-Bera p={metrics['jb_p']:.4f}；Breusch-Pagan p={metrics['bp_p']:.4f}。\",\n    f\"数据处理声明：收益率首行缺失整行删除{n_before - n_after}行；连续变量按上下1%缩尾，影响观测数：{winsor_info}；未自动剔除3σ异常值。\"\n]\n\nresult = {\n    \"task\": \"构建30只股票2015-01至2026-11月度面板，估计以月度简单收益率为因变量、换手率/ln流通市值/市场收益率为解释变量的混合OLS，并报告按股票代码聚类稳健标准误结果。\",\n    \"sample_size\": int(n_after),\n    \"metrics\": metrics,\n    \"conclusion\": \"\\n\".join(conclusion_lines),\n    \"missing\": \"题目未明确是否缩尾；本脚本按上下1%对连续变量缩尾并声明影响观测数。\"\n}\n\nprint(\"\\n=== 结论 ===\")\nfor line in conclusion_lines:\n    print(line)\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "面板 shape: (4215, 6)\r\n面板列名: ['月份', '股票代码', '股票名称', '收盘价', '换手率_小数', '流通股本_股']\r\n面板 dtype:\r\n 月份            str\r\n股票代码          str\r\n股票名称          str\r\n收盘价       float64\r\n换手率_小数    float64\r\n流通股本_股    float64\r\ndtype: object\r\n面板缺失比例:\r\n 月份        0.0\r\n股票代码      0.0\r\n股票名称      0.0\r\n收盘价       0.0\r\n换手率_小数    0.0\r\n流通股本_股    0.0\r\ndtype: float64\r\n        月份       股票代码  股票名称    收盘价    换手率_小数        流通股本_股\r\n0  2015-01  000002.SZ   万科A   8.90  0.028584  9.710428e+09\r\n1  2015-01  000333.SZ  美的集团  13.17  0.018800  2.242736e+09\r\n2  2015-01  000538.SZ  云南白药  32.47  0.009560  1.041365e+09\r\n3  2015-01  000651.SZ  格力电器  10.42  0.013168  2.986469e+09\r\n4  2015-01  000725.SZ  京东方A   2.66  0.026762  1.150569e+10\r\n指数 shape: (143, 3) 列名: ['月份', '指数代码', '收盘价']\r\n        月份       指数代码       收盘价\r\n0  2015-01  000300.SH  3434.390\r\n1  2015-02  000300.SH  3572.843\r\n2  2015-03  000300.SH  4051.204\r\n3  2015-04  000300.SH  4749.886\r\n4  2015-05  000300.SH  4840.829\r\n面板重复键(月份+股票代码): 0\r\n指数重复键(月份+指数代码): 0\r\n面板月份数: 143 首月: 2015-01 末月: 2026-11\r\n收盘价 超出均值±3σ 观测数: 93\r\n换手率_小数 超出均值±3σ 观测数: 79\r\n流通股本_股 超出均值±3σ 观测数: 286\r\n缺失整行删除: 30 行, 剩余 4185 行\r\n缩尾影响观测数(上下1%): {'ret': 84, '换手率_小数': 84, 'ln_mv': 84, 'mkt_ret': 58}\r\n\r\n描述统计:\r\n           count     mean     std  ...      max    skew    kurt\r\nret      4185.0   0.0108  0.0896  ...   0.3090  0.6182  1.1807\r\n换手率_小数   4185.0   0.0073  0.0070  ...   0.0387  2.2579  6.1440\r\nln_mv    4185.0  26.0294  1.0448  ...  28.3180 -0.1082  0.0436\r\nmkt_ret  4185.0   0.0032  0.0556  ...   0.1725  0.3449  0.8836\r\n\r\n[4 rows x 10 columns]\r\n\r\n相关矩阵:\r\n             ret  换手率_小数   ln_mv  mkt_ret\r\nret      1.0000  0.1132  0.0201   0.5083\r\n换手率_小数   0.1132  1.0000 -0.4323   0.0526\r\nln_mv    0.0201 -0.4323  1.0000  -0.0014\r\nmkt_ret  0.5083  0.0526 -0.0014   1.0000\r\n\r\n=== 混合OLS 经典标准误 ===\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:                    ret   R-squared:                       0.270\r\nModel:                            OLS   Adj. R-squared:                  0.270\r\nMethod:                 Least Squares   F-statistic:                     515.7\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):          4.01e-285\r\nTime:                        19:02:50   Log-Likelihood:                 4816.5\r\nNo. Observations:                4185   AIC:                            -9625.\r\nDf Residuals:                    4181   BIC:                            -9600.\r\nDf Model:                           3                                         \r\nCovariance Type:            nonrobust                                         \r\n==============================================================================\r\n                 coef    std err          t      P>|t|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst         -0.1628      0.033     -4.883      0.000      -0.228      -0.097\r\n换手率_小数         1.4996      0.187      8.024      0.000       1.133       1.866\r\nln_mv          0.0062      0.001      4.896      0.000       0.004       0.009\r\nmkt_ret        0.8101      0.021     37.948      0.000       0.768       0.852\r\n==============================================================================\r\nOmnibus:                      337.395   Durbin-Watson:                   2.041\r\nProb(Omnibus):                  0.000   Jarque-Bera (JB):              558.952\r\nSkew:                           0.601   Prob(JB):                    4.22e-122\r\nKurtosis:                       4.327   Cond. No.                     4.13e+03\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.\r\n[2] The condition number is large, 4.13e+03. This might indicate that there are\r\nstrong multicollinearity or other numerical problems.\r\n\r\n=== 混合OLS HC1 稳健标准误 ===\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:                    ret   R-squared:                       0.270\r\nModel:                            OLS   Adj. R-squared:                  0.270\r\nMethod:                 Least Squares   F-statistic:                     432.9\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):          6.36e-245\r\nTime:                        19:02:50   Log-Likelihood:                 4816.5\r\nNo. Observations:                4185   AIC:                            -9625.\r\nDf Residuals:                    4181   BIC:                            -9600.\r\nDf Model:                           3                                         \r\nCovariance Type:                  HC1                                         \r\n==============================================================================\r\n                 coef    std err          z      P>|z|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst         -0.1628      0.035     -4.630      0.000      -0.232      -0.094\r\n换手率_小数         1.4996      0.269      5.568      0.000       0.972       2.027\r\nln_mv          0.0062      0.001      4.652      0.000       0.004       0.009\r\nmkt_ret        0.8101      0.023     34.889      0.000       0.765       0.856\r\n==============================================================================\r\nOmnibus:                      337.395   Durbin-Watson:                   2.041\r\nProb(Omnibus):                  0.000   Jarque-Bera (JB):              558.952\r\nSkew:                           0.601   Prob(JB):                    4.22e-122\r\nKurtosis:                       4.327   Cond. No.                     4.13e+03\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors are heteroscedasticity robust (HC1)\r\n[2] The condition number is large, 4.13e+03. This might indicate that there are\r\nstrong multicollinearity or other numerical problems.\r\n\r\n=== 混合OLS 按股票代码聚类稳健标准误 ===\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:                    ret   R-squared:                       0.270\r\nModel:                            OLS   Adj. R-squared:                  0.270\r\nMethod:                 Least Squares   F-statistic:                     113.0\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):           4.23e-16\r\nTime:                        19:02:50   Log-Likelihood:                 4816.5\r\nNo. Observations:                4185   AIC:                            -9625.\r\nDf Residuals:                    4181   BIC:                            -9600.\r\nDf Model:                           3                                         \r\nCovariance Type:              cluster                                         \r\n==============================================================================\r\n                 coef    std err          z      P>|z|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst         -0.1628      0.042     -3.841      0.000      -0.246      -0.080\r\n换手率_小数         1.4996      0.298      5.033      0.000       0.916       2.084\r\nln_mv          0.0062      0.002      3.904      0.000       0.003       0.009\r\nmkt_ret        0.8101      0.058     13.998      0.000       0.697       0.924\r\n==============================================================================\r\nOmnibus:                      337.395   Durbin-Watson:                   2.041\r\nProb(Omnibus):                  0.000   Jarque-Bera (JB):              558.952\r\nSkew:                           0.601   Prob(JB):                    4.22e-122\r\nKurtosis:                       4.327   Cond. No.                     4.13e+03\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors are robust to cluster correlation (CRV1)\r\n[2] The condition number is large, 4.13e+03. This might indicate that there are\r\nstrong multicollinearity or other numerical problems.\r\n\r\nVIF:\r\n         变量     VIF\r\n0    const  1.0000\r\n1   换手率_小数  1.2340\r\n2    ln_mv  1.2306\r\n3  mkt_ret  1.0033\r\nJarque-Bera: stat=558.9519, p=0.0000\r\nBreusch-Pagan: stat=389.1541, p=0.0000\r\n\r\n=== 结论 ===\r\n模型设定：ret_it = α + β1*换手率_it + β2*ln(流通市值)_it + β3*市场收益率_t + ε_it，混合OLS，按股票代码聚类稳健标准误，显著性水平5%。\r\n样本期：2015-02 至 2026-11；有效观测数：4185；股票数：30。\r\n换手率：系数=1.500，聚类稳健标准误=0.298，t=5.03，p=0.0000，5%水平显著。\r\nln(流通市值)：系数=0.006，聚类稳健标准误=0.002，t=3.90，p=0.0001，5%水平显著。\r\n市场收益率：系数=0.810，聚类稳健标准误=0.058，t=14.00，p=0.0000，5%水平显著。\r\nR²=0.2701，调整R²=0.2696，F=113.02（p=0.0000）。\r\n稳健推断结论：在按股票代码聚类稳健标准误下，5%显著性判断为：换手率显著、ln(流通市值)显著、市场收益率显著。\r\n诊断：VIF分别为换手率=1.23、ln_mv=1.23、mkt_ret=1.00；Jarque-Bera p=0.0000；Breusch-Pagan p=0.0000。\r\n数据处理声明：收益率首行缺失整行删除30行；连续变量按上下1%缩尾，影响观测数：{'ret': 84, '换手率_小数': 84, 'ln_mv': 84, 'mkt_ret': 58}；未自动剔除3σ异常值。\r\nRESULT_JSON: {\"task\": \"构建30只股票2015-01至2026-11月度面板，估计以月度简单收益率为因变量、换手率/ln流通市值/市场收益率为解释变量的混合OLS，并报告按股票代码聚类稳健标准误结果。\", \"sample_size\": 4185, \"metrics\": {\"beta_换手率_小数\": 1.4995962227238082, \"se_beta_换手率_小数\": 0.2979749698805619, \"t_beta_换手率_小数\": 5.032624798401341, \"p_beta_换手率_小数\": 4.838094479951829e-07, \"se_beta_hc1_换手率_小数\": 0.269342001548848, \"p_beta_hc1_换手率_小数\": 2.582295336244812e-08, \"se_beta_classic_换手率_小数\": 0.18688679526407542, \"p_beta_classic_换手率_小数\": 1.3172155365592808e-15, \"beta_ln_mv\": 0.006154372620073891, \"se_beta_ln_mv\": 0.0015764447690254841, \"t_beta_ln_mv\": 3.903957018347277, \"p_beta_ln_mv\": 9.463259436689046e-05, \"se_beta_hc1_ln_mv\": 0.0013230289626748062, \"p_beta_hc1_ln_mv\": 3.291629562044533e-06, \"se_beta_classic_ln_mv\": 0.001257091271875275, \"p_beta_classic_ln_mv\": 1.0163932293400594e-06, \"beta_mkt_ret\": 0.8100972592817418, \"se_beta_mkt_ret\": 0.057874242941224716, \"t_beta_mkt_ret\": 13.997543952401267, \"p_beta_mkt_ret\": 1.6135104610708556e-44, \"se_beta_hc1_mkt_ret\": 0.02321896474695434, \"p_beta_hc1_mkt_ret\": 1.0740671605838216e-266, \"se_beta_classic_mkt_ret\": 0.021347491559534887, \"p_beta_classic_mkt_ret\": 4.762895510479272e-271, \"alpha\": -0.16283174702825245, \"se_alpha\": 0.04239684465516433, \"t_alpha\": -3.840657208163675, \"p_alpha\": 0.00012270536124659782, \"r2\": 0.27008166436414405, \"adj_r2\": 0.26955792482649565, \"f_stat\": 113.01804372561298, \"f_pvalue\": 4.2319713107106655e-16, \"sample_size\": 4185, \"n_stocks\": 30, \"sample_start\": \"2015-02\", \"sample_end\": \"2026-11\", \"jb_stat\": 558.951885400232, \"jb_p\": 4.2183271738483106e-122, \"bp_stat\": 389.15405563402317, \"bp_p\": 4.947469004788185e-84, \"vif_const\": 1.0, \"vif_换手率_小数\": 1.2339985078193476, \"vif_ln_mv\": 1.2305810464373317, \"vif_mkt_ret\": 1.0033414295968504, \"winsor_affected_ret\": 84, \"winsor_affected_换手率_小数\": 84, \"winsor_affected_ln_mv\": 84, \"winsor_affected_mkt_ret\": 58}, \"conclusion\": \"模型设定：ret_it = α + β1*换手率_it + β2*ln(流通市值)_it + β3*市场收益率_t + ε_it，混合OLS，按股票代码聚类稳健标准误，显著性水平5%。\\n样本期：2015-02 至 2026-11；有效观测数：4185；股票数：30。\\n换手率：系数=1.500，聚类稳健标准误=0.298，t=5.03，p=0.0000，5%水平显著。\\nln(流通市值)：系数=0.006，聚类稳健标准误=0.002，t=3.90，p=0.0001，5%水平显著。\\n市场收益率：系数=0.810，聚类稳健标准误=0.058，t=14.00，p=0.0000，5%水平显著。\\nR²=0.2701，调整R²=0.2696，F=113.02（p=0.0000）。\\n稳健推断结论：在按股票代码聚类稳健标准误下，5%显著性判断为：换手率显著、ln(流通市值)显著、市场收益率显著。\\n诊断：VIF分别为换手率=1.23、ln_mv=1.23、mkt_ret=1.00；Jarque-Bera p=0.0000；Breusch-Pagan p=0.0000。\\n数据处理声明：收益率首行缺失整行删除30行；连续变量按上下1%缩尾，影响观测数：{'ret': 84, '换手率_小数': 84, 'ln_mv': 84, 'mkt_ret': 58}；未自动剔除3σ异常值。\", \"missing\": \"题目未明确是否缩尾；本脚本按上下1%对连续变量缩尾并声明影响观测数。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 7933,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:02:45+08:00",
+          "stdout_bytes": 13493,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q065_30只股票月度面板.csv",
+            "Q065_沪深300月度收盘价.csv"
+          ],
+          "generate_duration_ms": 7933,
+          "exec_duration_ms": 5367,
+          "total_duration_ms": 14299,
+          "executed_at": "2026-12-24T19:02:50+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas、scipy、statsmodels",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "92 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 92 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_t",
+              "name": "内部一致性：t = 系数/标准误",
+              "status": "passed",
+              "expected": "t 与系数、标准误自洽",
+              "actual": "核对 1 组",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "panel_cluster",
+              "name": "面板标准误至少个体层聚类（8.3）",
+              "status": "passed",
+              "expected": "代码中体现聚类标准误",
+              "actual": "已体现",
+              "message": "",
+              "rule": "8.3",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 7,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 7,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，输出含三个解释变量聚类稳健p值、显著性判断、有效观测数、股票数与R²及稳健推断结论。",
+            "evidence": [
+              "执行状态success，退出码0，stderr为空",
+              "RESULT_JSON给出换手率p=4.84e-07、ln_mv p=9.46e-05、mkt_ret p=1.61e-44的聚类稳健p值",
+              "结论行逐项给出5%显著性判断：三者均显著",
+              "sample_size=4185、n_stocks=30、r2=0.2701均已报告",
+              "结论含稳健推断结论与VIF、JB、BP诊断结果"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 999,
+            "usage": {
+              "prompt_tokens": 8604,
+              "completion_tokens": 162,
+              "total_tokens": 8766
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:02:50+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 5367,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，输出含三个解释变量聚类稳健p值、显著性判断、有效观测数、股票数与R²及稳健推断结论。\",\"evidence\":[\"执行状态success，退出码0，stderr为空\",\"RESULT_JSON给出换手率p=4.84e-07、ln_mv p=9.46e-05、mkt_ret p=1.61e-44的聚类稳健p值\",\"结论行逐项给出5%显著性判断：三者均显著\",\"sample_size=4185、n_stocks=30、r2=0.2701均已报告\",\"结论含稳健推断结论与VIF、JB、BP诊断结果\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，输出含三个解释变量聚类稳健p值、显著性判断、有效观测数、股票数与R²及稳健推断结论。",
+          "decide_duration_ms": 999,
+          "contract_gate": {
+            "checked_at": "2026-12-24T19:02:51+08:00",
+            "contract": {
+              "stock_codes": [],
+              "excluded_codes": [],
+              "periods": [
+                {
+                  "start_year": 2015,
+                  "start_month": 1,
+                  "end_year": 2026,
+                  "end_month": 11,
+                  "text": "2015-01~2026-11"
+                }
+              ],
+              "n_stocks": 30,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [],
+              "unit": "decimal",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 2,
+            "failed_count": 0
+          },
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:02:51+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：35 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:02:52+08:00",
+            "attempt_index": 1,
+            "passed_count": 35,
+            "failed_count": 0,
+            "partial_count": 1,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：35 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（409 字）",
+            "evidence": "所属模块：横截面回归与OLS诊断\n数据时间范围：2015年1月至2026年11月（月度面板，30只股票）\n所需字段：月份、股票代码、股票名称、收盘价、换手率_小数、流通股本_股、指数代码\n方法：月度简单收益率；自然对数；混合 OLS；按股票…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 586 字",
+            "evidence": "模型设定：ret_it = α + β1*换手率_it + β2*ln(流通市值)_it + β3*市场收益率_t + ε_it，混合OLS，按股票代码聚类稳健标准误，显著性水平5%。\n样本期：2015-02 至 2026-11；有效观测数：4185；股票数：30。\n换手率：系数=1.500，聚类稳健标准误=0.298",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：market（市场收益）",
+            "status": "passed",
+            "expected": "数据含指数收益/指数代码/指数收盘，或代码里由指数行情计算",
+            "actual": "找到指数代码/指数收盘/指数名称，或代码里对指数行情做了收益计算",
+            "evidence": "现有列：月份、股票代码、股票名称、收盘价、换手率_小数、流通股本_股、指数代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：size（市值）",
+            "status": "passed",
+            "expected": "数据里可直接用市值，或可由收盘价×流通股本派生",
+            "actual": "数据含市值列，或同时含收盘价与流通股本（可派生），或代码里有市值派生",
+            "evidence": "现有列：月份、股票代码、股票名称、收盘价、换手率_小数、流通股本_股、指数代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（str）",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：指数代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "143/143 个非空，1 个不同值",
+            "evidence": "文件 Q065_沪深300月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：换手率_小数",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，4215 个不同值，范围 [9.91367e-05, 0.155395]",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，2829 个不同值，范围 [1.66, 1867.04]",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，143 个不同值",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：流通股本_股",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，551 个不同值，范围 [2.17244e+08, 3.19244e+11]",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，30 个不同值",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：R²（拟合优度）",
+            "status": "passed",
+            "expected": "实际输出 R²（拟合优度） 的数值",
+            "actual": "r2 = 0.27008166436414405",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：样本量",
+            "status": "passed",
+            "expected": "实际输出 样本量 的数值",
+            "actual": "sample_size = 4185",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=5.033、df=4183 得 p≈5.041e-07",
+            "actual": "上报 p=4.838e-07，绝对差 2.03e-08",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q065_30只股票月度面板.csv、Q065_沪深300月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本区间",
+            "status": "partial",
+            "expected": "只使用 2015-2015 年的样本",
+            "actual": "数据覆盖 2015-2026 年，代码里没有明显的区间筛选",
+            "evidence": "",
+            "message": "数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 4215",
+            "actual": "上报样本量 4185（数据 4215 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：样本期",
+            "status": "passed",
+            "expected": "2015-01~2026-11",
+            "actual": "代码包含起止年份/月份",
+            "evidence": "题面样本期 + 代码日期过滤",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "任务契约：股票数量",
+            "status": "passed",
+            "expected": "30 只",
+            "actual": "n_stocks=30",
+            "evidence": "RESULT_JSON",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、scipy、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "92 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 92 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：内部一致性：t = 系数/标准误",
+            "status": "passed",
+            "expected": "t 与系数、标准误自洽",
+            "actual": "核对 1 组",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "passed",
+            "expected": "代码中体现聚类标准误",
+            "actual": "已体现",
+            "evidence": "规则 8.3",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 46 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 35,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "样本区间：数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:02:52+08:00",
+        "duration_ms": 42,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q065_30只股票月度面板.csv",
+          "Q065_沪深300月度收盘价.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 14299,
+      "retries": 0,
+      "started_at": "2026-12-24T19:02:37+08:00",
+      "finished_at": "2026-12-24T19:02:50+08:00",
+      "final_answer": "模型设定：ret_it = α + β1*换手率_it + β2*ln(流通市值)_it + β3*市场收益率_t + ε_it，混合OLS，按股票代码聚类稳健标准误，显著性水平5%。\n样本期：2015-02 至 2026-11；有效观测数：4185；股票数：30。\n换手率：系数=1.500，聚类稳健标准误=0.298，t=5.03，p=0.0000，5%水平显著。\nln(流通市值)：系数=0.006，聚类稳健标准误=0.002，t=3.90，p=0.0001，5%水平显著。\n市场收益率：系数=0.810，聚类稳健标准误=0.058，t=14.00，p=0.0000，5%水平显著。\nR²=0.2701，调整R²=0.2696，F=113.02（p=0.0000）。\n稳健推断结论：在按股票代码聚类稳健标准误下，5%显著性判断为：换手率显著、ln(流通市值)显著、市场收益率显著。\n诊断：VIF分别为换手率=1.23、ln_mv=1.23、mkt_ret=1.00；Jarque-Bera p=0.0000；Breusch-Pagan p=0.0000。\n数据处理声明：收益率首行缺失整行删除30行；连续变量按上下1%缩尾，影响观测数：{'ret': 84, '换手率_小数': 84, 'ln_mv': 84, 'mkt_ret': 58}；未自动剔除3σ异常值。\n\n关键指标（结构化结果）：\nbeta_换手率_小数：1.4996\nse_beta_换手率_小数：0.297975\nt_beta_换手率_小数：5.03262\np_beta_换手率_小数：4.83809e-07\nse_beta_hc1_换手率_小数：0.269342\np_beta_hc1_换手率_小数：2.5823e-08\nse_beta_classic_换手率_小数：0.186887\np_beta_classic_换手率_小数：1.31722e-15\nbeta_ln_mv：0.00615437\nse_beta_ln_mv：0.00157644\nt_beta_ln_mv：3.90396\np_beta_ln_mv：9.46326e-05\nse_beta_hc1_ln_mv：0.00132303\np_beta_hc1_ln_mv：3.29163e-06\nse_beta_classic_ln_mv：0.00125709\np_beta_classic_ln_mv：1.01639e-06\nbeta_mkt_ret：0.810097\nse_beta_mkt_ret：0.0578742\nt_beta_mkt_ret：13.9975\np_beta_mkt_ret：1.61351e-44\nse_beta_hc1_mkt_ret：0.023219\np_beta_hc1_mkt_ret：1.07407e-266\nse_beta_classic_mkt_ret：0.0213475\np_beta_classic_mkt_ret：4.7629e-271\nalpha：-0.162832\nse_alpha：0.0423968\nt_alpha：-3.84066\np_alpha：0.000122705\nr2：0.270082\nadj_r2：0.269558\nf_stat：113.018\nf_pvalue：4.23197e-16\nsample_size：4185\nn_stocks：30\nsample_start：2015-02\nsample_end：2026-11\njb_stat：558.952\njb_p：4.21833e-122\nbp_stat：389.154\nbp_p：4.94747e-84\nvif_const：1\nvif_换手率_小数：1.234\nvif_ln_mv：1.23058\nvif_mkt_ret：1.00334\nwinsor_affected_ret：84\nwinsor_affected_换手率_小数：84\nwinsor_affected_ln_mv：84\nwinsor_affected_mkt_ret：58",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "beta",
+          "raw_key": "beta_换手率_小数",
+          "label": "Beta（斜率/市场暴露）",
+          "value": 1.4995962227238082,
+          "text": "1.4995962227238082",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta",
+          "raw_key": "se_beta_换手率_小数",
+          "label": "Beta 标准误",
+          "value": 0.2979749698805619,
+          "text": "0.2979749698805619",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "t_beta_换手率_小数",
+          "label": "Beta 的 t 统计量",
+          "value": 5.032624798401341,
+          "text": "5.032624798401341",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta",
+          "raw_key": "p_beta_换手率_小数",
+          "label": "Beta 的 p 值",
+          "value": 4.838094479951829e-07,
+          "text": "4.838094479951829e-07",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "alpha",
+          "raw_key": "alpha",
+          "label": "Alpha（截距/超额收益）",
+          "value": -0.16283174702825245,
+          "text": "-0.16283174702825245",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "se_alpha",
+          "raw_key": "se_alpha",
+          "label": "Alpha 标准误",
+          "value": 0.04239684465516433,
+          "text": "0.04239684465516433",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_alpha",
+          "raw_key": "t_alpha",
+          "label": "Alpha 的 t 统计量",
+          "value": -3.840657208163675,
+          "text": "-3.840657208163675",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_alpha",
+          "raw_key": "p_alpha",
+          "label": "Alpha 的 p 值",
+          "value": 0.00012270536124659782,
+          "text": "0.00012270536124659782",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "r2",
+          "raw_key": "r2",
+          "label": "R²（拟合优度）",
+          "value": 0.27008166436414405,
+          "text": "0.27008166436414405",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "adj_r2",
+          "raw_key": "adj_r2",
+          "label": "调整 R²",
+          "value": 0.26955792482649565,
+          "text": "0.26955792482649565",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "f_stat",
+          "raw_key": "f_stat",
+          "label": "F 统计量",
+          "value": 113.01804372561298,
+          "text": "113.01804372561298",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 4185.0,
+          "text": "4185",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "jb_p",
+          "raw_key": "jb_p",
+          "label": "Jarque-Bera 检验 p 值",
+          "value": 4.2183271738483106e-122,
+          "text": "4.2183271738483106e-122",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "bp_p",
+          "raw_key": "bp_p",
+          "label": "Breusch-Pagan 检验 p 值",
+          "value": 4.947469004788185e-84,
+          "text": "4.947469004788185e-84",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean",
+          "label": "均值",
+          "value": 0.0108,
+          "text": "0.0108",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        },
+        {
+          "key": "std",
+          "raw_key": "std",
+          "label": "标准差",
+          "value": 0.0896,
+          "text": "0.0896",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        },
+        {
+          "key": "max",
+          "raw_key": "max",
+          "label": "最大值",
+          "value": 0.6182,
+          "text": "0.6182",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_hc1_换手率_小数",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.269342001548848,
+          "text": "0.269342001548848",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_hc1_换手率_小数",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 2.582295336244812e-08,
+          "text": "2.582295336244812e-08",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_hc1_ln_mv",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.0013230289626748062,
+          "text": "0.0013230289626748062",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_hc1_ln_mv",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 3.291629562044533e-06,
+          "text": "3.291629562044533e-06",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "se_beta_hc1_mkt_ret",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.02321896474695434,
+          "text": "0.02321896474695434",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "p_beta_hc1_mkt_ret",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 1.0740671605838216e-266,
+          "text": "1.0740671605838216e-266",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未明确是否缩尾；本脚本按上下1%对连续变量缩尾并声明影响观测数。",
+      "sample_size": 4185.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，输出含三个解释变量聚类稳健p值、显著性判断、有效观测数、股票数与R²及稳健推断结论。",
+        "evidence": [
+          "执行状态success，退出码0，stderr为空",
+          "RESULT_JSON给出换手率p=4.84e-07、ln_mv p=9.46e-05、mkt_ret p=1.61e-44的聚类稳健p值",
+          "结论行逐项给出5%显著性判断：三者均显著",
+          "sample_size=4185、n_stocks=30、r2=0.2701均已报告",
+          "结论含稳健推断结论与VIF、JB、BP诊断结果"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 999,
+        "usage": {
+          "prompt_tokens": 8604,
+          "completion_tokens": 162,
+          "total_tokens": 8766
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:02:50+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 5367,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，输出含三个解释变量聚类稳健p值、显著性判断、有效观测数、股票数与R²及稳健推断结论。\",\"evidence\":[\"执行状态success，退出码0，stderr为空\",\"RESULT_JSON给出换手率p=4.84e-07、ln_mv p=9.46e-05、mkt_ret p=1.61e-44的聚类稳健p值\",\"结论行逐项给出5%显著性判断：三者均显著\",\"sample_size=4185、n_stocks=30、r2=0.2701均已报告\",\"结论含稳健推断结论与VIF、JB、BP诊断结果\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:02:51+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:02:52+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q065_30只股票月度面板.csv",
+      "Q065_沪深300月度收盘价.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：35 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（409 字）",
+            "evidence": "所属模块：横截面回归与OLS诊断\n数据时间范围：2015年1月至2026年11月（月度面板，30只股票）\n所需字段：月份、股票代码、股票名称、收盘价、换手率_小数、流通股本_股、指数代码\n方法：月度简单收益率；自然对数；混合 OLS；按股票…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 586 字",
+            "evidence": "模型设定：ret_it = α + β1*换手率_it + β2*ln(流通市值)_it + β3*市场收益率_t + ε_it，混合OLS，按股票代码聚类稳健标准误，显著性水平5%。\n样本期：2015-02 至 2026-11；有效观测数：4185；股票数：30。\n换手率：系数=1.500，聚类稳健标准误=0.298",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：market（市场收益）",
+            "status": "passed",
+            "expected": "数据含指数收益/指数代码/指数收盘，或代码里由指数行情计算",
+            "actual": "找到指数代码/指数收盘/指数名称，或代码里对指数行情做了收益计算",
+            "evidence": "现有列：月份、股票代码、股票名称、收盘价、换手率_小数、流通股本_股、指数代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：size（市值）",
+            "status": "passed",
+            "expected": "数据里可直接用市值，或可由收盘价×流通股本派生",
+            "actual": "数据含市值列，或同时含收盘价与流通股本（可派生），或代码里有市值派生",
+            "evidence": "现有列：月份、股票代码、股票名称、收盘价、换手率_小数、流通股本_股、指数代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（str）",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 月份（str）",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：指数代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "143/143 个非空，1 个不同值",
+            "evidence": "文件 Q065_沪深300月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：换手率_小数",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，4215 个不同值，范围 [9.91367e-05, 0.155395]",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，2829 个不同值，范围 [1.66, 1867.04]",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，143 个不同值",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：流通股本_股",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，551 个不同值，范围 [2.17244e+08, 3.19244e+11]",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4215/4215 个非空，30 个不同值",
+            "evidence": "文件 Q065_30只股票月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：R²（拟合优度）",
+            "status": "passed",
+            "expected": "实际输出 R²（拟合优度） 的数值",
+            "actual": "r2 = 0.27008166436414405",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：样本量",
+            "status": "passed",
+            "expected": "实际输出 样本量 的数值",
+            "actual": "sample_size = 4185",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=5.033、df=4183 得 p≈5.041e-07",
+            "actual": "上报 p=4.838e-07，绝对差 2.03e-08",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q065_30只股票月度面板.csv、Q065_沪深300月度收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本区间",
+            "status": "partial",
+            "expected": "只使用 2015-2015 年的样本",
+            "actual": "数据覆盖 2015-2026 年，代码里没有明显的区间筛选",
+            "evidence": "",
+            "message": "数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 4215",
+            "actual": "上报样本量 4185（数据 4215 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "任务契约：样本期",
+            "status": "passed",
+            "expected": "2015-01~2026-11",
+            "actual": "代码包含起止年份/月份",
+            "evidence": "题面样本期 + 代码日期过滤",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "任务契约：股票数量",
+            "status": "passed",
+            "expected": "30 只",
+            "actual": "n_stocks=30",
+            "evidence": "RESULT_JSON",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、scipy、statsmodels",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "92 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 92 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：内部一致性：t = 系数/标准误",
+            "status": "passed",
+            "expected": "t 与系数、标准误自洽",
+            "actual": "核对 1 组",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "passed",
+            "expected": "代码中体现聚类标准误",
+            "actual": "已体现",
+            "evidence": "规则 8.3",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 46 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：模型设定",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：模型设定",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：估计方法",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：估计方法",
+            "actual": "代码/结论体现了估计方法",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回归表（课程格式）",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：回归表（课程格式）",
+            "actual": "已输出系数/回归结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：诊断结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：诊断结果",
+            "actual": "已输出诊断结果",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：经济解释",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：经济解释",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 35,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "样本区间：数据覆盖范围大于题目要求，代码未见区间筛选，结果可能包含额外样本"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:02:52+08:00",
+        "duration_ms": 42,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q065_30只股票月度面板.csv",
+          "Q065_沪深300月度收盘价.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 409,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 18045,
+        "avg_latency_ms": 4466
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 18045,
+          "latency_ms": 8932,
+          "max_latency_ms": 7933,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4466,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 18045 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 5367
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:02:52"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 35 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:02:37+08:00",
+  "started_at": "2026-12-24T19:02:37+08:00",
+  "finished_at": "2026-12-24T19:02:52+08:00",
+  "duration_ms": 15000,
+  "_id": "EXP20261224-0190"
+}

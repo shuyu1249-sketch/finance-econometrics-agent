@@ -1,0 +1,399 @@
+{
+  "kind": "real-online-model",
+  "model": "deepseek",
+  "experiment_id": "EXP20261223-0001",
+  "status": "partial",
+  "outcome": {
+    "code": "max_retries",
+    "label": "达到最大纠错次数仍未完成",
+    "tone": "bad",
+    "detail": "达到最大纠错次数仍未完成：DeepSeek"
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 71,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 1,
+      "max": 2,
+      "events": [
+        {
+          "round": 1,
+          "model_id": "deepseek",
+          "model_name": "DeepSeek",
+          "error_type": "data_structure",
+          "error_label": "数据结构/列名错误",
+          "reason": "独立校验发现变量/数据读取与真实数据不一致，需要重新检查数据结构与读取方案",
+          "evidence": "变量存在：ret_stock；独立重算一致：Beta（斜率/市场暴露）；独立重算一致：Beta 的 t 统计量；独立重算一致：F 统计量；规则核对：量域核对（7.5）",
+          "status": "succeeded",
+          "at": "2026-12-23T17:01:46+08:00",
+          "adjustment": {
+            "old_methods": [
+              "factor"
+            ],
+            "new_methods": [
+              "factor"
+            ],
+            "changes": [
+              "按真实列名重写数据读取与变量映射；缺列时明确报缺失，不得用近似列硬凑"
+            ],
+            "data_notes": [
+              "数据实际列名（只允许使用这些列，不得编造）：date、stock_ret、mkt_ret、rf",
+              "可用数值列：stock_ret、mkt_ret、rf"
+            ],
+            "extra_outputs": [],
+            "column_count": 4
+          },
+          "exec_status": "success",
+          "decision": "needs_revision",
+          "attempt_index": 4,
+          "finished_at": "2026-12-23T17:02:08+08:00"
+        }
+      ]
+    },
+    "runtime": {
+      "totals": {
+        "calls": 8,
+        "errors": 0,
+        "tokens": 60107,
+        "avg_latency_ms": 10488
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 8,
+          "ok": 8,
+          "errors": 0,
+          "tokens": 60107,
+          "latency_ms": 83911,
+          "max_latency_ms": 19232,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 10488,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 60107 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 14061
+      },
+      "queue": {
+        "queued": 0,
+        "running": 0,
+        "awaiting_input": 0
+      },
+      "generated_at": "2026-12-23T17:02:08"
+    }
+  },
+  "record_agent_core": {
+    "recorded": true,
+    "version": "agent-core-v1",
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "rounds": 0,
+      "questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "history": [],
+      "asked_at": "",
+      "checked_at": "2026-12-23T17:00:30"
+    },
+    "context": {
+      "enabled": false,
+      "reason": "原文 71 字符，未超过分块阈值 4000",
+      "source": "文本题目",
+      "total_chars": 71,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "chunks": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 1,
+      "max": 2,
+      "events": [
+        {
+          "round": 1,
+          "model_id": "deepseek",
+          "model_name": "DeepSeek",
+          "error_type": "data_structure",
+          "error_label": "数据结构/列名错误",
+          "reason": "独立校验发现变量/数据读取与真实数据不一致，需要重新检查数据结构与读取方案",
+          "evidence": "变量存在：ret_stock；独立重算一致：Beta（斜率/市场暴露）；独立重算一致：Beta 的 t 统计量；独立重算一致：F 统计量；规则核对：量域核对（7.5）",
+          "status": "succeeded",
+          "at": "2026-12-23T17:01:46+08:00",
+          "adjustment": {
+            "old_methods": [
+              "factor"
+            ],
+            "new_methods": [
+              "factor"
+            ],
+            "changes": [
+              "按真实列名重写数据读取与变量映射；缺列时明确报缺失，不得用近似列硬凑"
+            ],
+            "data_notes": [
+              "数据实际列名（只允许使用这些列，不得编造）：date、stock_ret、mkt_ret、rf",
+              "可用数值列：stock_ret、mkt_ret、rf"
+            ],
+            "extra_outputs": [],
+            "column_count": 4
+          },
+          "exec_status": "success",
+          "decision": "needs_revision",
+          "attempt_index": 4,
+          "finished_at": "2026-12-23T17:02:08+08:00"
+        }
+      ]
+    },
+    "runtime": {
+      "totals": {
+        "calls": 8,
+        "errors": 0,
+        "tokens": 60107,
+        "avg_latency_ms": 10488
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 8,
+          "ok": 8,
+          "errors": 0,
+          "tokens": 60107,
+          "latency_ms": 83911,
+          "max_latency_ms": 19232,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 10488,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 60107 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 14061
+      },
+      "queue": {
+        "queued": 0,
+        "running": 0,
+        "awaiting_input": 0
+      },
+      "context": {
+        "enabled": false,
+        "total_chars": 71,
+        "chunk_count": 0,
+        "threshold": null
+      },
+      "complexity": {
+        "task_types": [
+          "T3",
+          "T6",
+          "T7",
+          "T9"
+        ],
+        "methods": [
+          "factor"
+        ],
+        "data_files": 1,
+        "methods_count": 1
+      },
+      "generated_at": "2026-12-23T17:02:08"
+    },
+    "note": ""
+  },
+  "export_agent_core": {
+    "recorded": true,
+    "version": "agent-core-v1",
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "rounds": 0,
+      "questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "history": [],
+      "asked_at": "",
+      "checked_at": "2026-12-23T17:00:30"
+    },
+    "context": {
+      "enabled": false,
+      "reason": "原文 71 字符，未超过分块阈值 4000",
+      "source": "文本题目",
+      "total_chars": 71,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "chunks": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 1,
+      "max": 2,
+      "events": [
+        {
+          "round": 1,
+          "model_id": "deepseek",
+          "model_name": "DeepSeek",
+          "error_type": "data_structure",
+          "error_label": "数据结构/列名错误",
+          "reason": "独立校验发现变量/数据读取与真实数据不一致，需要重新检查数据结构与读取方案",
+          "evidence": "变量存在：ret_stock；独立重算一致：Beta（斜率/市场暴露）；独立重算一致：Beta 的 t 统计量；独立重算一致：F 统计量；规则核对：量域核对（7.5）",
+          "status": "succeeded",
+          "at": "2026-12-23T17:01:46+08:00",
+          "adjustment": {
+            "old_methods": [
+              "factor"
+            ],
+            "new_methods": [
+              "factor"
+            ],
+            "changes": [
+              "按真实列名重写数据读取与变量映射；缺列时明确报缺失，不得用近似列硬凑"
+            ],
+            "data_notes": [
+              "数据实际列名（只允许使用这些列，不得编造）：date、stock_ret、mkt_ret、rf",
+              "可用数值列：stock_ret、mkt_ret、rf"
+            ],
+            "extra_outputs": [],
+            "column_count": 4
+          },
+          "exec_status": "success",
+          "decision": "needs_revision",
+          "attempt_index": 4,
+          "finished_at": "2026-12-23T17:02:08+08:00"
+        }
+      ]
+    },
+    "runtime": {
+      "totals": {
+        "calls": 8,
+        "errors": 0,
+        "tokens": 60107,
+        "avg_latency_ms": 10488
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 8,
+          "ok": 8,
+          "errors": 0,
+          "tokens": 60107,
+          "latency_ms": 83911,
+          "max_latency_ms": 19232,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 10488,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 60107 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 14061
+      },
+      "queue": {
+        "queued": 0,
+        "running": 0,
+        "awaiting_input": 0
+      },
+      "context": {
+        "enabled": false,
+        "total_chars": 71,
+        "chunk_count": 0,
+        "threshold": null
+      },
+      "complexity": {
+        "task_types": [
+          "T3",
+          "T6",
+          "T7",
+          "T9"
+        ],
+        "methods": [
+          "factor"
+        ],
+        "data_files": 1,
+        "methods_count": 1
+      },
+      "generated_at": "2026-12-23T17:02:08"
+    },
+    "note": ""
+  },
+  "checked_at": "2026-12-23T17:02:17"
+}

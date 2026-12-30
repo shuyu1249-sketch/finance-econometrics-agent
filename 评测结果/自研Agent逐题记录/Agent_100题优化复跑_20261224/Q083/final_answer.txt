@@ -1,0 +1,37 @@
+1. 三组 Beta 范围：低Beta组 [0.3061, 0.8378]；中Beta组 [0.8385, 1.0004]；高Beta组 [1.0088, 1.3175]。
+2. 三组月均收益（对数收益复合，等权组合）：低Beta组 0.007074；中Beta组 0.006263；高Beta组 0.006206。
+3. 高低 Beta 组收益差（高-低）：-0.000868，配对 t 检验 t=-0.17，p=0.8664，在5%水平不显著。
+4. CAPM 横截面回归：Beta 系数=0.000（经典SE=0.005，HC1 SE=0.005），t=0.08，p=0.9329（HC1 p=0.9303），R²=0.0003，F=0.01。CAPM 预测 Beta 系数应为正且显著，实际不符合。
+
+关键指标（结构化结果）：
+n_stocks：30
+sample_size：84799
+sample_start：2015-01-06
+sample_end：2026-11-30
+beta_min_low：0.306148
+beta_max_low：0.837753
+beta_min_mid：0.838462
+beta_max_mid：1.00037
+beta_min_high：1.0088
+beta_max_high：1.31753
+mean_ret_low：0.00707356
+mean_ret_mid：0.00626295
+mean_ret_high：0.00620589
+ret_diff_high_low：-0.000867669
+ret_diff_t：-0.16856
+ret_diff_p：0.866383
+cs_beta_coef：0.00042138
+cs_beta_se_classic：0.00496109
+cs_beta_se_hc1：0.00477384
+cs_beta_t：0.0849368
+cs_beta_p：0.932916
+cs_beta_t_hc1：0.0882685
+cs_beta_p_hc1：0.930292
+cs_alpha：0.00629108
+cs_r2：0.000257586
+cs_adj_r2：-0.0354475
+cs_f_stat：0.00721427
+cs_f_p：0.932916
+vif_beta：1
+bp_stat：3.8826
+bp_p：0.048789

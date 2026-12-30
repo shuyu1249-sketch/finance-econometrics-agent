@@ -1,0 +1,25 @@
+{
+  "failed": [],
+  "partial": [
+    {
+      "name": "方法落地：面板数据模型",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "代码里有 面板数据模型 的实现痕迹（PanelOLS、PanelData、linearmodels…）",
+      "actual": "没有匹配到该模型的专用调用，但有通用估计调用 `sm.OLS`",
+      "message": "方法可能用了别的实现方式，需要人工确认",
+      "fatal": false
+    }
+  ],
+  "unverifiable": [
+    {
+      "name": "独立重算 CAPM",
+      "category": "calculation",
+      "status": "unverifiable",
+      "expected": "能从原始数据唯一确定因变量与市场因子并重算",
+      "actual": "数据里找不到市场收益/市场超额收益列（候选：mkt_excess、mkt_rf、rm_rf、market_excess、mkt_excess_ret…）",
+      "message": "数据不足或列名无法唯一对应，未做数值比较（不编造计算值）",
+      "fatal": false
+    }
+  ]
+}

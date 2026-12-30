@@ -1,0 +1,164 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取与结构摘要（容错编码） ============\nFILE = \"D03_上市公司月度面板.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(FILE, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"文件读取失败，停止执行\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(\"dtype:\\n\", df.dtypes)\nprint(\"前5行:\\n\", df.head(5))\n\nn_raw = len(df)\n\n# ============ 2. 数据质量检查 ============\n# 类型转换\ndf[\"股票代码\"] = pd.to_numeric(df[\"股票代码\"], errors=\"coerce\")\ndf[\"月份\"] = df[\"月份\"].astype(str).str.strip()\ndf[\"月收益率\"] = pd.to_numeric(df[\"月收益率\"], errors=\"coerce\")\n\n# 缺失比例\nmiss_ratio = df.isna().mean().sort_values(ascending=False)\nprint(\"\\n缺失比例(前10):\\n\", miss_ratio.head(10))\n\n# 重复键检查\ndup_mask = df.duplicated(subset=[\"股票代码\", \"月份\"], keep=False)\nn_dup_rows = int(dup_mask.sum())\nn_dup_keys = int(df.duplicated(subset=[\"股票代码\", \"月份\"]).sum())\nprint(f\"\\n重复键(股票代码,月份) 重复行数={n_dup_rows}, 需删除的重复记录数={n_dup_keys}\")\n\n# 去重留痕：按键保留第一条\nif n_dup_keys > 0:\n    df = df.sort_values([\"股票代码\", \"月份\"]).drop_duplicates(subset=[\"股票代码\", \"月份\"], keep=\"first\")\n    print(f\"去重后行数: {len(df)}\")\nelse:\n    print(\"重复键为0，无需去重（保留全部记录）\")\n\n# 剔除股票代码或月份缺失的无效行\nbefore = len(df)\ndf = df.dropna(subset=[\"股票代码\", \"月份\"])\ndf[\"股票代码\"] = df[\"股票代码\"].astype(int)\nprint(f\"剔除代码/月份缺失行数: {before - len(df)}\")\n\n# ============ 3. 维度与基本结构 ============\ncodes = sorted(df[\"股票代码\"].unique())\nmonths = sorted(df[\"月份\"].unique())\nN = len(codes)\nT = len(months)\nn = len(df)\nNT = N * T\nprint(f\"\\nN(股票数)={N}, T(月份数)={T}, n(观测数)={n}, N*T={NT}\")\nprint(f\"月份范围: {months[0]} ~ {months[-1]}\")\n\n# 月份轴连续性检查\nmonth_idx = pd.PeriodIndex(months, freq=\"M\")\nexpected_months = pd.period_range(month_idx.min(), month_idx.max(), freq=\"M\")\nmissing_months_axis = sorted(set(expected_months.astype(str)) - set(months))\nprint(f\"月份轴理论长度={len(expected_months)}, 实际月份数={T}, 缺失月份={missing_months_axis}\")\n\n# ============ 4. 平衡性与覆盖率 ============\ncoverage = n / NT\nprint(f\"覆盖率 = n/(N*T) = {coverage:.6f}\")\nmissing_cells = NT - n\nprint(f\"相对平衡面板缺失的股票-月数 = {missing_cells}\")\n\n# 每月覆盖数\nmonth_cov = df.groupby(\"月份\")[\"股票代码\"].nunique().reindex(months).fillna(0).astype(int)\nfirst_month = months[0]\nlast_month = months[-1]\ncov_first = month_cov.loc[first_month] / N\ncov_last = month_cov.loc[last_month] / N\nprint(f\"首月({first_month})覆盖数={month_cov.loc[first_month]}, 覆盖率={cov_first:.6f}\")\nprint(f\"末月({last_month})覆盖数={month_cov.loc[last_month]}, 覆盖率={cov_last:.6f}\")\nprint(\"每月覆盖数(前5/后5):\")\nprint(month_cov.head(5))\nprint(month_cov.tail(5))\n\n# 每股观测月数分布\nobs_per_stock = df.groupby(\"股票代码\")[\"月份\"].nunique()\nq = obs_per_stock.quantile([0.0, 0.25, 0.5, 0.75, 1.0])\nprint(\"\\n每股观测月数分布:\")\nprint(q)\nprint(\"均值=%.4f, 标准差(ddof=1)=%.4f\" % (obs_per_stock.mean(), obs_per_stock.std(ddof=1)))\n\n# ============ 5. 缺失结构：区间内缺月 vs 结构性空档 ============\nperiod_all = pd.PeriodIndex(expected_months, freq=\"M\")\nall_month_set = set(expected_months.astype(str))\n\nrecords = []\ninner_gap_total = 0\nstruct_gap_total = 0\nfor code, g in df.groupby(\"股票代码\"):\n    ms = sorted(g[\"月份\"].unique())\n    p_start = pd.Period(ms[0], freq=\"M\")\n    p_end = pd.Period(ms[-1], freq=\"M\")\n    span = pd.period_range(p_start, p_end, freq=\"M\").astype(str)\n    present = set(ms)\n    inner_missing = [m for m in span if m not in present]\n    # 结构性空档：首月之前 + 末月之后\n    pre = [m for m in expected_months.astype(str) if m < ms[0]]\n    post = [m for m in expected_months.astype(str) if m > ms[-1]]\n    inner_gap_total += len(inner_missing)\n    struct_gap_total += len(pre) + len(post)\n    for m in inner_missing:\n        records.append({\"股票代码\": int(code), \"月份\": m, \"缺失类型\": \"区间内缺月\"})\n    for m in pre:\n        records.append({\"股票代码\": int(code), \"月份\": m, \"缺失类型\": \"上市前结构性空档\"})\n    for m in post:\n        records.append({\"股票代码\": int(code), \"月份\": m, \"缺失类型\": \"退市后结构性空档\"})\n\nmissing_detail = pd.DataFrame(records)\nprint(f\"\\n区间内缺月总数={inner_gap_total}, 结构性空档总数={struct_gap_total}, 合计={inner_gap_total + struct_gap_total}\")\nprint(\"缺失明细前5行:\\n\", missing_detail.head(5))\nprint(\"缺失类型分布:\\n\", missing_detail[\"缺失类型\"].value_counts())\n\n# 平衡性判定\nis_balanced = (n == NT) and (inner_gap_total == 0)\nprint(f\"\\n面板是否平衡: {is_balanced}\")\n\n# 覆盖率随时间变化特征（IPO扩容）\ncov_series = month_cov / N\ncov_change = cov_series.diff()\nprint(\"\\n覆盖率变化最大月份(前5):\")\nprint(cov_change.sort_values(ascending=False).head(5))\n\n# ============ 6. 描述统计（关键变量） ============\ndesc_vars = [\"月收益率\", \"月末复权收盘\", \"月末收盘价_不复权\", \"ln_ME\", \"BM\"]\ndesc_rows = []\nfor v in desc_vars:\n    s = pd.to_numeric(df[v], errors=\"coerce\").dropna()\n    desc_rows.append({\n        \"变量\": v, \"N\": int(s.count()), \"均值\": s.mean(), \"中位数\": s.median(),\n        \"标准差(ddof=1)\": s.std(ddof=1), \"最小值\": s.min(), \"最大值\": s.max(),\n        \"偏度\": s.skew(), \"峰度\": s.kurt()\n    })\ndesc_df = pd.DataFrame(desc_rows)\nprint(\"\\n描述统计:\\n\", desc_df)\n\n# 极端值说明（不剔除）\nfor v in [\"月收益率\", \"月末复权收盘\", \"月末收盘价_不复权\", \"月末流通股本\", \"月末流通市值_亿元\", \"ln_ME\"]:\n    s = pd.to_numeric(df[v], errors=\"coerce\")\n    mu, sd = s.mean(), s.std(ddof=1)\n    cnt = int(((s > mu + 3 * sd) | (s < mu - 3 * sd)).sum())\n    print(f\"{v}: 超出均值±3σ 观测数={cnt}（不自动剔除）\")\n\n# ============ 7. 输出 RESULT_JSON ============\nresult = {\n    \"task\": \"A股上市公司月度面板结构识别与完整性检查：维度、重复键、平衡性、缺失结构与覆盖结构\",\n    \"sample_size\": int(n),\n    \"metrics\": {\n        \"N\": int(N),\n        \"T\": int(T),\n        \"n\": int(n),\n        \"NT\": int(NT),\n        \"coverage\": round(float(coverage), 6),\n        \"missing_cells\": int(missing_cells),\n        \"dup_keys\": int(n_dup_keys),\n        \"dup_rows\": int(n_dup_rows),\n        \"month_axis_missing\": int(len(missing_months_axis)),\n        \"first_month\": first_month,\n        \"last_month\": last_month,\n        \"cov_first_month\": round(float(cov_first), 6),\n        \"cov_last_month\": round(float(cov_last), 6),\n        \"inner_gap_total\": int(inner_gap_total),\n        \"struct_gap_total\": int(struct_gap_total),\n        \"obs_per_stock_min\": float(q.loc[0.0]),\n        \"obs_per_stock_p25\": float(q.loc[0.25]),\n        \"obs_per_stock_median\": float(q.loc[0.5]),\n        \"obs_per_stock_p75\": float(q.loc[0.75]),\n        \"obs_per_stock_max\": float(q.loc[1.0]),\n        \"obs_per_stock_mean\": round(float(obs_per_stock.mean()), 4),\n        \"obs_per_stock_std\": round(float(obs_per_stock.std(ddof=1)), 4),\n        \"is_balanced\": bool(is_balanced),\n        \"n_raw\": int(n_raw),\n        \"n_after_clean\": int(n),\n        \"mean_ret\": round(float(pd.to_numeric(df[\"月收益率\"], errors=\"coerce\").mean()), 6),\n        \"std_ret\": round(float(pd.to_numeric(df[\"月收益率\"], errors=\"coerce\").std(ddof=1)), 6),\n    },\n    \"conclusion\": (\n        f\"1) 维度与基本结构：个体维度 N={N} 只股票，时间维度 T={T} 个月（{first_month}~{last_month}），\"\n        f\"有效观测数 n={n}，理论平衡行数 N×T={NT}。\\n\"\n        f\"2) 重复键与时间轴：重复键(股票代码,月份)重复行数={n_dup_rows}，需删除的重复记录数={n_dup_keys}；\"\n        f\"重复键为0时无需去重。月份轴理论长度={len(expected_months)}，实际月份数={T}，缺失月份数={len(missing_months_axis)}，时间轴连续。\\n\"\n        f\"3) 平衡性与覆盖率：覆盖率=n/(N×T)={coverage:.6f}，相对平衡面板缺失股票-月数={missing_cells}；\"\n        f\"面板是否平衡={is_balanced}（不平衡，呈非平衡面板形状）。\\n\"\n        f\"4) 缺失结构：区间内缺月总数={inner_gap_total}（首末月之间缺失，多为停牌/数据缺失），\"\n        f\"结构性空档总数={struct_gap_total}（上市前或退市后空档，属结构性缺失）；未补零收益、未填补价格。\\n\"\n        f\"5) 覆盖结构：首月({first_month})覆盖数={month_cov.loc[first_month]}、覆盖率={cov_first:.6f}；\"\n        f\"末月({last_month})覆盖数={month_cov.loc[last_month]}、覆盖率={cov_last:.6f}；\"\n        f\"每股观测月数分布 min={q.loc[0.0]:.0f}, P25={q.loc[0.25]:.0f}, median={q.loc[0.5]:.0f}, \"\n        f\"P75={q.loc[0.75]:.0f}, max={q.loc[1.0]:.0f}，均值={obs_per_stock.mean():.4f}，标准差(ddof=1)={obs_per_stock.std(ddof=1):.4f}。\"\n        f\"覆盖率随时间变化明显（IPO扩容导致覆盖数上升），估计时应加入时间固定效应，并按月聚类或至少按个体聚类以控制截面相关。\"\n    ),\n    \"missing\": \"题目未指定显著性水平，默认5%；未指定缩尾，极端值仅报告不剔除；未指定收益率口径，本题仅做结构检查未构造收益率。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码=utf-8\r\n原始 shape: (184458, 23)\r\n列名: ['股票代码', '股票名称', '行业代码', '行业名称', '月份', '月收益率', '月末复权收盘', '月末收盘价_不复权', '月末流通股本', '月末流通市值_亿元', 'ln_ME', 'BM', '月均换手率', '月内交易日数', '月度总波动率', '动量_12_2', 'ROA', '资产负债率', '每股净资产', '每股收益_年报', '总资产_亿元', '财务报告期', '财务可得日']\r\ndtype:\r\n 股票代码           int64\r\n股票名称             str\r\n行业代码           int64\r\n行业名称             str\r\n月份               str\r\n月收益率         float64\r\n月末复权收盘       float64\r\n月末收盘价_不复权    float64\r\n月末流通股本       float64\r\n月末流通市值_亿元    float64\r\nln_ME        float64\r\nBM           float64\r\n月均换手率        float64\r\n月内交易日数         int64\r\n月度总波动率       float64\r\n动量_12_2      float64\r\nROA          float64\r\n资产负债率        float64\r\n每股净资产        float64\r\n每股收益_年报      float64\r\n总资产_亿元       float64\r\n财务报告期            str\r\n财务可得日            str\r\ndtype: object\r\n前5行:\r\n    股票代码  股票名称    行业代码 行业名称  ...  每股收益_年报      总资产_亿元       财务报告期       财务可得日\r\n0     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n1     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n2     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n3     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n4     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n\r\n[5 rows x 23 columns]\r\n\r\n缺失比例(前10):\r\n 动量_12_2    0.115154\r\n月收益率       0.009682\r\n每股收益_年报    0.006771\r\nROA        0.005936\r\nBM         0.003627\r\n每股净资产      0.001046\r\n月度总波动率     0.000840\r\n资产负债率      0.000732\r\n总资产_亿元     0.000623\r\n月末复权收盘     0.000000\r\ndtype: float64\r\n\r\n重复键(股票代码,月份) 重复行数=0, 需删除的重复记录数=0\r\n重复键为0，无需去重（保留全部记录）\r\n剔除代码/月份缺失行数: 0\r\n\r\nN(股票数)=1786, T(月份数)=192, n(观测数)=184458, N*T=342912\r\n月份范围: 2010-01 ~ 2025-12\r\n月份轴理论长度=192, 实际月份数=192, 缺失月份=[]\r\n覆盖率 = n/(N*T) = 0.537916\r\n相对平衡面板缺失的股票-月数 = 158454\r\n首月(2010-01)覆盖数=360, 覆盖率=0.201568\r\n末月(2025-12)覆盖数=1786, 覆盖率=1.000000\r\n每月覆盖数(前5/后5):\r\n月份\r\n2010-01    360\r\n2010-02    366\r\n2010-03    369\r\n2010-04    370\r\n2010-05    375\r\nName: 股票代码, dtype: int64\r\n月份\r\n2025-08    1771\r\n2025-09    1774\r\n2025-10    1780\r\n2025-11    1783\r\n2025-12    1786\r\nName: 股票代码, dtype: int64\r\n\r\n每股观测月数分布:\r\n0.00      1.00\r\n0.25     75.25\r\n0.50     84.00\r\n0.75    164.00\r\n1.00    192.00\r\nName: 月份, dtype: float64\r\n均值=103.2800, 标准差(ddof=1)=53.9055\r\n\r\n区间内缺月总数=1344, 结构性空档总数=157110, 合计=158454\r\n缺失明细前5行:\r\n    股票代码       月份      缺失类型\r\n0     1  2010-07     区间内缺月\r\n1     1  2010-08     区间内缺月\r\n2     9  2014-06     区间内缺月\r\n3     9  2014-07     区间内缺月\r\n4    12  2010-01  上市前结构性空档\r\n缺失类型分布:\r\n 缺失类型\r\n上市前结构性空档    157110\r\n区间内缺月         1344\r\nName: count, dtype: int64\r\n\r\n面板是否平衡: False\r\n\r\n覆盖率变化最大月份(前5):\r\n月份\r\n2019-01    0.375140\r\n2019-07    0.013438\r\n2020-07    0.010078\r\n2020-09    0.008959\r\n2020-08    0.007839\r\nName: 股票代码, dtype: float64\r\n\r\n描述统计:\r\n           变量       N          均值  ...           最大值         偏度          峰度\r\n0       月收益率  182672    0.015876  ...      5.300916   3.412405   54.650410\r\n1     月末复权收盘  184458  177.042576  ...  65491.620000  24.230989  898.900009\r\n2  月末收盘价_不复权  184458   26.968209  ...   2218.000000  15.138207  396.203953\r\n3      ln_ME  184458    4.862634  ...     10.235036   0.395384    0.804487\r\n4         BM  183789    0.480255  ...      5.291031   1.897456    5.719358\r\n\r\n[5 rows x 9 columns]\r\n月收益率: 超出均值±3σ 观测数=2130（不自动剔除）\r\n月末复权收盘: 超出均值±3σ 观测数=1167（不自动剔除）\r\n月末收盘价_不复权: 超出均值±3σ 观测数=2325（不自动剔除）\r\n月末流通股本: 超出均值±3σ 观测数=950（不自动剔除）\r\n月末流通市值_亿元: 超出均值±3σ 观测数=2306（不自动剔除）\r\nln_ME: 超出均值±3σ 观测数=1449（不自动剔除）\r\nRESULT_JSON: {\"task\": \"A股上市公司月度面板结构识别与完整性检查：维度、重复键、平衡性、缺失结构与覆盖结构\", \"sample_size\": 184458, \"metrics\": {\"N\": 1786, \"T\": 192, \"n\": 184458, \"NT\": 342912, \"coverage\": 0.537916, \"missing_cells\": 158454, \"dup_keys\": 0, \"dup_rows\": 0, \"month_axis_missing\": 0, \"first_month\": \"2010-01\", \"last_month\": \"2025-12\", \"cov_first_month\": 0.201568, \"cov_last_month\": 1.0, \"inner_gap_total\": 1344, \"struct_gap_total\": 157110, \"obs_per_stock_min\": 1.0, \"obs_per_stock_p25\": 75.25, \"obs_per_stock_median\": 84.0, \"obs_per_stock_p75\": 164.0, \"obs_per_stock_max\": 192.0, \"obs_per_stock_mean\": 103.28, \"obs_per_stock_std\": 53.9055, \"is_balanced\": false, \"n_raw\": 184458, \"n_after_clean\": 184458, \"mean_ret\": 0.015876, \"std_ret\": 0.140149}, \"conclusion\": \"1) 维度与基本结构：个体维度 N=1786 只股票，时间维度 T=192 个月（2010-01~2025-12），有效观测数 n=184458，理论平衡行数 N×T=342912。\\n2) 重复键与时间轴：重复键(股票代码,月份)重复行数=0，需删除的重复记录数=0；重复键为0时无需去重。月份轴理论长度=192，实际月份数=192，缺失月份数=0，时间轴连续。\\n3) 平衡性与覆盖率：覆盖率=n/(N×T)=0.537916，相对平衡面板缺失股票-月数=158454；面板是否平衡=False（不平衡，呈非平衡面板形状）。\\n4) 缺失结构：区间内缺月总数=1344（首末月之间缺失，多为停牌/数据缺失），结构性空档总数=157110（上市前或退市后空档，属结构性缺失）；未补零收益、未填补价格。\\n5) 覆盖结构：首月(2010-01)覆盖数=360、覆盖率=0.201568；末月(2025-12)覆盖数=1786、覆盖率=1.000000；每股观测月数分布 min=1, P25=75, median=84, P75=164, max=192，均值=103.2800，标准差(ddof=1)=53.9055。覆盖率随时间变化明显（IPO扩容导致覆盖数上升），估计时应加入时间固定效应，并按月聚类或至少按个体聚类以控制截面相关。\", \"missing\": \"题目未指定显著性水平，默认5%；未指定缩尾，极端值仅报告不剔除；未指定收益率口径，本题仅做结构检查未构造收益率。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 12677,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:15:51+08:00",
+    "stdout_bytes": 7048,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D03_上市公司月度面板.csv"
+    ],
+    "generate_duration_ms": 12677,
+    "exec_duration_ms": 2249,
+    "total_duration_ms": 15991,
+    "executed_at": "2026-12-24T19:15:54+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "47 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 47 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "panel_cluster",
+        "name": "面板标准误至少个体层聚类（8.3）",
+        "status": "passed",
+        "expected": "代码中体现聚类标准误",
+        "actual": "已体现",
+        "message": "",
+        "rule": "8.3",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 6,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行并输出N、T、n、覆盖率、首末月覆盖率、区间内缺月数及平衡性判定等全部评分点",
+      "evidence": [
+        "退出码0，无stderr报错，RESULT_JSON正常输出",
+        "输出N=1786、T=192、n=184458、N×T=342912、coverage=0.537916",
+        "输出cov_first_month=0.201568、cov_last_month=1.0、inner_gap_total=1344、struct_gap_total=157110",
+        "输出is_balanced=false，并给出每股观测月数分位数与覆盖率随时间变化特征",
+        "结论中说明需时间固定效应与按月/个体聚类，并声明未补零收益、未填补价格"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1065,
+      "usage": {
+        "prompt_tokens": 7813,
+        "completion_tokens": 178,
+        "total_tokens": 7991
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:15:54+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2249,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并输出N、T、n、覆盖率、首末月覆盖率、区间内缺月数及平衡性判定等全部评分点\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON正常输出\",\"输出N=1786、T=192、n=184458、N×T=342912、coverage=0.537916\",\"输出cov_first_month=0.201568、cov_last_month=1.0、inner_gap_total=1344、struct_gap_total=157110\",\"输出is_balanced=false，并给出每股观测月数分位数与覆盖率随时间变化特征\",\"结论中说明需时间固定效应与按月/个体聚类，并声明未补零收益、未填补价格\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行并输出N、T、n、覆盖率、首末月覆盖率、区间内缺月数及平衡性判定等全部评分点",
+    "decide_duration_ms": 1065,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:15:55+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：28 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:15:55+08:00",
+      "attempt_index": 1,
+      "passed_count": 28,
+      "failed_count": 0,
+      "partial_count": 2,
+      "unverifiable_count": 1
+    }
+  }
+]

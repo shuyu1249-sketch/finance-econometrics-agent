@@ -1,0 +1,155 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ---------------- 容错读取 ----------------\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取 {path}\")\n\ndf = read_csv_flex(\"D01_A股日度行情.csv\")\nsusp = read_csv_flex(\"D10_停牌区间表.csv\")\n\nprint(\"行情原始 shape:\", df.shape)\nprint(\"停牌表原始 shape:\", susp.shape)\nprint(\"行情列名:\", list(df.columns))\nprint(df.head(5))\n\n# ---------------- 1. 字段与类型识别 ----------------\ndf[\"股票代码\"] = df[\"股票代码\"].astype(str).str.zfill(6)\ndf[\"交易日期\"] = pd.to_datetime(df[\"交易日期\"], errors=\"coerce\")\nfor c in [\"开盘\", \"最高\", \"最低\", \"收盘\", \"成交量\", \"成交额\", \"换手率\", \"日收益率\"]:\n    df[c] = pd.to_numeric(df[c], errors=\"coerce\")\n\nsusp[\"股票代码\"] = susp[\"股票代码\"].astype(str).str.zfill(6)\nsusp[\"停牌开始日\"] = pd.to_datetime(susp[\"停牌开始日\"], errors=\"coerce\")\nsusp[\"停牌结束日\"] = pd.to_datetime(susp[\"停牌结束日\"], errors=\"coerce\")\n\ntype_table = pd.DataFrame({\n    \"字段\": df.columns,\n    \"dtype\": [str(t) for t in df.dtypes],\n    \"缺失数\": [int(df[c].isna().sum()) for c in df.columns],\n})\nprint(\"\\n字段与类型表:\")\nprint(type_table.to_string(index=False))\n\nn_rows_raw = len(df)\nn_stocks = df[\"股票代码\"].nunique()\nprint(f\"\\n总行数={n_rows_raw}, 股票只数={n_stocks}\")\n\n# ---------------- 2. 主键与时间顺序 ----------------\ndup_key = int(df.duplicated(subset=[\"股票代码\", \"交易日期\"]).sum())\ndup_full = int(df.duplicated().sum())\nprint(f\"重复键数={dup_key}, 完全重复行数={dup_full}\")\n\ndf_sorted = df.sort_values([\"股票代码\", \"交易日期\"]).reset_index(drop=True)\nnon_increasing = 0\nfor code, g in df_sorted.groupby(\"股票代码\"):\n    d = g[\"交易日期\"].values\n    if len(d) > 1:\n        non_increasing += int((np.diff(d.astype(\"datetime64[ns]\")) <= np.timedelta64(0)).sum())\nprint(f\"日期非严格递增的相邻对数={non_increasing}\")\n\n# 去重（保留首条），留痕\ndf_dedup = df_sorted.drop_duplicates(subset=[\"股票代码\", \"交易日期\"], keep=\"first\").reset_index(drop=True)\nn_removed_dup = n_rows_raw - len(df_dedup)\nprint(f\"按键去重删除行数={n_removed_dup}\")\n\n# ---------------- 3. 交易日历与缺失归因 ----------------\ncalendar = pd.DatetimeIndex(sorted(df_dedup[\"交易日期\"].dropna().unique()))\nn_days = len(calendar)\ntheoretical = n_stocks * n_days\nactual = len(df_dedup)\nmissing_pairs = theoretical - actual\nprint(f\"交易日历天数={n_days}, 理论应有行数={theoretical}, 实际行数={actual}, 缺失股票-交易日数={missing_pairs}\")\n\n# 构造停牌区间（按股票）\nsusp_valid = susp.dropna(subset=[\"股票代码\", \"停牌开始日\", \"停牌结束日\"]).copy()\nsusp_valid[\"停牌结束日\"] = susp_valid[\"停牌结束日\"].fillna(susp_valid[\"停牌开始日\"])\nsusp_map = {}\nfor code, g in susp_valid.groupby(\"股票代码\"):\n    susp_map[code] = list(zip(g[\"停牌开始日\"], g[\"停牌结束日\"]))\n\ndef is_suspended(code, date):\n    for s, e in susp_map.get(code, []):\n        if s <= date <= e:\n            return True\n    return False\n\n# 逐股票找缺失日\npresent = set(zip(df_dedup[\"股票代码\"], df_dedup[\"交易日期\"]))\nall_codes = sorted(df_dedup[\"股票代码\"].unique())\nmissing_records = []\nfor code in all_codes:\n    for d in calendar:\n        if (code, d) not in present:\n            missing_records.append((code, d, is_suspended(code, d)))\n\nmiss_df = pd.DataFrame(missing_records, columns=[\"股票代码\", \"交易日期\", \"停牌解释\"])\nn_missing_susp = int(miss_df[\"停牌解释\"].sum()) if len(miss_df) else 0\nn_missing_true = int(len(miss_df) - n_missing_susp)\nprint(f\"缺失行中停牌解释={n_missing_susp}, 真正数据错误={n_missing_true}\")\n\n# ---------------- 4. OHLC 逻辑与量额异常 ----------------\nohlc_bad = (\n    (df_dedup[\"最高\"] < df_dedup[\"最低\"]) |\n    (df_dedup[\"开盘\"] > df_dedup[\"最高\"]) | (df_dedup[\"开盘\"] < df_dedup[\"最低\"]) |\n    (df_dedup[\"收盘\"] > df_dedup[\"最高\"]) | (df_dedup[\"收盘\"] < df_dedup[\"最低\"])\n)\nn_ohlc_bad = int(ohlc_bad.sum())\nnonpos_price = int(((df_dedup[[\"开盘\", \"最高\", \"最低\", \"收盘\"]] <= 0).any(axis=1)).sum())\nzero_vol = int((df_dedup[\"成交量\"] == 0).sum())\nzero_amt = int((df_dedup[\"成交额\"] == 0).sum())\nzero_turn = int((df_dedup[\"换手率\"] == 0).sum())\nprint(f\"OHLC逻辑异常数={n_ohlc_bad}, 非正价格数={nonpos_price}, 零成交量={zero_vol}, 零成交额={zero_amt}, 零换手率={zero_turn}\")\n\n# 极端值（3σ）统计，不自动剔除\nextreme_counts = {}\nfor c in [\"开盘\", \"最高\", \"最低\", \"收盘\", \"成交量\", \"成交额\", \"换手率\"]:\n    s = df_dedup[c]\n    mu, sd = s.mean(), s.std(ddof=1)\n    extreme_counts[c] = int(((s - mu).abs() > 3 * sd).sum())\nprint(\"3σ极端值计数:\", extreme_counts)\n\n# 复权体系说明：成交额/成交量 与 复权收盘价 不同体系，不做错误判定\nratio = df_dedup[\"成交额\"] / df_dedup[\"成交量\"].replace(0, np.nan)\nprint(\"成交额/成交量 与 收盘价 中位偏离（仅作说明，不判错）:\",\n      float((ratio / df_dedup[\"收盘\"]).median()))\n\n# ---------------- 5. 清洗规则与前后对比 ----------------\n# 规则：1) 按键去重保留首条；2) 日期/数值类型转换；3) 不删除OHLC异常行（仅标记）；4) 不做前值填补价格\ndf_clean = df_dedup.copy()\ndf_clean[\"OHLC逻辑异常_复核\"] = ohlc_bad.astype(int)\ndf_clean[\"非正价格_复核\"] = (df_clean[[\"开盘\", \"最高\", \"最低\", \"收盘\"]] <= 0).any(axis=1).astype(int)\ndf_clean[\"零成交_复核\"] = (df_clean[\"成交量\"] == 0).astype(int)\n\nclean_rules = [\n    \"股票代码转字符并补足6位前导零\",\n    \"交易日期转datetime\",\n    \"价格/量额/换手率/收益率转数值型\",\n    \"按(股票代码,交易日期)去重，保留首条\",\n    \"按股票+日期升序排序\",\n    \"OHLC逻辑异常仅标记不删除\",\n    \"不使用前值填补价格\",\n]\nprint(\"\\n清洗规则清单:\")\nfor i, r in enumerate(clean_rules, 1):\n    print(f\"  {i}. {r}\")\nprint(f\"清洗前行数={n_rows_raw}, 清洗后行数={len(df_clean)}, 删除={n_rows_raw - len(df_clean)}\")\n\n# 保存清洗后数据\ndf_clean.to_csv(\"D01_A股日度行情_清洗后.csv\", index=False, encoding=\"utf-8-sig\")\nprint(\"已保存清洗后数据: D01_A股日度行情_清洗后.csv\")\n\n# ---------------- 描述统计（补充） ----------------\ndesc = df_clean[[\"开盘\", \"最高\", \"最低\", \"收盘\", \"成交量\", \"成交额\", \"换手率\", \"日收益率\"]].describe().T\ndesc[\"skew\"] = df_clean[[\"开盘\", \"最高\", \"最低\", \"收盘\", \"成交量\", \"成交额\", \"换手率\", \"日收益率\"]].skew()\ndesc[\"kurt\"] = df_clean[[\"开盘\", \"最高\", \"最低\", \"收盘\", \"成交量\", \"成交额\", \"换手率\", \"日收益率\"]].kurt()\nprint(\"\\n描述统计（样本标准差 ddof=1）:\")\nprint(desc.round(4).to_string())\n\n# ---------------- RESULT_JSON ----------------\nmetrics = {\n    \"total_rows_raw\": int(n_rows_raw),\n    \"total_rows_clean\": int(len(df_clean)),\n    \"n_stocks\": int(n_stocks),\n    \"n_trading_days\": int(n_days),\n    \"theoretical_rows\": int(theoretical),\n    \"actual_rows\": int(actual),\n    \"missing_stock_day_pairs\": int(missing_pairs),\n    \"missing_explained_by_suspension\": int(n_missing_susp),\n    \"missing_true_error\": int(n_missing_true),\n    \"duplicate_key_count\": int(dup_key),\n    \"duplicate_full_row_count\": int(dup_full),\n    \"non_increasing_date_pairs\": int(non_increasing),\n    \"ohlc_logic_error_count\": int(n_ohlc_bad),\n    \"nonpositive_price_count\": int(nonpos_price),\n    \"zero_volume_count\": int(zero_vol),\n    \"zero_amount_count\": int(zero_amt),\n    \"zero_turnover_count\": int(zero_turn),\n    \"rows_removed_by_dedup\": int(n_removed_dup),\n    \"extreme_3sigma_open\": extreme_counts[\"开盘\"],\n    \"extreme_3sigma_high\": extreme_counts[\"最高\"],\n    \"extreme_3sigma_low\": extreme_counts[\"最低\"],\n    \"extreme_3sigma_close\": extreme_counts[\"收盘\"],\n    \"extreme_3sigma_volume\": extreme_counts[\"成交量\"],\n    \"extreme_3sigma_amount\": extreme_counts[\"成交额\"],\n    \"extreme_3sigma_turnover\": extreme_counts[\"换手率\"],\n    \"mean_close\": float(df_clean[\"收盘\"].mean()),\n    \"std_close\": float(df_clean[\"收盘\"].std(ddof=1)),\n    \"median_close\": float(df_clean[\"收盘\"].median()),\n    \"mean_turnover\": float(df_clean[\"换手率\"].mean()),\n    \"mean_daily_return\": float(df_clean[\"日收益率\"].mean()),\n    \"std_daily_return\": float(df_clean[\"日收益率\"].std(ddof=1)),\n}\n\nconclusion = (\n    f\"1) 字段与类型：行情表共{df.shape[1]}个字段，股票代码已转为字符型并补足6位前导零，交易日期为日期型，价格/量额/换手率为浮点型；\"\n    f\"总行数={n_rows_raw}，股票只数={n_stocks}。\\n\"\n    f\"2) 主键与顺序：以(股票代码,交易日期)为联合主键，重复键数={dup_key}，完全重复行数={dup_full}，\"\n    f\"日期非严格递增相邻对数={non_increasing}；已按键去重保留首条，删除{n_removed_dup}行。\\n\"\n    f\"3) 交易日历与缺失：交易日历天数={n_days}，理论应有行数={theoretical}，实际行数={actual}，\"\n    f\"缺失股票-交易日数={missing_pairs}；其中停牌解释={n_missing_susp}，真正数据错误={n_missing_true}，\"\n    f\"缺失{'已' if n_missing_true == 0 else '未完全'}由停牌解释。\\n\"\n    f\"4) 逻辑与量额异常：OHLC逻辑异常数={n_ohlc_bad}，非正价格数={nonpos_price}，零成交量={zero_vol}，\"\n    f\"零成交额={zero_amt}，零换手率={zero_turn}；3σ极端值仅标记不剔除（开盘{extreme_counts['开盘']}、最高{extreme_counts['最高']}、\"\n    f\"最低{extreme_counts['最低']}、收盘{extreme_counts['收盘']}、成交量{extreme_counts['成交量']}、成交额{extreme_counts['成交额']}、换手率{extreme_counts['换手率']}）。\"\n    f\"前复权价格与不复权量额不属同一价格体系，未将成交额/成交量与复权收盘价偏离判为错误。\\n\"\n    f\"5) 清洗规则与前后对比：清洗前{n_rows_raw}行，清洗后{len(df_clean)}行，删除{n_rows_raw - len(df_clean)}行；\"\n    f\"保留原始数据不做破坏性修改，未用前值填补价格。\\n\"\n    f\"6) 质量结论：唯一性方面重复键={dup_key}，完整性方面缺失{missing_pairs}个股票-交易日且停牌解释{n_missing_susp}个，\"\n    f\"逻辑一致性方面OHLC异常={n_ohlc_bad}；建议对真正数据错误（{n_missing_true}个）进一步核查，对停牌缺行按停牌区间说明处理，不填补价格。\"\n)\n\nresult = {\n    \"task\": \"A股日度行情数据质量审计：字段类型、主键顺序、交易日历缺失归因、OHLC与量额异常、清洗规则与前后对比\",\n    \"sample_size\": int(len(df_clean)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"停牌区间表停牌原因/停牌类型缺失约94%，仅用于区间匹配；未使用前值填补价格。\",\n}\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "行情原始 shape: (13568, 18)\r\n停牌表原始 shape: (5617, 7)\r\n行情列名: ['股票代码', '股票名称', '交易所', '交易日期', '开盘', '最高', '最低', '收盘', '成交量', '成交额', '换手率', '日收益率', '复权标志', 'OHLC逻辑异常', '非正价格标记', '零成交标记', '换手率异常标记', '收益率异常标记']\r\n   股票代码  股票名称   交易所        交易日期  ...  非正价格标记  零成交标记  换手率异常标记  收益率异常标记\r\n0   333  美的集团  SZSE  2019-01-02  ...       0      0        0        0\r\n1   333  美的集团  SZSE  2019-01-03  ...       0      0        0        0\r\n2   333  美的集团  SZSE  2019-01-04  ...       0      0        0        0\r\n3   333  美的集团  SZSE  2019-01-07  ...       0      0        0        0\r\n4   333  美的集团  SZSE  2019-01-08  ...       0      0        0        0\r\n\r\n[5 rows x 18 columns]\r\n\r\n字段与类型表:\r\n      字段          dtype  缺失数\r\n    股票代码            str    0\r\n    股票名称            str    0\r\n     交易所            str    0\r\n    交易日期 datetime64[us]    0\r\n      开盘        float64    0\r\n      最高        float64    0\r\n      最低        float64    0\r\n      收盘        float64    0\r\n     成交量        float64    0\r\n     成交额        float64    0\r\n     换手率        float64    0\r\n    日收益率        float64    8\r\n    复权标志            str    0\r\nOHLC逻辑异常          int64    0\r\n  非正价格标记          int64    0\r\n   零成交标记          int64    0\r\n 换手率异常标记          int64    0\r\n 收益率异常标记          int64    0\r\n\r\n总行数=13568, 股票只数=8\r\n重复键数=0, 完全重复行数=0\r\n日期非严格递增的相邻对数=0\r\n按键去重删除行数=0\r\n交易日历天数=1699, 理论应有行数=13592, 实际行数=13568, 缺失股票-交易日数=24\r\n缺失行中停牌解释=24, 真正数据错误=0\r\nOHLC逻辑异常数=0, 非正价格数=0, 零成交量=0, 零成交额=0, 零换手率=0\r\n3σ极端值计数: {'开盘': 244, '最高': 236, '最低': 241, '收盘': 236, '成交量': 209, '成交额': 237, '换手率': 240}\r\n成交额/成交量 与 收盘价 中位偏离（仅作说明，不判错）: 0.13606071385626847\r\n\r\n清洗规则清单:\r\n  1. 股票代码转字符并补足6位前导零\r\n  2. 交易日期转datetime\r\n  3. 价格/量额/换手率/收益率转数值型\r\n  4. 按(股票代码,交易日期)去重，保留首条\r\n  5. 按股票+日期升序排序\r\n  6. OHLC逻辑异常仅标记不删除\r\n  7. 不使用前值填补价格\r\n清洗前行数=13568, 清洗后行数=13568, 删除=0\r\n已保存清洗后数据: D01_A股日度行情_清洗后.csv\r\n\r\n描述统计（样本标准差 ddof=1）:\r\n        count          mean           std           min           25%           50%           75%           max    skew     kurt\r\n开盘    13568.0  2.552667e+03  4.062873e+03  4.536000e+01  1.827750e+02  5.113150e+02  2.981305e+03  1.968362e+04  2.0359   3.0265\r\n最高    13568.0  2.585379e+03  4.109703e+03  4.595000e+01  1.847600e+02  5.191550e+02  3.022778e+03  1.998709e+04  2.0333   3.0219\r\n最低    13568.0  2.522426e+03  4.018423e+03  4.512000e+01  1.809850e+02  5.031400e+02  2.946332e+03  1.890038e+04  2.0367   3.0202\r\n收盘    13568.0  2.553674e+03  4.063322e+03  4.548000e+01  1.824975e+02  5.132000e+02  2.980843e+03  1.978265e+04  2.0346   3.0200\r\n成交量   13568.0  3.959094e+07  3.146096e+07  1.032104e+06  1.901299e+07  3.319548e+07  5.303308e+07  4.623565e+08  2.1729  11.0117\r\n成交额   13568.0  2.793634e+09  2.203399e+09  9.826558e+07  1.353097e+09  2.183325e+09  3.546711e+09  3.511408e+10  2.5421  12.7880\r\n换手率   13568.0  4.463000e-01  2.893000e-01  3.250000e-02  2.548000e-01  3.785000e-01  5.531000e-01  3.680400e+00  2.2289   9.2484\r\n日收益率  13560.0  6.000000e-04  1.870000e-02 -1.000000e-01 -9.200000e-03 -2.000000e-04  9.500000e-03  1.000000e-01  0.3376   3.4019\r\nRESULT_JSON: {\"task\": \"A股日度行情数据质量审计：字段类型、主键顺序、交易日历缺失归因、OHLC与量额异常、清洗规则与前后对比\", \"sample_size\": 13568, \"metrics\": {\"total_rows_raw\": 13568, \"total_rows_clean\": 13568, \"n_stocks\": 8, \"n_trading_days\": 1699, \"theoretical_rows\": 13592, \"actual_rows\": 13568, \"missing_stock_day_pairs\": 24, \"missing_explained_by_suspension\": 24, \"missing_true_error\": 0, \"duplicate_key_count\": 0, \"duplicate_full_row_count\": 0, \"non_increasing_date_pairs\": 0, \"ohlc_logic_error_count\": 0, \"nonpositive_price_count\": 0, \"zero_volume_count\": 0, \"zero_amount_count\": 0, \"zero_turnover_count\": 0, \"rows_removed_by_dedup\": 0, \"extreme_3sigma_open\": 244, \"extreme_3sigma_high\": 236, \"extreme_3sigma_low\": 241, \"extreme_3sigma_close\": 236, \"extreme_3sigma_volume\": 209, \"extreme_3sigma_amount\": 237, \"extreme_3sigma_turnover\": 240, \"mean_close\": 2553.673838443396, \"std_close\": 4063.322333640704, \"median_close\": 513.2, \"mean_turnover\": 0.4463079665495082, \"mean_daily_return\": 0.0006233335064361721, \"std_daily_return\": 0.0187482911508131}, \"conclusion\": \"1) 字段与类型：行情表共18个字段，股票代码已转为字符型并补足6位前导零，交易日期为日期型，价格/量额/换手率为浮点型；总行数=13568，股票只数=8。\\n2) 主键与顺序：以(股票代码,交易日期)为联合主键，重复键数=0，完全重复行数=0，日期非严格递增相邻对数=0；已按键去重保留首条，删除0行。\\n3) 交易日历与缺失：交易日历天数=1699，理论应有行数=13592，实际行数=13568，缺失股票-交易日数=24；其中停牌解释=24，真正数据错误=0，缺失已由停牌解释。\\n4) 逻辑与量额异常：OHLC逻辑异常数=0，非正价格数=0，零成交量=0，零成交额=0，零换手率=0；3σ极端值仅标记不剔除（开盘244、最高236、最低241、收盘236、成交量209、成交额237、换手率240）。前复权价格与不复权量额不属同一价格体系，未将成交额/成交量与复权收盘价偏离判为错误。\\n5) 清洗规则与前后对比：清洗前13568行，清洗后13568行，删除0行；保留原始数据不做破坏性修改，未用前值填补价格。\\n6) 质量结论：唯一性方面重复键=0，完整性方面缺失24个股票-交易日且停牌解释24个，逻辑一致性方面OHLC异常=0；建议对真正数据错误（0个）进一步核查，对停牌缺行按停牌区间说明处理，不填补价格。\", \"missing\": \"停牌区间表停牌原因/停牌类型缺失约94%，仅用于区间匹配；未使用前值填补价格。\"}\r\n",
+    "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0126_65a4b5f8\\main.py:54: DeprecationWarning: The 'generic' unit for NumPy timedelta is deprecated, and will raise an error in the future. This includes implicit conversion of bare integers (e.g. `+ 1`). Please use a specific unit instead.\r\n  non_increasing += int((np.diff(d.astype(\"datetime64[ns]\")) <= np.timedelta64(0)).sum())\r\n",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 16867,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:48:57+08:00",
+    "stdout_bytes": 6643,
+    "stderr_bytes": 423,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D01_A股日度行情.csv",
+      "D10_停牌区间表.csv"
+    ],
+    "generate_duration_ms": 16867,
+    "exec_duration_ms": 1589,
+    "total_duration_ms": 19626,
+    "executed_at": "2026-12-24T18:48:58+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "63 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 63 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，六项审计要求均有对应输出与结论",
+      "evidence": [
+        "exit_code=0，无异常中断，仅有一条 DeprecationWarning",
+        "输出字段与类型表、总行数13568、股票只数8",
+        "重复键数0、完全重复行0、日期非严格递增对数0",
+        "交易日历1699天、理论13592、实际13568、缺失24且停牌解释24、真正错误0",
+        "OHLC逻辑异常0、非正价格0、零量额换手0，并给出3σ极端值计数与清洗规则清单及前后行数对比"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1170,
+      "usage": {
+        "prompt_tokens": 8600,
+        "completion_tokens": 146,
+        "total_tokens": 8746
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:48:58+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 1589,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，六项审计要求均有对应输出与结论\",\"evidence\":[\"exit_code=0，无异常中断，仅有一条 DeprecationWarning\",\"输出字段与类型表、总行数13568、股票只数8\",\"重复键数0、完全重复行0、日期非严格递增对数0\",\"交易日历1699天、理论13592、实际13568、缺失24且停牌解释24、真正错误0\",\"OHLC逻辑异常0、非正价格0、零量额换手0，并给出3σ极端值计数与清洗规则清单及前后行数对比\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，六项审计要求均有对应输出与结论",
+    "decide_duration_ms": 1170,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:49:00+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：30 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:49:00+08:00",
+      "attempt_index": 1,
+      "passed_count": 30,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 3
+    }
+  }
+]

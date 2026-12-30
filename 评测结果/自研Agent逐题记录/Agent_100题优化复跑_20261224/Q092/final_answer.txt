@@ -1,0 +1,35 @@
+样本：2015-01-05 至 2026-11-30，日度差分后有效样本 2974 个交易日，8 个期限（3月/6月/1年/3年/5年/7年/10年/30年），单位基点(bp)。数据预处理：按日期升序、按键去重、缺失整行删除；3σ 极端值不剔除（仅报告）；标准化后做 PCA。KMO=0.8821，Bartlett chi2=16544.62（p=0），满足降维前提。1) 前三个主成分方差贡献率：PC1=57.49%，PC2=17.96%，PC3=7.20%。2) 累计方差贡献率：前1个=57.49%，前2个=75.45%，前3个=82.66%。3) 第一主成分主要载荷：收益率_7年:0.8913; 收益率_5年:0.8840; 收益率_10年:0.8710（各期限载荷同号且量级接近，为典型水平因子）。4) 经济含义：PC1 为水平因子（level），各期限同向变动，反映整体利率水平/货币政策与通胀预期；PC2 为斜率因子（slope），短端与长端载荷符号相反，反映收益率曲线陡峭化/平坦化，对应期限溢价与增长预期；PC3 为曲率因子（curvature），中端与两端载荷符号相反，反映曲线凸度变化，对应中期利率相对两端的偏离。
+
+关键指标（结构化结果）：
+sample_size：2974
+sample_start：2015-01-05
+sample_end：2026-11-30
+n_maturities：8
+eigenvalue_pc1：4.59958
+eigenvalue_pc2：1.43652
+eigenvalue_pc3：0.576303
+var_explained_pc1：0.574947
+var_explained_pc2：0.179566
+var_explained_pc3：0.0720379
+cum_var_explained_pc1：0.574947
+cum_var_explained_pc2：0.754513
+cum_var_explained_pc3：0.82655
+kmo：0.882096
+bartlett_chi2：16544.6
+bartlett_p：0
+pc1_loading_3m：0.444
+pc1_loading_6m：0.548734
+pc1_loading_1y：0.656926
+pc1_loading_3y：0.83133
+pc1_loading_5y：0.883973
+pc1_loading_7y：0.891339
+pc1_loading_10y：0.871014
+pc1_loading_30y：0.802565
+pc2_loading_3m：0.696634
+pc2_loading_30y：-0.321184
+pc3_loading_3m：0.457468
+pc3_loading_1y：-0.512949
+pc3_loading_5y：-0.0526395
+pc3_loading_10y：0.123012
+pc3_loading_30y：0.208364
+pc1_top3_loadings：收益率_7年:0.8913; 收益率_5年:0.8840; 收益率_10年:0.8710

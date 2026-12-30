@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ---------- 1. 读取（容错编码） ----------\npath = \"Q089_国债收益率曲线.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        used_enc = enc\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"无法读取 Q089_国债收益率曲线.csv\")\n\nprint(\"读取编码:\", used_enc)\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\nn_bad_date = int(df[\"日期\"].isna().sum())\ndf = df.dropna(subset=[\"日期\"]).copy()\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\nn_dup = int(df[\"日期\"].duplicated().sum())\nif n_dup > 0:\n    df = df.drop_duplicates(subset=[\"日期\"], keep=\"first\").reset_index(drop=True)\n\n# 交易日缺口检查（间隔 > 10 天视为明显缺口）\ngap_days = df[\"日期\"].diff().dt.days\nn_gaps = int((gap_days > 10).sum())\nprint(f\"日期解析失败行数: {n_bad_date}, 重复日期: {n_dup}, 明显间隔(>10天)处数: {n_gaps}\")\n# 说明：缺口不补齐（国债收益率曲线为交易日数据，节假日/停牌造成间隔），仅留痕\n\n# 缺失值处理：整行删除（本题数据缺失为0）\nn_missing_rows = int(df[[\"收益率_1年\", \"收益率_10年\"]].isna().any(axis=1).sum())\ndf = df.dropna(subset=[\"收益率_1年\", \"收益率_10年\"]).reset_index(drop=True)\nprint(f\"缺失整行删除数: {n_missing_rows}\")\n\n# ---------- 3. 变量构造：期限利差（单位：百分点，%），10年 - 1年 ----------\ndf[\"期限利差\"] = df[\"收益率_10年\"] - df[\"收益率_1年\"]\n\n# 极端值：3倍标准差以外不自动剔除，仅统计并说明（不做缩尾，保持原始口径）\nmu, sd = df[\"期限利差\"].mean(), df[\"期限利差\"].std(ddof=1)\nn_extreme = int(((df[\"期限利差\"] - mu).abs() > 3 * sd).sum())\nprint(f\"3倍标准差以外观测数: {n_extreme}（未剔除、未缩尾）\")\n\n# ---------- 4. 描述统计 ----------\ns = df[\"期限利差\"]\ndesc = {\n    \"mean\": float(s.mean()),\n    \"std\": float(s.std(ddof=1)),\n    \"min\": float(s.min()),\n    \"max\": float(s.max()),\n    \"median\": float(s.median()),\n    \"p25\": float(s.quantile(0.25)),\n    \"p75\": float(s.quantile(0.75)),\n    \"skew\": float(stats.skew(s, bias=False)),\n    \"kurtosis\": float(stats.kurtosis(s, bias=False)),\n}\nprint(\"期限利差描述统计（单位：百分点，样本标准差 ddof=1）:\")\nfor k, v in desc.items():\n    print(f\"  {k}: {v:.4f}\")\n\n# 相关系数（Pearson / Spearman）\npearson_r = float(np.corrcoef(df[\"收益率_1年\"], df[\"收益率_10年\"])[0, 1])\nspearman_r = float(stats.spearmanr(df[\"收益率_1年\"], df[\"收益率_10年\"]).statistic)\nprint(f\"1年与10年收益率 Pearson 相关: {pearson_r:.4f}, Spearman 相关: {spearman_r:.4f}\")\n\n# ---------- 5. 倒挂判定与时段识别 ----------\ndf[\"倒挂\"] = df[\"期限利差\"] < 0\nn_inv = int(df[\"倒挂\"].sum())\nn_total = int(len(df))\ninv_ratio = n_inv / n_total\n\n# 连续倒挂时段识别\ndf[\"倒挂段\"] = (df[\"倒挂\"] != df[\"倒挂\"].shift()).cumsum()\nsegments = []\nfor _, g in df[df[\"倒挂\"]].groupby(\"倒挂段\"):\n    segments.append({\n        \"start\": g[\"日期\"].iloc[0].strftime(\"%Y-%m-%d\"),\n        \"end\": g[\"日期\"].iloc[-1].strftime(\"%Y-%m-%d\"),\n        \"days\": int(len(g)),\n        \"min_spread\": float(g[\"期限利差\"].min()),\n    })\nsegments = sorted(segments, key=lambda x: -x[\"days\"])\nprint(f\"倒挂交易日数: {n_inv} / {n_total}，占比: {inv_ratio:.4%}\")\nprint(\"主要倒挂时段（按交易日数降序，前5）:\")\nfor seg in segments[:5]:\n    print(f\"  {seg['start']} ~ {seg['end']}，{seg['days']} 个交易日，最低利差 {seg['min_spread']:.4f}\")\n\n# ---------- 6. 结果输出 ----------\nmetrics = {\n    \"sample_size\": n_total,\n    \"sample_start\": df[\"日期\"].iloc[0].strftime(\"%Y-%m-%d\"),\n    \"sample_end\": df[\"日期\"].iloc[-1].strftime(\"%Y-%m-%d\"),\n    \"mean\": desc[\"mean\"],\n    \"std\": desc[\"std\"],\n    \"min\": desc[\"min\"],\n    \"max\": desc[\"max\"],\n    \"median\": desc[\"median\"],\n    \"p25\": desc[\"p25\"],\n    \"p75\": desc[\"p75\"],\n    \"skew\": desc[\"skew\"],\n    \"kurtosis\": desc[\"kurtosis\"],\n    \"corr_pearson_1y_10y\": pearson_r,\n    \"corr_spearman_1y_10y\": spearman_r,\n    \"inverted_days\": n_inv,\n    \"inverted_ratio\": float(inv_ratio),\n    \"n_inverted_segments\": len(segments),\n    \"longest_segment_days\": int(segments[0][\"days\"]) if segments else 0,\n    \"longest_segment_start\": segments[0][\"start\"] if segments else \"\",\n    \"longest_segment_end\": segments[0][\"end\"] if segments else \"\",\n    \"n_gaps_gt10d\": n_gaps,\n    \"n_extreme_3sd\": n_extreme,\n}\n\nseg_lines = []\nfor i, seg in enumerate(segments[:5], 1):\n    seg_lines.append(f\"  第{i}段：{seg['start']} 至 {seg['end']}，共 {seg['days']} 个交易日，期间最低利差 {seg['min_spread']:.4f} 个百分点\")\nseg_text = \"\\n\".join(seg_lines) if seg_lines else \"  无倒挂时段\"\n\nconclusion = (\n    f\"样本与口径：数据来源 Q089_国债收益率曲线.csv，样本期 {metrics['sample_start']} 至 {metrics['sample_end']}，\"\n    f\"有效交易日 {n_total} 个；期限利差 = 收益率_10年 − 收益率_1年，单位为百分点（%）；\"\n    f\"标准差为样本标准差（ddof=1）；缺失整行删除 {n_missing_rows} 行，重复日期 {n_dup} 处按键去重，\"\n    f\"日期间隔大于10天的缺口 {n_gaps} 处未补齐（交易日数据，节假日/停牌所致）；\"\n    f\"3倍标准差以外观测 {n_extreme} 个，未剔除、未缩尾。\\n\"\n    f\"1. 期限利差均值与标准差：均值 {desc['mean']:.4f} 个百分点，标准差 {desc['std']:.4f} 个百分点。\\n\"\n    f\"2. 期限利差最小值与最大值：最小值 {desc['min']:.4f} 个百分点，最大值 {desc['max']:.4f} 个百分点\"\n    f\"（中位数 {desc['median']:.4f}，P25 {desc['p25']:.4f}，P75 {desc['p75']:.4f}，偏度 {desc['skew']:.4f}，峰度 {desc['kurtosis']:.4f}）。\\n\"\n    f\"3. 倒挂交易日数与占比：倒挂（利差<0）交易日 {n_inv} 个，占全部 {n_total} 个交易日的 {inv_ratio:.4%}。\\n\"\n    f\"4. 主要倒挂时段：共识别 {len(segments)} 个连续倒挂时段，按交易日数降序前5段如下：\\n{seg_text}\\n\"\n    f\"补充：1年期与10年期收益率的 Pearson 相关系数 {pearson_r:.4f}，Spearman 相关系数 {spearman_r:.4f}。\"\n)\n\nresult = {\n    \"task\": \"计算1年期与10年期国债收益率期限利差，做描述统计并识别倒挂交易日与主要倒挂时段\",\n    \"sample_size\": n_total,\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平与缩尾口径；本题为描述统计，未涉及假设检验，故未使用显著性水平；极端值按规则未自动剔除、未缩尾。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取编码: utf-8\r\nshape: (2975, 3)\r\ncolumns: ['日期', '收益率_1年', '收益率_10年']\r\ndtypes:\r\n 日期             str\r\n收益率_1年     float64\r\n收益率_10年    float64\r\ndtype: object\r\n缺失比例:\r\n 日期         0.0\r\n收益率_1年     0.0\r\n收益率_10年    0.0\r\ndtype: float64\r\n           日期  收益率_1年  收益率_10年\r\n0  2015-01-05  3.2314   3.6251\r\n1  2015-01-06  3.2189   3.6353\r\n2  2015-01-07  3.1767   3.6408\r\n3  2015-01-08  3.1890   3.6415\r\n4  2015-01-09  3.1787   3.6348\r\n日期解析失败行数: 0, 重复日期: 0, 明显间隔(>10天)处数: 1\r\n缺失整行删除数: 0\r\n3倍标准差以外观测数: 53（未剔除、未缩尾）\r\n期限利差描述统计（单位：百分点，样本标准差 ddof=1）:\r\n  mean: 0.6004\r\n  std: 0.2479\r\n  min: -0.0724\r\n  max: 2.0199\r\n  median: 0.5875\r\n  p25: 0.4641\r\n  p75: 0.7146\r\n  skew: 1.3572\r\n  kurtosis: 5.3956\r\n1年与10年收益率 Pearson 相关: 0.9248, Spearman 相关: 0.9313\r\n倒挂交易日数: 10 / 2975，占比: 0.3361%\r\n主要倒挂时段（按交易日数降序，前5）:\r\n  2017-06-08 ~ 2017-06-21，10 个交易日，最低利差 -0.0724\r\nRESULT_JSON: {\"task\": \"计算1年期与10年期国债收益率期限利差，做描述统计并识别倒挂交易日与主要倒挂时段\", \"sample_size\": 2975, \"metrics\": {\"sample_size\": 2975, \"sample_start\": \"2015-01-05\", \"sample_end\": \"2026-11-30\", \"mean\": 0.6003731092436975, \"std\": 0.24786248840221867, \"min\": -0.07240000000000002, \"max\": 2.0199, \"median\": 0.5874999999999999, \"p25\": 0.46409999999999996, \"p75\": 0.7146000000000001, \"skew\": 1.3571908200645368, \"kurtosis\": 5.395560527750462, \"corr_pearson_1y_10y\": 0.9248050390438074, \"corr_spearman_1y_10y\": 0.9313284888747098, \"inverted_days\": 10, \"inverted_ratio\": 0.0033613445378151263, \"n_inverted_segments\": 1, \"longest_segment_days\": 10, \"longest_segment_start\": \"2017-06-08\", \"longest_segment_end\": \"2017-06-21\", \"n_gaps_gt10d\": 1, \"n_extreme_3sd\": 53}, \"conclusion\": \"样本与口径：数据来源 Q089_国债收益率曲线.csv，样本期 2015-01-05 至 2026-11-30，有效交易日 2975 个；期限利差 = 收益率_10年 − 收益率_1年，单位为百分点（%）；标准差为样本标准差（ddof=1）；缺失整行删除 0 行，重复日期 0 处按键去重，日期间隔大于10天的缺口 1 处未补齐（交易日数据，节假日/停牌所致）；3倍标准差以外观测 53 个，未剔除、未缩尾。\\n1. 期限利差均值与标准差：均值 0.6004 个百分点，标准差 0.2479 个百分点。\\n2. 期限利差最小值与最大值：最小值 -0.0724 个百分点，最大值 2.0199 个百分点（中位数 0.5875，P25 0.4641，P75 0.7146，偏度 1.3572，峰度 5.3956）。\\n3. 倒挂交易日数与占比：倒挂（利差<0）交易日 10 个，占全部 2975 个交易日的 0.3361%。\\n4. 主要倒挂时段：共识别 1 个连续倒挂时段，按交易日数降序前5段如下：\\n  第1段：2017-06-08 至 2017-06-21，共 10 个交易日，期间最低利差 -0.0724 个百分点\\n补充：1年期与10年期收益率的 Pearson 相关系数 0.9248，Spearman 相关系数 0.9313。\", \"missing\": \"题目未指定显著性水平与缩尾口径；本题为描述统计，未涉及假设检验，故未使用显著性水平；极端值按规则未自动剔除、未缩尾。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 6190,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:08:12+08:00",
+    "stdout_bytes": 3338,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q089_国债收益率曲线.csv"
+    ],
+    "generate_duration_ms": 6190,
+    "exec_duration_ms": 2760,
+    "total_duration_ms": 9820,
+    "executed_at": "2026-12-24T19:08:15+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "partial",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "无法读取 q089_国债收益率曲线.csv",
+        "message": "代码引用了未提供的文件：无法读取 q089_国债收益率曲线.csv",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "36 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 36 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "partial": 1,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 4,
+      "failed": 0,
+      "partial": 1,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行并输出均值、标准差、极值、倒挂天数占比及倒挂时段，覆盖全部评分点",
+      "evidence": [
+        "退出码0，stderr为空，成功读取2975行数据",
+        "输出期限利差均值0.6004、标准差0.2479、最小值-0.0724、最大值2.0199",
+        "输出倒挂交易日10个，占比0.3361%",
+        "输出主要倒挂时段2017-06-08至2017-06-21共10个交易日",
+        "RESULT_JSON含完整conclusion，逐条对应四个评分点"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 870,
+      "usage": {
+        "prompt_tokens": 6179,
+        "completion_tokens": 144,
+        "total_tokens": 6323
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:08:15+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2760,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并输出均值、标准差、极值、倒挂天数占比及倒挂时段，覆盖全部评分点\",\"evidence\":[\"退出码0，stderr为空，成功读取2975行数据\",\"输出期限利差均值0.6004、标准差0.2479、最小值-0.0724、最大值2.0199\",\"输出倒挂交易日10个，占比0.3361%\",\"输出主要倒挂时段2017-06-08至2017-06-21共10个交易日\",\"RESULT_JSON含完整conclusion，逐条对应四个评分点\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行并输出均值、标准差、极值、倒挂天数占比及倒挂时段，覆盖全部评分点",
+    "decide_duration_ms": 870,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:08:16+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：23 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:08:16+08:00",
+      "attempt_index": 1,
+      "passed_count": 23,
+      "failed_count": 0,
+      "partial_count": 2,
+      "unverifiable_count": 0
+    }
+  }
+]

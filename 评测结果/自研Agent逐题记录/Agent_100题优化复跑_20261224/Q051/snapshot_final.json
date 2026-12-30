@@ -1,0 +1,1154 @@
+{
+  "experiment_id": "EXP20261224-0176",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：相关性与投资组合\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、股票代码、股票名称、收盘价、流通股本_股\n方法：等权组合；流通市值加权；年化收益率；年化波动率；最大回撤\n完整题目：用五只股票构建等权组合与流通市值加权组合，比较年化收益、年化波动与最大回撤。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 等权组合年化收益、年化波动与最大回撤\n2. 市值加权组合年化收益、年化波动与最大回撤\n3. 两种组合的差异与结论\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_90256f5b",
+      "name": "Q051_五只股票日行情.csv",
+      "format": "csv",
+      "size": 786102,
+      "rows": 14311,
+      "cols": 5,
+      "columns": [
+        "日期",
+        "股票代码",
+        "股票名称",
+        "收盘价",
+        "流通股本_股"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T19:00:38+08:00",
+          "ended_at": "2026-12-24T19:00:38+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q051_五只股票日行情.csv：14311 行 × 5 列",
+          "started_at": "2026-12-24T19:00:38+08:00",
+          "ended_at": "2026-12-24T19:00:38+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T8 风险指标｜路径：完整规划（7 步）｜方法：研究设计与结论素养｜默认参数 6 项｜数据质量：Q051_五只股票日行情.csv：14311×5，问题 自动0/需声明1/需停止0",
+          "started_at": "2026-12-24T19:00:38+08:00",
+          "ended_at": "2026-12-24T19:00:38+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：148 行，耗时 6777 ms，7929 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:00:38+08:00",
+          "ended_at": "2026-12-24T19:00:45+08:00",
+          "duration_ms": 6782
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，1281 ms，输出 54 行",
+          "started_at": "2026-12-24T19:00:45+08:00",
+          "ended_at": "2026-12-24T19:00:46+08:00",
+          "duration_ms": 1281
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，输出含两种组合的年化收益、波动、最大回撤及差异结论",
+          "started_at": "2026-12-24T19:00:46+08:00",
+          "ended_at": "2026-12-24T19:00:47+08:00",
+          "duration_ms": 1264
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:00:47+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：25 项检查全部通过（题目识别为投资组合绩效；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:00:47+08:00",
+          "ended_at": "2026-12-24T19:00:47+08:00",
+          "duration_ms": 44
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（875 字，指标 7 项）；A14 运行记录已保存（EXP20261224-0176，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:00:47+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取与结构摘要（容错读取） ============\nFILE = \"Q051_五只股票日行情.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(FILE, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"文件读取失败，停止执行\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head())\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\ndf[\"流通股本_股\"] = pd.to_numeric(df[\"流通股本_股\"], errors=\"coerce\")\n\nn_before = len(df)\ndf = df.dropna(subset=[\"日期\", \"股票代码\", \"收盘价\", \"流通股本_股\"])\nprint(f\"缺失/非法行剔除：{n_before - len(df)} 行\")\n\n# 重复键去重（code+date），保留第一条并留痕\nn_dup = df.duplicated(subset=[\"股票代码\", \"日期\"]).sum()\ndf = df.drop_duplicates(subset=[\"股票代码\", \"日期\"], keep=\"first\")\nprint(f\"重复(code+date)去重：{n_dup} 行\")\n\ndf = df.sort_values([\"股票代码\", \"日期\"]).reset_index(drop=True)\n\n# 异常值检查（不自动剔除，仅报告）\nfor col in [\"收盘价\", \"流通股本_股\"]:\n    mu, sd = df[col].mean(), df[col].std()\n    n_out = int(((df[col] - mu).abs() > 3 * sd).sum())\n    print(f\"{col} 超出均值±3σ 的观测数：{n_out}（不剔除，未缩尾）\")\n\n# 时间连续性检查\ndates = pd.Series(sorted(df[\"日期\"].unique()))\ngaps = dates.diff().dt.days.dropna()\nprint(f\"交易日数：{len(dates)}，最大间隔天数：{gaps.max() if len(gaps) else 0}\")\n\n# ============ 3. 变量构造：对数收益率 ============\ndf[\"logp\"] = np.log(df[\"收盘价\"])\ndf[\"ret\"] = df.groupby(\"股票代码\")[\"logp\"].diff()\nn_before = len(df)\ndf = df.dropna(subset=[\"ret\"])\nprint(f\"首行收益率缺失剔除：{n_before - len(df)} 行\")\n\ncodes = sorted(df[\"股票代码\"].unique())\nprint(\"股票池：\", codes, \"数量：\", len(codes))\n\n# 描述统计（收益率）\ndesc = df[\"ret\"].describe()\nprint(\"收益率描述统计：\\n\", desc)\nprint(\"收益率偏度：%.4f，峰度：%.4f\" % (df[\"ret\"].skew(), df[\"ret\"].kurt()))\n\n# 相关矩阵\npivot_ret = df.pivot(index=\"日期\", columns=\"股票代码\", values=\"ret\").sort_index()\nprint(\"收益率相关矩阵：\\n\", pivot_ret.corr())\n\n# ============ 4. 组合构建 ============\n# 等权组合：每日等权平均收益率\new_ret = pivot_ret.mean(axis=1)\n\n# 流通市值加权组合：用前一日流通市值作为权重\ndf[\"mktcap\"] = df[\"收盘价\"] * df[\"流通股本_股\"]\npivot_cap = df.pivot(index=\"日期\", columns=\"股票代码\", values=\"mktcap\").sort_index()\nw_cap = pivot_cap.shift(1)  # 用前一日市值作为当日权重，避免前视\nw_cap = w_cap.div(w_cap.sum(axis=1), axis=0)\nvw_ret = (pivot_ret * w_cap).sum(axis=1, min_count=len(codes))\nvw_ret = vw_ret.dropna()\n\n# 对齐样本\ncommon_idx = ew_ret.index.intersection(vw_ret.index)\new_ret = ew_ret.loc[common_idx]\nvw_ret = vw_ret.loc[common_idx]\n\nANNUAL_FACTOR = 252  # 日频年化因子\n\n\ndef perf_metrics(r, annual_factor=ANNUAL_FACTOR):\n    r = r.dropna()\n    n = len(r)\n    cum = np.exp(r.cumsum())  # 对数收益累乘还原净值\n    total_ret = cum.iloc[-1] - 1.0\n    ann_ret = (1.0 + total_ret) ** (annual_factor / n) - 1.0\n    ann_vol = r.std(ddof=1) * np.sqrt(annual_factor)\n    running_max = cum.cummax()\n    drawdown = cum / running_max - 1.0\n    max_dd = drawdown.min()\n    return {\n        \"n\": n,\n        \"total_return\": float(total_ret),\n        \"annual_return\": float(ann_ret),\n        \"annual_vol\": float(ann_vol),\n        \"max_drawdown\": float(max_dd),\n    }\n\n\new_m = perf_metrics(ew_ret)\nvw_m = perf_metrics(vw_ret)\n\nprint(\"等权组合：\", ew_m)\nprint(\"市值加权组合：\", vw_m)\n\n# 差异\ndiff_ret = ew_m[\"annual_return\"] - vw_m[\"annual_return\"]\ndiff_vol = ew_m[\"annual_vol\"] - vw_m[\"annual_vol\"]\ndiff_dd = ew_m[\"max_drawdown\"] - vw_m[\"max_drawdown\"]\nprint(f\"差异（等权-市值加权）：年化收益 {diff_ret:.4f}，年化波动 {diff_vol:.4f}，最大回撤 {diff_dd:.4f}\")\n\n# ============ 5. 结果输出 ============\nmetrics = {\n    \"sample_size\": int(len(common_idx)),\n    \"sample_start\": str(common_idx.min().date()),\n    \"sample_end\": str(common_idx.max().date()),\n    \"n_stocks\": int(len(codes)),\n    \"annual_factor\": ANNUAL_FACTOR,\n    \"annual_return_ew\": round(ew_m[\"annual_return\"], 4),\n    \"annual_vol_ew\": round(ew_m[\"annual_vol\"], 4),\n    \"max_drawdown_ew\": round(ew_m[\"max_drawdown\"], 4),\n    \"total_return_ew\": round(ew_m[\"total_return\"], 4),\n    \"annual_return_vw\": round(vw_m[\"annual_return\"], 4),\n    \"annual_vol_vw\": round(vw_m[\"annual_vol\"], 4),\n    \"max_drawdown_vw\": round(vw_m[\"max_drawdown\"], 4),\n    \"total_return_vw\": round(vw_m[\"total_return\"], 4),\n    \"diff_annual_return\": round(diff_ret, 4),\n    \"diff_annual_vol\": round(diff_vol, 4),\n    \"diff_max_drawdown\": round(diff_dd, 4),\n    \"mean_ret\": round(float(df[\"ret\"].mean()), 6),\n    \"std_ret\": round(float(df[\"ret\"].std(ddof=1)), 6),\n    \"median_ret\": round(float(df[\"ret\"].median()), 6),\n}\n\nconclusion = (\n    f\"样本：{metrics['sample_start']} 至 {metrics['sample_end']}，{metrics['n_stocks']} 只股票，\"\n    f\"有效交易日 {metrics['sample_size']} 天，年化因子 {ANNUAL_FACTOR}，收益率取对数收益率，\"\n    f\"市值加权用前一日流通市值（收盘价×流通股本_股）作权重。\\n\"\n    f\"1. 等权组合：年化收益 {metrics['annual_return_ew']:.4f}（{metrics['annual_return_ew']*100:.2f}%），\"\n    f\"年化波动 {metrics['annual_vol_ew']:.4f}（{metrics['annual_vol_ew']*100:.2f}%），\"\n    f\"最大回撤 {metrics['max_drawdown_ew']:.4f}（{metrics['max_drawdown_ew']*100:.2f}%），\"\n    f\"区间累计收益 {metrics['total_return_ew']:.4f}。\\n\"\n    f\"2. 流通市值加权组合：年化收益 {metrics['annual_return_vw']:.4f}（{metrics['annual_return_vw']*100:.2f}%），\"\n    f\"年化波动 {metrics['annual_vol_vw']:.4f}（{metrics['annual_vol_vw']*100:.2f}%），\"\n    f\"最大回撤 {metrics['max_drawdown_vw']:.4f}（{metrics['max_drawdown_vw']*100:.2f}%），\"\n    f\"区间累计收益 {metrics['total_return_vw']:.4f}。\\n\"\n    f\"3. 差异（等权−市值加权）：年化收益差 {metrics['diff_annual_return']:.4f}，\"\n    f\"年化波动差 {metrics['diff_annual_vol']:.4f}，最大回撤差 {metrics['diff_max_drawdown']:.4f}。\"\n    f\"结论：{'等权组合' if diff_ret > 0 else '市值加权组合'}年化收益更高，\"\n    f\"{'等权组合' if diff_vol > 0 else '市值加权组合'}年化波动更大，\"\n    f\"{'等权组合' if diff_dd < 0 else '市值加权组合'}最大回撤更深（回撤为负值，越小越深）。\"\n    f\"数据处理：缺失/非法行剔除、重复(code+date)去重、首行收益率剔除；\"\n    f\"收盘价与流通股本_股存在超均值±3σ观测但未剔除、未缩尾；\"\n    f\"本结论仅为样本期内历史统计，不构成因果推断。\"\n)\n\nresult = {\n    \"task\": \"用五只股票构建等权组合与流通市值加权组合，比较年化收益、年化波动与最大回撤\",\n    \"sample_size\": metrics[\"sample_size\"],\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定年化因子，默认采用252个交易日；未指定缩尾，故未缩尾。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "读取成功，编码：utf-8\r\nshape: (14311, 5)\r\ncolumns: ['日期', '股票代码', '股票名称', '收盘价', '流通股本_股']\r\ndtypes:\r\n 日期            str\r\n股票代码          str\r\n股票名称          str\r\n收盘价       float64\r\n流通股本_股    float64\r\ndtype: object\r\n缺失比例:\r\n 日期        0.0\r\n股票代码      0.0\r\n股票名称      0.0\r\n收盘价       0.0\r\n流通股本_股    0.0\r\ndtype: float64\r\n前5行:\r\n            日期       股票代码  股票名称    收盘价        流通股本_股\r\n0  2015-01-05  600036.SH  招商银行  10.38  2.062894e+10\r\n1  2015-01-06  600036.SH  招商银行  10.22  2.062894e+10\r\n2  2015-01-07  600036.SH  招商银行  10.06  2.062894e+10\r\n3  2015-01-08  600036.SH  招商银行   9.69  2.062894e+10\r\n4  2015-01-09  600036.SH  招商银行   9.78  2.062894e+10\r\n缺失/非法行剔除：0 行\r\n重复(code+date)去重：0 行\r\n收盘价 超出均值±3σ 的观测数：242（不剔除，未缩尾）\r\n流通股本_股 超出均值±3σ 的观测数：0（不剔除，未缩尾）\r\n交易日数：2893，最大间隔天数：11.0\r\n首行收益率缺失剔除：5 行\r\n股票池： ['600036.SH', '600519.SH', '600900.SH', '601318.SH', '601899.SH'] 数量： 5\r\n收益率描述统计：\r\n count    14306.000000\r\nmean         0.000568\r\nstd          0.018917\r\nmin         -0.108214\r\n25%         -0.008683\r\n50%          0.000000\r\n75%          0.009200\r\nmax          0.098192\r\nName: ret, dtype: float64\r\n收益率偏度：0.1442，峰度：4.4349\r\n收益率相关矩阵：\r\n 股票代码       600036.SH  600519.SH  600900.SH  601318.SH  601899.SH\r\n股票代码                                                            \r\n600036.SH   1.000000   0.481996   0.348515   0.709617   0.281994\r\n600519.SH   0.481996   1.000000   0.268405   0.527662   0.215756\r\n600900.SH   0.348515   0.268405   1.000000   0.342537   0.133245\r\n601318.SH   0.709617   0.527662   0.342537   1.000000   0.338268\r\n601899.SH   0.281994   0.215756   0.133245   0.338268   1.000000\r\n等权组合： {'n': 2729, 'total_return': 4.140746400692689, 'annual_return': 0.1632076135821816, 'annual_vol': 0.1944975804978253, 'max_drawdown': -0.405134928916019}\r\n市值加权组合： {'n': 2729, 'total_return': 3.484186502583394, 'annual_return': 0.14862286806788405, 'annual_vol': 0.2130375220196812, 'max_drawdown': -0.462016263565422}\r\n差异（等权-市值加权）：年化收益 0.0146，年化波动 -0.0185，最大回撤 0.0569\r\nRESULT_JSON: {\"task\": \"用五只股票构建等权组合与流通市值加权组合，比较年化收益、年化波动与最大回撤\", \"sample_size\": 2729, \"metrics\": {\"sample_size\": 2729, \"sample_start\": \"2015-01-07\", \"sample_end\": \"2026-11-30\", \"n_stocks\": 5, \"annual_factor\": 252, \"annual_return_ew\": 0.1632, \"annual_vol_ew\": 0.1945, \"max_drawdown_ew\": -0.4051, \"total_return_ew\": 4.1407, \"annual_return_vw\": 0.1486, \"annual_vol_vw\": 0.213, \"max_drawdown_vw\": -0.462, \"total_return_vw\": 3.4842, \"diff_annual_return\": 0.0146, \"diff_annual_vol\": -0.0185, \"diff_max_drawdown\": 0.0569, \"mean_ret\": 0.000568, \"std_ret\": 0.018917, \"median_ret\": 0.0}, \"conclusion\": \"样本：2015-01-07 至 2026-11-30，5 只股票，有效交易日 2729 天，年化因子 252，收益率取对数收益率，市值加权用前一日流通市值（收盘价×流通股本_股）作权重。\\n1. 等权组合：年化收益 0.1632（16.32%），年化波动 0.1945（19.45%），最大回撤 -0.4051（-40.51%），区间累计收益 4.1407。\\n2. 流通市值加权组合：年化收益 0.1486（14.86%），年化波动 0.2130（21.30%），最大回撤 -0.4620（-46.20%），区间累计收益 3.4842。\\n3. 差异（等权−市值加权）：年化收益差 0.0146，年化波动差 -0.0185，最大回撤差 0.0569。结论：等权组合年化收益更高，市值加权组合年化波动更大，市值加权组合最大回撤更深（回撤为负值，越小越深）。数据处理：缺失/非法行剔除、重复(code+date)去重、首行收益率剔除；收盘价与流通股本_股存在超均值±3σ观测但未剔除、未缩尾；本结论仅为样本期内历史统计，不构成因果推断。\", \"missing\": \"题目未指定年化因子，默认采用252个交易日；未指定缩尾，故未缩尾。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 6777,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:00:45+08:00",
+          "stdout_bytes": 4285,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q051_五只股票日行情.csv"
+          ],
+          "generate_duration_ms": 6777,
+          "exec_duration_ms": 1281,
+          "total_duration_ms": 9322,
+          "executed_at": "2026-12-24T19:00:46+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "34 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 34 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，输出含两种组合的年化收益、波动、最大回撤及差异结论",
+            "evidence": [
+              "退出码0，stderr为空，RESULT_JSON正常输出",
+              "等权组合年化收益0.1632、年化波动0.1945、最大回撤-0.4051",
+              "市值加权组合年化收益0.1486、年化波动0.2130、最大回撤-0.4620",
+              "输出差异（年化收益0.0146、波动-0.0185、回撤0.0569）并给出结论",
+              "样本量2729、年化因子252、权重口径等参数均已说明"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1264,
+            "usage": {
+              "prompt_tokens": 6534,
+              "completion_tokens": 159,
+              "total_tokens": 6693
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:00:46+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 1281,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，输出含两种组合的年化收益、波动、最大回撤及差异结论\",\"evidence\":[\"退出码0，stderr为空，RESULT_JSON正常输出\",\"等权组合年化收益0.1632、年化波动0.1945、最大回撤-0.4051\",\"市值加权组合年化收益0.1486、年化波动0.2130、最大回撤-0.4620\",\"输出差异（年化收益0.0146、波动-0.0185、回撤0.0569）并给出结论\",\"样本量2729、年化因子252、权重口径等参数均已说明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，输出含两种组合的年化收益、波动、最大回撤及差异结论",
+          "decide_duration_ms": 1264,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:00:47+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：25 项检查全部通过（题目识别为投资组合绩效；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:00:47+08:00",
+            "attempt_index": 1,
+            "passed_count": 25,
+            "failed_count": 0,
+            "partial_count": 1,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：25 项检查全部通过（题目识别为投资组合绩效；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（305 字）",
+            "evidence": "所属模块：相关性与投资组合\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、股票代码、股票名称、收盘价、流通股本_股\n方法：等权组合；流通市值加权；年化收益率；年化波动率；最大回撤\n完整题目：用五只股票构建…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：投资组合绩效",
+            "status": "passed",
+            "expected": "代码里有 投资组合绩效 的实现痕迹",
+            "actual": "匹配到 `cummax`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 464 字",
+            "evidence": "样本：2015-01-07 至 2026-11-30，5 只股票，有效交易日 2729 天，年化因子 252，收益率取对数收益率，市值加权用前一日流通市值（收盘价×流通股本_股）作权重。\n1. 等权组合：年化收益 0.1632（16.32%），年化波动 0.1945（19.45%），最大回撤 -0.4051（-40.5",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：size（市值）",
+            "status": "passed",
+            "expected": "数据里可直接用市值，或可由收盘价×流通股本派生",
+            "actual": "数据含市值列，或同时含收盘价与流通股本（可派生），或代码里有市值派生",
+            "evidence": "现有列：日期、股票代码、股票名称、收盘价、流通股本_股",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（str）",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "14311/14311 个非空，7128 个不同值，范围 [2.16, 2189.44]",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "14311/14311 个非空，2893 个不同值",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：流通股本_股",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "14311/14311 个非空，37 个不同值，范围 [1.142e+09, 2.44682e+10]",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "14311/14311 个非空，5 个不同值",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：年化波动率",
+            "status": "passed",
+            "expected": "实际输出 年化波动率 的数值",
+            "actual": "annual_vol_ew = 0.1945",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：最大回撤",
+            "status": "passed",
+            "expected": "实际输出 最大回撤 的数值",
+            "actual": "max_drawdown_ew = -0.4051",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "独立重算组合绩效",
+            "status": "unverifiable",
+            "expected": "数据里有组合收益序列",
+            "actual": "没有找到可识别的收益列",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 14311",
+            "actual": "上报样本量 2729（数据 14311 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "34 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 34 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 17 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "上报指标 17 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "未给合理性说明",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          }
+        ],
+        "passed_count": 25,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "独立重算组合绩效：没有找到可识别的收益列",
+          "规则核对：输出要素：回测或合理性说明：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:00:47+08:00",
+        "duration_ms": 44,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q051_五只股票日行情.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 9322,
+      "retries": 0,
+      "started_at": "2026-12-24T19:00:38+08:00",
+      "finished_at": "2026-12-24T19:00:46+08:00",
+      "final_answer": "样本：2015-01-07 至 2026-11-30，5 只股票，有效交易日 2729 天，年化因子 252，收益率取对数收益率，市值加权用前一日流通市值（收盘价×流通股本_股）作权重。\n1. 等权组合：年化收益 0.1632（16.32%），年化波动 0.1945（19.45%），最大回撤 -0.4051（-40.51%），区间累计收益 4.1407。\n2. 流通市值加权组合：年化收益 0.1486（14.86%），年化波动 0.2130（21.30%），最大回撤 -0.4620（-46.20%），区间累计收益 3.4842。\n3. 差异（等权−市值加权）：年化收益差 0.0146，年化波动差 -0.0185，最大回撤差 0.0569。结论：等权组合年化收益更高，市值加权组合年化波动更大，市值加权组合最大回撤更深（回撤为负值，越小越深）。数据处理：缺失/非法行剔除、重复(code+date)去重、首行收益率剔除；收盘价与流通股本_股存在超均值±3σ观测但未剔除、未缩尾；本结论仅为样本期内历史统计，不构成因果推断。\n\n关键指标（结构化结果）：\nsample_size：2729\nsample_start：2015-01-07\nsample_end：2026-11-30\nn_stocks：5\nannual_factor：252\nannual_return_ew：0.1632\nannual_vol_ew：0.1945\nmax_drawdown_ew：-0.4051\ntotal_return_ew：4.1407\nannual_return_vw：0.1486\nannual_vol_vw：0.213\nmax_drawdown_vw：-0.462\ntotal_return_vw：3.4842\ndiff_annual_return：0.0146\ndiff_annual_vol：-0.0185\ndiff_max_drawdown：0.0569\nmean_ret：0.000568\nstd_ret：0.018917\nmedian_ret：0",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 2729.0,
+          "text": "2729",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "annual_return",
+          "raw_key": "annual_return_ew",
+          "label": "年化收益率",
+          "value": 0.1632,
+          "text": "0.1632",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "annual_vol",
+          "raw_key": "annual_vol_ew",
+          "label": "年化波动率",
+          "value": 0.1945,
+          "text": "0.1945",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max_drawdown",
+          "raw_key": "max_drawdown_ew",
+          "label": "最大回撤",
+          "value": -0.4051,
+          "text": "-0.4051",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean_ret",
+          "label": "均值",
+          "value": 0.000568,
+          "text": "0.000568",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std_ret",
+          "label": "标准差",
+          "value": 0.018917,
+          "text": "0.018917",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median_ret",
+          "label": "中位数",
+          "value": 0.0,
+          "text": "0.0",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定年化因子，默认采用252个交易日；未指定缩尾，故未缩尾。",
+      "sample_size": 2729.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，输出含两种组合的年化收益、波动、最大回撤及差异结论",
+        "evidence": [
+          "退出码0，stderr为空，RESULT_JSON正常输出",
+          "等权组合年化收益0.1632、年化波动0.1945、最大回撤-0.4051",
+          "市值加权组合年化收益0.1486、年化波动0.2130、最大回撤-0.4620",
+          "输出差异（年化收益0.0146、波动-0.0185、回撤0.0569）并给出结论",
+          "样本量2729、年化因子252、权重口径等参数均已说明"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1264,
+        "usage": {
+          "prompt_tokens": 6534,
+          "completion_tokens": 159,
+          "total_tokens": 6693
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:00:46+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 1281,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，输出含两种组合的年化收益、波动、最大回撤及差异结论\",\"evidence\":[\"退出码0，stderr为空，RESULT_JSON正常输出\",\"等权组合年化收益0.1632、年化波动0.1945、最大回撤-0.4051\",\"市值加权组合年化收益0.1486、年化波动0.2130、最大回撤-0.4620\",\"输出差异（年化收益0.0146、波动-0.0185、回撤0.0569）并给出结论\",\"样本量2729、年化因子252、权重口径等参数均已说明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:00:47+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:00:47+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q051_五只股票日行情.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：25 项检查全部通过（题目识别为投资组合绩效；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（305 字）",
+            "evidence": "所属模块：相关性与投资组合\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、股票代码、股票名称、收盘价、流通股本_股\n方法：等权组合；流通市值加权；年化收益率；年化波动率；最大回撤\n完整题目：用五只股票构建…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：投资组合绩效",
+            "status": "passed",
+            "expected": "代码里有 投资组合绩效 的实现痕迹",
+            "actual": "匹配到 `cummax`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 464 字",
+            "evidence": "样本：2015-01-07 至 2026-11-30，5 只股票，有效交易日 2729 天，年化因子 252，收益率取对数收益率，市值加权用前一日流通市值（收盘价×流通股本_股）作权重。\n1. 等权组合：年化收益 0.1632（16.32%），年化波动 0.1945（19.45%），最大回撤 -0.4051（-40.5",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：size（市值）",
+            "status": "passed",
+            "expected": "数据里可直接用市值，或可由收盘价×流通股本派生",
+            "actual": "数据含市值列，或同时含收盘价与流通股本（可派生），或代码里有市值派生",
+            "evidence": "现有列：日期、股票代码、股票名称、收盘价、流通股本_股",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（str）",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "14311/14311 个非空，7128 个不同值，范围 [2.16, 2189.44]",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "14311/14311 个非空，2893 个不同值",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：流通股本_股",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "14311/14311 个非空，37 个不同值，范围 [1.142e+09, 2.44682e+10]",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "14311/14311 个非空，5 个不同值",
+            "evidence": "文件 Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：年化波动率",
+            "status": "passed",
+            "expected": "实际输出 年化波动率 的数值",
+            "actual": "annual_vol_ew = 0.1945",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：最大回撤",
+            "status": "passed",
+            "expected": "实际输出 最大回撤 的数值",
+            "actual": "max_drawdown_ew = -0.4051",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "独立重算组合绩效",
+            "status": "unverifiable",
+            "expected": "数据里有组合收益序列",
+            "actual": "没有找到可识别的收益列",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q051_五只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 14311",
+            "actual": "上报样本量 2729（数据 14311 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "34 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 34 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 17 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "上报指标 17 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "未给合理性说明",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          }
+        ],
+        "passed_count": 25,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "独立重算组合绩效：没有找到可识别的收益列",
+          "规则核对：输出要素：回测或合理性说明：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:00:47+08:00",
+        "duration_ms": 44,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q051_五只股票日行情.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 305,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 14622,
+        "avg_latency_ms": 4020
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 14622,
+          "latency_ms": 8041,
+          "max_latency_ms": 6777,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4020,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 14622 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 1281
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:00:47"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 25 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:00:37+08:00",
+  "started_at": "2026-12-24T19:00:38+08:00",
+  "finished_at": "2026-12-24T19:00:47+08:00",
+  "duration_ms": 9000,
+  "_id": "EXP20261224-0176"
+}

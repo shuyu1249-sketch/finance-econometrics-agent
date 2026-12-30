@@ -1,0 +1,28 @@
+1) 数据对齐：按题目要求选取8只A股股票ETF（剔除黄金ETF与恒生中国企业ETF等非A股股票标的），按月份取共同月份，对齐后样本量79个月（2019-06至2025-12），因各ETF上市时间不同损失64个月；缺失不填0、不插值。
+2) 标准化与特征分解：对收益率做z-score标准化后基于相关矩阵用eigh分解，特征值降序排列。不标准化时协方差矩阵第一主成分解释比例为0.7262，标准化后为0.7302，说明不标准化会让高波动ETF主导第一主成分。
+3) 解释方差：PC1特征值=5.8418，解释比例=0.7302；PC2特征值=0.9317，解释比例=0.1165；累计解释达到80%所需主成分数=2；Kaiser准则（特征值>1）保留主成分数=1。
+4) 载荷解读：PC1载荷最大资产为华泰柏瑞沪深300ETF（载荷=0.9813），PC1载荷正号数=8、负号数=0，符号结构以同向为主，可解释为市场因子；PC2载荷最大资产为华泰柏瑞红利ETF（载荷=0.7146），PC2载荷正号数=5、负号数=3，符号分化明显，可解释为风格因子。
+5) 应用含义与边界：PC1解释比例=0.7302，说明A股内部ETF收益高度同向，通过换资产分散风险的空间有限；主成分符号可整体翻转，不具备天然因果含义。
+
+关键指标（结构化结果）：
+n_stocks：8
+sample_size：79
+months_lost：64
+eigenvalue_pc1：5.84184
+eigenvalue_pc2：0.931674
+explained_ratio_pc1：0.73023
+explained_ratio_pc2：0.116459
+cum_ratio_pc1：0.73023
+cum_ratio_pc2：0.846689
+n_components_80pct：2
+kaiser_n_components：1
+pc1_max_loading_asset：华泰柏瑞沪深300ETF
+pc1_max_loading_value：0.981295
+pc2_max_loading_asset：华泰柏瑞红利ETF
+pc2_max_loading_value：0.714573
+pc1_positive_loadings：8
+pc1_negative_loadings：0
+pc2_positive_loadings：5
+pc2_negative_loadings：3
+unstandardized_pc1_explained：0.726168
+standardized_pc1_explained：0.73023

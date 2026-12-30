@@ -1,0 +1,1115 @@
+{
+  "experiment_id": "EXP20261224-0216",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：债券与利率分析\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、收益率_5年\n方法：信用利差 = AAA中票收益率 − 国债收益率；描述统计；年度均值\n完整题目：计算5年期AAA中短期票据与同期限国债的信用利差，分析其水平、波动与阶段性变化。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 信用利差均值与标准差\n2. 信用利差最小值与最大值\n3. 各年度均值\n4. 阶段性变化结论\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_e8d0c698",
+      "name": "Q091_AAA中票5年期收益率.csv",
+      "format": "csv",
+      "size": 56149,
+      "rows": 2975,
+      "cols": 2,
+      "columns": [
+        "日期",
+        "收益率_5年"
+      ],
+      "missing": 0
+    },
+    {
+      "file_id": "file_b04440a7",
+      "name": "Q091_国债5年期收益率.csv",
+      "format": "csv",
+      "size": 56220,
+      "rows": 2975,
+      "cols": 2,
+      "columns": [
+        "日期",
+        "收益率_5年"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 2 个数据文件",
+          "started_at": "2026-12-24T19:08:18+08:00",
+          "ended_at": "2026-12-24T19:08:18+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q091_AAA中票5年期收益率.csv：2975 行 × 2 列；Q091_国债5年期收益率.csv：2975 行 × 2 列",
+          "started_at": "2026-12-24T19:08:18+08:00",
+          "ended_at": "2026-12-24T19:08:18+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验｜路径：完整规划（7 步）｜方法：统计基础与描述统计｜默认参数 6 项｜数据质量：Q091_AAA中票5年期收益率.csv：2975×2，问题 自动0/需声明1/需停止0；Q091_国债5年期收益率.csv：2975×2，问题 自动0/需声明1/需停止0",
+          "started_at": "2026-12-24T19:08:18+08:00",
+          "ended_at": "2026-12-24T19:08:18+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：142 行，耗时 6408 ms，7990 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:08:18+08:00",
+          "ended_at": "2026-12-24T19:08:25+08:00",
+          "duration_ms": 6429
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，2647 ms，输出 58 行",
+          "started_at": "2026-12-24T19:08:25+08:00",
+          "ended_at": "2026-12-24T19:08:28+08:00",
+          "duration_ms": 2647
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+          "started_at": "2026-12-24T19:08:28+08:00",
+          "ended_at": "2026-12-24T19:08:28+08:00",
+          "duration_ms": 730
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:08:28+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：23 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:08:28+08:00",
+          "ended_at": "2026-12-24T19:08:28+08:00",
+          "duration_ms": 15
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1689 字，指标 8 项）；A14 运行记录已保存（EXP20261224-0216，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:08:28+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ---------- 1. 容错读取 ----------\ndef read_csv_flex(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取 {path}\")\n\naaa = read_csv_flex(\"Q091_AAA中票5年期收益率.csv\")\ngov = read_csv_flex(\"Q091_国债5年期收益率.csv\")\n\nprint(\"AAA shape:\", aaa.shape, \"cols:\", list(aaa.columns), \"dtypes:\", aaa.dtypes.to_dict())\nprint(\"GOV shape:\", gov.shape, \"cols:\", list(gov.columns), \"dtypes:\", gov.dtypes.to_dict())\nprint(aaa.head(5))\nprint(gov.head(5))\n\n# ---------- 2. 数据质量检查 ----------\nfor name, df in [(\"AAA\", aaa), (\"GOV\", gov)]:\n    print(f\"[{name}] 缺失比例: {df.isna().mean().to_dict()}\")\n    print(f\"[{name}] 重复日期数: {df['日期'].duplicated().sum()}\")\n\n# 类型转换\nfor df in (aaa, gov):\n    df[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\n    df[\"收益率_5年\"] = pd.to_numeric(df[\"收益率_5年\"], errors=\"coerce\")\n\n# 按键去重（日期），保留第一条，留痕\nn_aaa0, n_gov0 = len(aaa), len(gov)\naaa = aaa.dropna(subset=[\"日期\"]).drop_duplicates(subset=[\"日期\"], keep=\"first\")\ngov = gov.dropna(subset=[\"日期\"]).drop_duplicates(subset=[\"日期\"], keep=\"first\")\nprint(f\"去重: AAA {n_aaa0}->{len(aaa)}, GOV {n_gov0}->{len(gov)}\")\n\n# 排序\naaa = aaa.sort_values(\"日期\").reset_index(drop=True)\ngov = gov.sort_values(\"日期\").reset_index(drop=True)\n\n# 时间连续性检查（间隔明显大于常规频率）\nfor name, df in [(\"AAA\", aaa), (\"GOV\", gov)]:\n    gaps = df[\"日期\"].diff().dt.days\n    big = int((gaps > 10).sum())\n    print(f\"[{name}] 间隔>10天的缺口数: {big}（不补齐，按交易日实际观测计算）\")\n\n# ---------- 3. 合并构造信用利差 ----------\nm = pd.merge(aaa[[\"日期\", \"收益率_5年\"]], gov[[\"日期\", \"收益率_5年\"]],\n             on=\"日期\", how=\"inner\", suffixes=(\"_aaa\", \"_gov\"))\nm = m.dropna(subset=[\"收益率_5年_aaa\", \"收益率_5年_gov\"]).sort_values(\"日期\").reset_index(drop=True)\nm[\"信用利差\"] = m[\"收益率_5年_aaa\"] - m[\"收益率_5年_gov\"]\n# 单位：百分点（%），原始收益率即为百分数口径\n\nprint(\"合并后样本量:\", len(m), \"起:\", m[\"日期\"].min().date(), \"止:\", m[\"日期\"].max().date())\nprint(m.head(5))\n\n# 极端值检查（3倍标准差，不剔除，仅说明）\ns = m[\"信用利差\"]\nmu, sd = s.mean(), s.std(ddof=1)\nout3 = int(((s - mu).abs() > 3 * sd).sum())\nprint(f\"3倍标准差外观测数: {out3}（不剔除、不缩尾，保留全部观测）\")\n\n# ---------- 4. 描述统计 ----------\ndesc = {\n    \"mean\": float(s.mean()),\n    \"std\": float(s.std(ddof=1)),\n    \"min\": float(s.min()),\n    \"max\": float(s.max()),\n    \"median\": float(s.median()),\n    \"p25\": float(s.quantile(0.25)),\n    \"p75\": float(s.quantile(0.75)),\n    \"skew\": float(s.skew()),\n    \"kurt\": float(s.kurt()),\n}\nprint(\"信用利差描述统计（单位：百分点，标准差 ddof=1）:\")\nfor k, v in desc.items():\n    print(f\"  {k}: {v:.4f}\")\n\n# 相关矩阵（AAA 与 国债 收益率）\ncorr_pearson = float(m[\"收益率_5年_aaa\"].corr(m[\"收益率_5年_gov\"], method=\"pearson\"))\ncorr_spearman = float(m[\"收益率_5年_aaa\"].corr(m[\"收益率_5年_gov\"], method=\"spearman\"))\nprint(f\"Pearson 相关: {corr_pearson:.4f}, Spearman 相关: {corr_spearman:.4f}\")\n\n# ---------- 5. 年度均值 ----------\nm[\"年份\"] = m[\"日期\"].dt.year\nyearly = m.groupby(\"年份\")[\"信用利差\"].agg([\"mean\", \"std\", \"min\", \"max\", \"count\"])\nprint(\"各年度信用利差均值（百分点）:\")\nfor y, row in yearly.iterrows():\n    print(f\"  {int(y)}: mean={row['mean']:.4f}, std={row['std']:.4f}, n={int(row['count'])}\")\n\n# 阶段性变化：按年度均值首末比较 + 峰谷\nyearly_mean = yearly[\"mean\"]\npeak_year = int(yearly_mean.idxmax())\ntrough_year = int(yearly_mean.idxmin())\nfirst_year = int(yearly_mean.index.min())\nlast_year = int(yearly_mean.index.max())\nchange_first_last = float(yearly_mean.iloc[-1] - yearly_mean.iloc[0])\n\n# 阶段划分：以年度均值相对全样本均值的偏离描述\noverall_mean = desc[\"mean\"]\nabove_years = [int(y) for y in yearly_mean.index if yearly_mean[y] > overall_mean]\nbelow_years = [int(y) for y in yearly_mean.index if yearly_mean[y] <= overall_mean]\n\nprint(f\"年度均值峰值年: {peak_year} ({yearly_mean.max():.4f}), 谷值年: {trough_year} ({yearly_mean.min():.4f})\")\nprint(f\"首末年变化: {change_first_last:.4f} 百分点\")\nprint(f\"高于全样本均值的年份: {above_years}\")\nprint(f\"低于/等于全样本均值的年份: {below_years}\")\n\n# ---------- 6. 汇总输出 ----------\nmetrics = {\n    \"sample_size\": int(len(m)),\n    \"sample_start\": str(m[\"日期\"].min().date()),\n    \"sample_end\": str(m[\"日期\"].max().date()),\n    \"mean\": desc[\"mean\"],\n    \"std\": desc[\"std\"],\n    \"min\": desc[\"min\"],\n    \"max\": desc[\"max\"],\n    \"median\": desc[\"median\"],\n    \"p25\": desc[\"p25\"],\n    \"p75\": desc[\"p75\"],\n    \"skew\": desc[\"skew\"],\n    \"kurt\": desc[\"kurt\"],\n    \"corr_pearson_aaa_gov\": corr_pearson,\n    \"corr_spearman_aaa_gov\": corr_spearman,\n    \"outliers_3sd_count\": out3,\n    \"peak_year\": peak_year,\n    \"peak_year_mean\": float(yearly_mean.max()),\n    \"trough_year\": trough_year,\n    \"trough_year_mean\": float(yearly_mean.min()),\n    \"change_first_last_year\": change_first_last,\n}\nfor y, row in yearly.iterrows():\n    metrics[f\"yearly_mean_{int(y)}\"] = float(row[\"mean\"])\n    metrics[f\"yearly_std_{int(y)}\"] = float(row[\"std\"])\n\nyearly_lines = \"；\".join([f\"{int(y)}年={row['mean']:.4f}\" for y, row in yearly.iterrows()])\n\nconclusion = (\n    f\"1. 信用利差均值与标准差：均值={desc['mean']:.4f}个百分点，标准差={desc['std']:.4f}个百分点\"\n    f\"（样本标准差，ddof=1，样本量n={len(m)}，区间{m['日期'].min().date()}至{m['日期'].max().date()}）。\\n\"\n    f\"2. 信用利差最小值与最大值：最小值={desc['min']:.4f}个百分点，最大值={desc['max']:.4f}个百分点；\"\n    f\"中位数={desc['median']:.4f}，P25={desc['p25']:.4f}，P75={desc['p75']:.4f}，偏度={desc['skew']:.4f}，峰度={desc['kurt']:.4f}。\\n\"\n    f\"3. 各年度均值（单位：百分点）：{yearly_lines}。\\n\"\n    f\"4. 阶段性变化结论：年度均值峰值出现在{peak_year}年（{yearly_mean.max():.4f}个百分点），\"\n    f\"谷值出现在{trough_year}年（{yearly_mean.min():.4f}个百分点）；\"\n    f\"样本首年（{first_year}年）至末年（{last_year}年）年度均值变化为{change_first_last:.4f}个百分点；\"\n    f\"高于全样本均值（{overall_mean:.4f}）的年份为{above_years}，低于或等于全样本均值的年份为{below_years}，\"\n    f\"显示信用利差存在明显的阶段性高低切换。\\n\"\n    f\"5. 数据处理说明：两文件按日期内连接合并，按键（日期）去重保留首条；\"\n    f\"时间序列存在间隔>10天的缺口共{int((m['日期'].diff().dt.days > 10).sum())}处，未补齐，按实际交易日观测计算；\"\n    f\"3倍标准差外观测{out3}个，未剔除、未缩尾；单位统一为百分点。\"\n)\n\nresult = {\n    \"task\": \"计算5年期AAA中票与同期限国债的信用利差，完成描述统计与年度均值分析\",\n    \"sample_size\": int(len(m)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平与缩尾要求，本题为描述统计，未涉及假设检验；未做缩尾，已声明。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "AAA shape: (2975, 2) cols: ['日期', '收益率_5年'] dtypes: {'日期': <StringDtype(storage='python', na_value=nan)>, '收益率_5年': dtype('float64')}\r\nGOV shape: (2975, 2) cols: ['日期', '收益率_5年'] dtypes: {'日期': <StringDtype(storage='python', na_value=nan)>, '收益率_5年': dtype('float64')}\r\n           日期  收益率_5年\r\n0  2015-01-05  4.8469\r\n1  2015-01-06  4.8169\r\n2  2015-01-07  4.7992\r\n3  2015-01-08  4.7992\r\n4  2015-01-09  4.7692\r\n           日期  收益率_5年\r\n0  2015-01-05  3.5220\r\n1  2015-01-06  3.5238\r\n2  2015-01-07  3.5001\r\n3  2015-01-08  3.5199\r\n4  2015-01-09  3.5212\r\n[AAA] 缺失比例: {'日期': 0.0, '收益率_5年': 0.0}\r\n[AAA] 重复日期数: 0\r\n[GOV] 缺失比例: {'日期': 0.0, '收益率_5年': 0.0}\r\n[GOV] 重复日期数: 0\r\n去重: AAA 2975->2975, GOV 2975->2975\r\n[AAA] 间隔>10天的缺口数: 1（不补齐，按交易日实际观测计算）\r\n[GOV] 间隔>10天的缺口数: 1（不补齐，按交易日实际观测计算）\r\n合并后样本量: 2975 起: 2015-01-05 止: 2026-11-30\r\n          日期  收益率_5年_aaa  收益率_5年_gov    信用利差\r\n0 2015-01-05      4.8469      3.5220  1.3249\r\n1 2015-01-06      4.8169      3.5238  1.2931\r\n2 2015-01-07      4.7992      3.5001  1.2991\r\n3 2015-01-08      4.7992      3.5199  1.2793\r\n4 2015-01-09      4.7692      3.5212  1.2480\r\n3倍标准差外观测数: 0（不剔除、不缩尾，保留全部观测）\r\n信用利差描述统计（单位：百分点，标准差 ddof=1）:\r\n  mean: 0.7810\r\n  std: 0.3190\r\n  min: 0.2308\r\n  max: 1.6350\r\n  median: 0.7577\r\n  p25: 0.5327\r\n  p75: 0.9885\r\n  skew: 0.4949\r\n  kurt: -0.3676\r\nPearson 相关: 0.9831, Spearman 相关: 0.9831\r\n各年度信用利差均值（百分点）:\r\n  2015: mean=1.0461, std=0.1680, n=248\r\n  2016: mean=0.7400, std=0.1539, n=251\r\n  2017: mean=1.2314, std=0.1639, n=251\r\n  2018: mean=1.2481, std=0.2533, n=252\r\n  2019: mean=0.8913, std=0.0849, n=250\r\n  2020: mean=0.9509, std=0.1248, n=249\r\n  2021: mean=0.7257, std=0.0541, n=250\r\n  2022: mean=0.6793, std=0.1584, n=250\r\n  2023: mean=0.6043, std=0.0816, n=250\r\n  2024: mean=0.4081, std=0.1020, n=251\r\n  2025: mean=0.4457, std=0.0611, n=248\r\n  2026: mean=0.3548, std=0.0408, n=225\r\n年度均值峰值年: 2018 (1.2481), 谷值年: 2026 (0.3548)\r\n首末年变化: -0.6913 百分点\r\n高于全样本均值的年份: [2015, 2017, 2018, 2019, 2020]\r\n低于/等于全样本均值的年份: [2016, 2021, 2022, 2023, 2024, 2025, 2026]\r\nRESULT_JSON: {\"task\": \"计算5年期AAA中票与同期限国债的信用利差，完成描述统计与年度均值分析\", \"sample_size\": 2975, \"metrics\": {\"sample_size\": 2975, \"sample_start\": \"2015-01-05\", \"sample_end\": \"2026-11-30\", \"mean\": 0.7810056806722689, \"std\": 0.31902079687896534, \"min\": 0.2307999999999999, \"max\": 1.6349999999999998, \"median\": 0.7576999999999998, \"p25\": 0.5327, \"p75\": 0.98845, \"skew\": 0.49486159514563477, \"kurt\": -0.36760044235509404, \"corr_pearson_aaa_gov\": 0.98314290473924, \"corr_spearman_aaa_gov\": 0.9830760455794101, \"outliers_3sd_count\": 0, \"peak_year\": 2018, \"peak_year_mean\": 1.2480623015873016, \"trough_year\": 2026, \"trough_year_mean\": 0.35482311111111103, \"change_first_last_year\": -0.6913143888888889, \"yearly_mean_2015\": 1.0461375, \"yearly_std_2015\": 0.16795869553515289, \"yearly_mean_2016\": 0.7399725099601594, \"yearly_std_2016\": 0.1539206307201049, \"yearly_mean_2017\": 1.231419123505976, \"yearly_std_2017\": 0.1639467746338082, \"yearly_mean_2018\": 1.2480623015873016, \"yearly_std_2018\": 0.2532619802593375, \"yearly_mean_2019\": 0.8913012, \"yearly_std_2019\": 0.0848663189192722, \"yearly_mean_2020\": 0.9508602409638554, \"yearly_std_2020\": 0.1247826267436234, \"yearly_mean_2021\": 0.7257084, \"yearly_std_2021\": 0.05412787523030801, \"yearly_mean_2022\": 0.6793020000000001, \"yearly_std_2022\": 0.15838796033764582, \"yearly_mean_2023\": 0.604268, \"yearly_std_2023\": 0.08159382418160295, \"yearly_mean_2024\": 0.40813426294820715, \"yearly_std_2024\": 0.10204067630780667, \"yearly_mean_2025\": 0.4456967741935484, \"yearly_std_2025\": 0.06108390384864167, \"yearly_mean_2026\": 0.35482311111111103, \"yearly_std_2026\": 0.04079369807675909}, \"conclusion\": \"1. 信用利差均值与标准差：均值=0.7810个百分点，标准差=0.3190个百分点（样本标准差，ddof=1，样本量n=2975，区间2015-01-05至2026-11-30）。\\n2. 信用利差最小值与最大值：最小值=0.2308个百分点，最大值=1.6350个百分点；中位数=0.7577，P25=0.5327，P75=0.9885，偏度=0.4949，峰度=-0.3676。\\n3. 各年度均值（单位：百分点）：2015年=1.0461；2016年=0.7400；2017年=1.2314；2018年=1.2481；2019年=0.8913；2020年=0.9509；2021年=0.7257；2022年=0.6793；2023年=0.6043；2024年=0.4081；2025年=0.4457；2026年=0.3548。\\n4. 阶段性变化结论：年度均值峰值出现在2018年（1.2481个百分点），谷值出现在2026年（0.3548个百分点）；样本首年（2015年）至末年（2026年）年度均值变化为-0.6913个百分点；高于全样本均值（0.7810）的年份为[2015, 2017, 2018, 2019, 2020]，低于或等于全样本均值的年份为[2016, 2021, 2022, 2023, 2024, 2025, 2026]，显示信用利差存在明显的阶段性高低切换。\\n5. 数据处理说明：两文件按日期内连接合并，按键（日期）去重保留首条；时间序列存在间隔>10天的缺口共1处，未补齐，按实际交易日观测计算；3倍标准差外观测0个，未剔除、未缩尾；单位统一为百分点。\", \"missing\": \"题目未指定显著性水平与缩尾要求，本题为描述统计，未涉及假设检验；未做缩尾，已声明。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 6408,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:08:25+08:00",
+          "stdout_bytes": 5622,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q091_AAA中票5年期收益率.csv",
+            "Q091_国债5年期收益率.csv"
+          ],
+          "generate_duration_ms": 6408,
+          "exec_duration_ms": 2647,
+          "total_duration_ms": 9785,
+          "executed_at": "2026-12-24T19:08:28+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas、scipy",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "84 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 84 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+            "evidence": [
+              "退出码0，无stderr报错，合并样本量2975，区间2015-01-05至2026-11-30",
+              "输出信用利差均值0.7810、标准差0.3190、最小值0.2308、最大值1.6350",
+              "输出2015至2026各年度均值（如2018年1.2481、2026年0.3548）",
+              "结论给出峰值年2018、谷值年2026、首末年变化-0.6913及高低阶段年份划分"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 730,
+            "usage": {
+              "prompt_tokens": 7702,
+              "completion_tokens": 149,
+              "total_tokens": 7851
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:08:28+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 2647,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，合并样本量2975，区间2015-01-05至2026-11-30\",\"输出信用利差均值0.7810、标准差0.3190、最小值0.2308、最大值1.6350\",\"输出2015至2026各年度均值（如2018年1.2481、2026年0.3548）\",\"结论给出峰值年2018、谷值年2026、首末年变化-0.6913及高低阶段年份划分\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+          "decide_duration_ms": 730,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:08:28+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：23 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:08:28+08:00",
+            "attempt_index": 1,
+            "passed_count": 23,
+            "failed_count": 0,
+            "partial_count": 1,
+            "unverifiable_count": 0
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：23 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（286 字）",
+            "evidence": "所属模块：债券与利率分析\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、收益率_5年\n方法：信用利差 = AAA中票收益率 − 国债收益率；描述统计；年度均值\n完整题目：计算5年期AAA中短期票据与同期限…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：描述性统计",
+            "status": "passed",
+            "expected": "代码里有 描述性统计 的实现痕迹",
+            "actual": "匹配到 `.corr(`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 691 字",
+            "evidence": "1. 信用利差均值与标准差：均值=0.7810个百分点，标准差=0.3190个百分点（样本标准差，ddof=1，样本量n=2975，区间2015-01-05至2026-11-30）。\n2. 信用利差最小值与最大值：最小值=0.2308个百分点，最大值=1.6350个百分点；中位数=0.7577，P25=0.5327，P",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q091_AAA中票5年期收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收益率_5年",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2975/2975 个非空，2731 个不同值，范围 [1.6402, 5.4689]",
+            "evidence": "文件 Q091_AAA中票5年期收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2975/2975 个非空，2975 个不同值",
+            "evidence": "文件 Q091_AAA中票5年期收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "mean = 0.7810056806722689",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：标准差",
+            "status": "passed",
+            "expected": "实际输出 标准差 的数值",
+            "actual": "std = 0.31902079687896534（口径：未标注口径）",
+            "evidence": "来源 result_json；口径：未标注口径",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：最小值",
+            "status": "passed",
+            "expected": "实际输出 最小值 的数值",
+            "actual": "min = 0.2307999999999999",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：最大值",
+            "status": "passed",
+            "expected": "实际输出 最大值 的数值",
+            "actual": "max = 1.6349999999999998",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q091_AAA中票5年期收益率.csv、Q091_国债5年期收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 2975",
+            "actual": "上报样本量 2975（数据 2975 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、scipy",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "84 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 84 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 42 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 23,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:08:28+08:00",
+        "duration_ms": 15,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q091_AAA中票5年期收益率.csv",
+          "Q091_国债5年期收益率.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 9785,
+      "retries": 0,
+      "started_at": "2026-12-24T19:08:18+08:00",
+      "finished_at": "2026-12-24T19:08:28+08:00",
+      "final_answer": "1. 信用利差均值与标准差：均值=0.7810个百分点，标准差=0.3190个百分点（样本标准差，ddof=1，样本量n=2975，区间2015-01-05至2026-11-30）。\n2. 信用利差最小值与最大值：最小值=0.2308个百分点，最大值=1.6350个百分点；中位数=0.7577，P25=0.5327，P75=0.9885，偏度=0.4949，峰度=-0.3676。\n3. 各年度均值（单位：百分点）：2015年=1.0461；2016年=0.7400；2017年=1.2314；2018年=1.2481；2019年=0.8913；2020年=0.9509；2021年=0.7257；2022年=0.6793；2023年=0.6043；2024年=0.4081；2025年=0.4457；2026年=0.3548。\n4. 阶段性变化结论：年度均值峰值出现在2018年（1.2481个百分点），谷值出现在2026年（0.3548个百分点）；样本首年（2015年）至末年（2026年）年度均值变化为-0.6913个百分点；高于全样本均值（0.7810）的年份为[2015, 2017, 2018, 2019, 2020]，低于或等于全样本均值的年份为[2016, 2021, 2022, 2023, 2024, 2025, 2026]，显示信用利差存在明显的阶段性高低切换。\n5. 数据处理说明：两文件按日期内连接合并，按键（日期）去重保留首条；时间序列存在间隔>10天的缺口共1处，未补齐，按实际交易日观测计算；3倍标准差外观测0个，未剔除、未缩尾；单位统一为百分点。\n\n关键指标（结构化结果）：\nsample_size：2975\nsample_start：2015-01-05\nsample_end：2026-11-30\nmean：0.781006\nstd：0.319021\nmin：0.2308\nmax：1.635\nmedian：0.7577\np25：0.5327\np75：0.98845\nskew：0.494862\nkurt：-0.3676\ncorr_pearson_aaa_gov：0.983143\ncorr_spearman_aaa_gov：0.983076\noutliers_3sd_count：0\npeak_year：2018\npeak_year_mean：1.24806\ntrough_year：2026\ntrough_year_mean：0.354823\nchange_first_last_year：-0.691314\nyearly_mean_2015：1.04614\nyearly_std_2015：0.167959\nyearly_mean_2016：0.739973\nyearly_std_2016：0.153921\nyearly_mean_2017：1.23142\nyearly_std_2017：0.163947\nyearly_mean_2018：1.24806\nyearly_std_2018：0.253262\nyearly_mean_2019：0.891301\nyearly_std_2019：0.0848663\nyearly_mean_2020：0.95086\nyearly_std_2020：0.124783\nyearly_mean_2021：0.725708\nyearly_std_2021：0.0541279\nyearly_mean_2022：0.679302\nyearly_std_2022：0.158388\nyearly_mean_2023：0.604268\nyearly_std_2023：0.0815938\nyearly_mean_2024：0.408134\nyearly_std_2024：0.102041\nyearly_mean_2025：0.445697\nyearly_std_2025：0.0610839\nyearly_mean_2026：0.354823\nyearly_std_2026：0.0407937",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 2975.0,
+          "text": "2975",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean",
+          "label": "均值",
+          "value": 0.7810056806722689,
+          "text": "0.7810056806722689",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std",
+          "label": "标准差",
+          "value": 0.31902079687896534,
+          "text": "0.31902079687896534",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "min",
+          "raw_key": "min",
+          "label": "最小值",
+          "value": 0.2307999999999999,
+          "text": "0.2307999999999999",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "max",
+          "label": "最大值",
+          "value": 1.6349999999999998,
+          "text": "1.6349999999999998",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median",
+          "label": "中位数",
+          "value": 0.7576999999999998,
+          "text": "0.7576999999999998",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "quantile",
+          "raw_key": "p25",
+          "label": "分位数",
+          "value": 0.5327,
+          "text": "0.5327",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "corr",
+          "raw_key": "corr_pearson_aaa_gov",
+          "label": "相关系数",
+          "value": 0.98314290473924,
+          "text": "0.98314290473924",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定显著性水平与缩尾要求，本题为描述统计，未涉及假设检验；未做缩尾，已声明。",
+      "sample_size": 2975.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+        "evidence": [
+          "退出码0，无stderr报错，合并样本量2975，区间2015-01-05至2026-11-30",
+          "输出信用利差均值0.7810、标准差0.3190、最小值0.2308、最大值1.6350",
+          "输出2015至2026各年度均值（如2018年1.2481、2026年0.3548）",
+          "结论给出峰值年2018、谷值年2026、首末年变化-0.6913及高低阶段年份划分"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 730,
+        "usage": {
+          "prompt_tokens": 7702,
+          "completion_tokens": 149,
+          "total_tokens": 7851
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:08:28+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 2647,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，合并样本量2975，区间2015-01-05至2026-11-30\",\"输出信用利差均值0.7810、标准差0.3190、最小值0.2308、最大值1.6350\",\"输出2015至2026各年度均值（如2018年1.2481、2026年0.3548）\",\"结论给出峰值年2018、谷值年2026、首末年变化-0.6913及高低阶段年份划分\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:08:28+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:08:28+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q091_AAA中票5年期收益率.csv",
+      "Q091_国债5年期收益率.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：23 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（286 字）",
+            "evidence": "所属模块：债券与利率分析\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、收益率_5年\n方法：信用利差 = AAA中票收益率 − 国债收益率；描述统计；年度均值\n完整题目：计算5年期AAA中短期票据与同期限…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：描述性统计",
+            "status": "passed",
+            "expected": "代码里有 描述性统计 的实现痕迹",
+            "actual": "匹配到 `.corr(`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 691 字",
+            "evidence": "1. 信用利差均值与标准差：均值=0.7810个百分点，标准差=0.3190个百分点（样本标准差，ddof=1，样本量n=2975，区间2015-01-05至2026-11-30）。\n2. 信用利差最小值与最大值：最小值=0.2308个百分点，最大值=1.6350个百分点；中位数=0.7577，P25=0.5327，P",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q091_AAA中票5年期收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收益率_5年",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2975/2975 个非空，2731 个不同值，范围 [1.6402, 5.4689]",
+            "evidence": "文件 Q091_AAA中票5年期收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "2975/2975 个非空，2975 个不同值",
+            "evidence": "文件 Q091_AAA中票5年期收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "mean = 0.7810056806722689",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：标准差",
+            "status": "passed",
+            "expected": "实际输出 标准差 的数值",
+            "actual": "std = 0.31902079687896534（口径：未标注口径）",
+            "evidence": "来源 result_json；口径：未标注口径",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：最小值",
+            "status": "passed",
+            "expected": "实际输出 最小值 的数值",
+            "actual": "min = 0.2307999999999999",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：最大值",
+            "status": "passed",
+            "expected": "实际输出 最大值 的数值",
+            "actual": "max = 1.6349999999999998",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q091_AAA中票5年期收益率.csv、Q091_国债5年期收益率.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 2975",
+            "actual": "上报样本量 2975（数据 2975 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、scipy",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "84 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 84 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 42 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 23,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:08:28+08:00",
+        "duration_ms": 15,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q091_AAA中票5年期收益率.csv",
+          "Q091_国债5年期收益率.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 286,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 15841,
+        "avg_latency_ms": 3569
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 15841,
+          "latency_ms": 7138,
+          "max_latency_ms": 6408,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 3569,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 15841 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 2647
+      },
+      "queue": {
+        "queued": 0,
+        "running": 0,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:08:28"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 23 / 失败 0 / 无法验证 0）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:08:18+08:00",
+  "started_at": "2026-12-24T19:08:18+08:00",
+  "finished_at": "2026-12-24T19:08:28+08:00",
+  "duration_ms": 10000,
+  "_id": "EXP20261224-0216"
+}

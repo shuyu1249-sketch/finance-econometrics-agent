@@ -1,0 +1,39 @@
+1) 字段与类型：行情表共18个字段，股票代码已转为字符型并补足6位前导零，交易日期为日期型，价格/量额/换手率为浮点型；总行数=13568，股票只数=8。
+2) 主键与顺序：以(股票代码,交易日期)为联合主键，重复键数=0，完全重复行数=0，日期非严格递增相邻对数=0；已按键去重保留首条，删除0行。
+3) 交易日历与缺失：交易日历天数=1699，理论应有行数=13592，实际行数=13568，缺失股票-交易日数=24；其中停牌解释=24，真正数据错误=0，缺失已由停牌解释。
+4) 逻辑与量额异常：OHLC逻辑异常数=0，非正价格数=0，零成交量=0，零成交额=0，零换手率=0；3σ极端值仅标记不剔除（开盘244、最高236、最低241、收盘236、成交量209、成交额237、换手率240）。前复权价格与不复权量额不属同一价格体系，未将成交额/成交量与复权收盘价偏离判为错误。
+5) 清洗规则与前后对比：清洗前13568行，清洗后13568行，删除0行；保留原始数据不做破坏性修改，未用前值填补价格。
+6) 质量结论：唯一性方面重复键=0，完整性方面缺失24个股票-交易日且停牌解释24个，逻辑一致性方面OHLC异常=0；建议对真正数据错误（0个）进一步核查，对停牌缺行按停牌区间说明处理，不填补价格。
+
+关键指标（结构化结果）：
+total_rows_raw：13568
+total_rows_clean：13568
+n_stocks：8
+n_trading_days：1699
+theoretical_rows：13592
+actual_rows：13568
+missing_stock_day_pairs：24
+missing_explained_by_suspension：24
+missing_true_error：0
+duplicate_key_count：0
+duplicate_full_row_count：0
+non_increasing_date_pairs：0
+ohlc_logic_error_count：0
+nonpositive_price_count：0
+zero_volume_count：0
+zero_amount_count：0
+zero_turnover_count：0
+rows_removed_by_dedup：0
+extreme_3sigma_open：244
+extreme_3sigma_high：236
+extreme_3sigma_low：241
+extreme_3sigma_close：236
+extreme_3sigma_volume：209
+extreme_3sigma_amount：237
+extreme_3sigma_turnover：240
+mean_close：2553.67
+std_close：4063.32
+median_close：513.2
+mean_turnover：0.446308
+mean_daily_return：0.000623334
+std_daily_return：0.0187483

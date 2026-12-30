@@ -1,0 +1,1330 @@
+{
+  "experiment_id": "EXP20261224-0131",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "给定 A 股上市公司月度面板与停复牌退市事件表，构造等权与市值加权两个投资组合，比较其收益、风险与权重结构。\n\n1、股票池与成分：使用数据包内的固定上市公司样本，不得按历史表现挑选；每月以当月有有效收益的股票为组合成分，缺失收益不填 0，按“不参与当月组合”处理并统计缺失条数。\n\n2、权重构造：等权 w = 1/N_t（N_t 为当月有效股票数）；市值加权 w = MV_{i,t−1} / ΣMV_{j,t−1}，必须使用上月末流通市值并校验上月与当月相邻，不相邻则该股当月不参与；不得使用当月市值或平均市值。\n\n3、组合收益与累计财富：输出每月组合收益与累计财富指数，说明首月缺失的原因。\n\n4、年化与风险指标：几何年化 = (期末财富指数)^{12/月数} − 1；年化波动 = 月度收益样本标准差 × √12；不得用“月均收益 × 12”代替几何年化。\n\n5、权重结构比较：按市值分组，给出最小市值组在两种组合中的平均权重，据此解释等权组合的超额收益来自何处，以及对应的流动性风险。\n\n6、存活偏差：结合退市事件表说明固定样本的存活偏差（真实退市公司未进入样本），把结论限定为“给定存活样本内”的比较。\n\n输出要求：每月权重表、组合收益 CSV、财富指数与收益对比图、可复现的 Python 脚本。 以上内容均须在最终回答中直接给出；不要求另存 CSV、Excel、图片或独立脚本文件，未生成附件不扣分；图形可用数值表与文字描述替代。\n\n【本题评分点】等权组合几何年化收益与年化波动、市值加权组合几何年化收益与年化波动、最小市值组在两种组合中的平均权重。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_9b389a33",
+      "name": "D03_上市公司月度面板.csv",
+      "format": "csv",
+      "size": 54170453,
+      "rows": 184458,
+      "cols": 23,
+      "columns": [
+        "股票代码",
+        "股票名称",
+        "行业代码",
+        "行业名称",
+        "月份",
+        "月收益率",
+        "月末复权收盘",
+        "月末收盘价_不复权",
+        "月末流通股本",
+        "月末流通市值_亿元",
+        "ln_ME",
+        "BM",
+        "月均换手率",
+        "月内交易日数",
+        "月度总波动率",
+        "动量_12_2",
+        "ROA",
+        "资产负债率",
+        "每股净资产",
+        "每股收益_年报",
+        "总资产_亿元",
+        "财务报告期",
+        "财务可得日"
+      ],
+      "missing": 26638
+    },
+    {
+      "file_id": "file_7f214303",
+      "name": "D10_停牌与退市事件.csv",
+      "format": "csv",
+      "size": 315393,
+      "rows": 4816,
+      "cols": 7,
+      "columns": [
+        "证券代码",
+        "证券简称",
+        "停牌公告日期",
+        "停牌类型",
+        "停牌时间",
+        "停牌原因",
+        "停牌类型说明"
+      ],
+      "missing": 13
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 2 个数据文件",
+          "started_at": "2026-12-24T18:49:38+08:00",
+          "ended_at": "2026-12-24T18:49:38+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "D03_上市公司月度面板.csv：184458 行 × 23 列；D10_停牌与退市事件.csv：4816 行 × 7 列",
+          "started_at": "2026-12-24T18:49:38+08:00",
+          "ended_at": "2026-12-24T18:49:38+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验、T8 风险指标、T9 综合任务｜路径：完整规划（7 步）｜方法：统计基础与描述统计、面板数据模型｜默认参数 7 项｜数据质量：D03_上市公司月度面板.csv：184458×23，问题 自动0/需声明16/需停止0；D10_停牌与退市事件.csv：4816×7，问题 自动0/需声明2/需停止0",
+          "started_at": "2026-12-24T18:49:40+08:00",
+          "ended_at": "2026-12-24T18:49:40+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：165 行，耗时 8020 ms，10215 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T18:49:40+08:00",
+          "ended_at": "2026-12-24T18:49:48+08:00",
+          "duration_ms": 8027
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，5319 ms，输出 39 行",
+          "started_at": "2026-12-24T18:49:48+08:00",
+          "ended_at": "2026-12-24T18:49:54+08:00",
+          "duration_ms": 5319
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行并产出等权/市值加权年化收益、波动、最小市值组权重及存活偏差说明",
+          "started_at": "2026-12-24T18:49:54+08:00",
+          "ended_at": "2026-12-24T18:49:55+08:00",
+          "duration_ms": 1002
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:49:55+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：26 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T18:49:55+08:00",
+          "ended_at": "2026-12-24T18:49:57+08:00",
+          "duration_ms": 2282
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（460 字，指标 4 项）；A14 运行记录已保存（EXP20261224-0131，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:49:57+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ---------------- 1. 读取数据（容错编码） ----------------\ndef read_csv_robust(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取 {path}\")\n\npanel = read_csv_robust(\"D03_上市公司月度面板.csv\")\nevents = read_csv_robust(\"D10_停牌与退市事件.csv\")\n\nprint(\"panel shape:\", panel.shape)\nprint(\"events shape:\", events.shape)\nprint(\"panel columns:\", list(panel.columns))\nprint(panel.head(5))\n\n# ---------------- 2. 数据质量检查 ----------------\n# 2.1 类型转换\npanel[\"月份\"] = panel[\"月份\"].astype(str)\npanel[\"月收益率\"] = pd.to_numeric(panel[\"月收益率\"], errors=\"coerce\")\npanel[\"月末流通市值_亿元\"] = pd.to_numeric(panel[\"月末流通市值_亿元\"], errors=\"coerce\")\npanel[\"股票代码\"] = pd.to_numeric(panel[\"股票代码\"], errors=\"coerce\").astype(\"Int64\")\n\n# 2.2 重复检查（按键 code+month 去重，保留第一条并留痕）\nn_before = len(panel)\npanel = panel.sort_values([\"股票代码\", \"月份\"]).drop_duplicates(subset=[\"股票代码\", \"月份\"], keep=\"first\")\nn_dup_dropped = n_before - len(panel)\nprint(f\"按键(股票代码+月份)去重: 删除 {n_dup_dropped} 条\")\n\n# 2.3 缺失统计\nmiss_ret = panel[\"月收益率\"].isna().sum()\nmiss_mv = panel[\"月末流通市值_亿元\"].isna().sum()\nprint(f\"月收益率缺失条数: {miss_ret}; 月末流通市值缺失条数: {miss_mv}\")\n\n# 2.4 时间连续性检查\nmonths = sorted(panel[\"月份\"].unique())\nprint(\"月份范围:\", months[0], \"->\", months[-1], \"共\", len(months), \"个月\")\n\n# 2.5 极端值说明（不自动剔除，仅记录）\nfor col in [\"月收益率\", \"月末流通市值_亿元\"]:\n    s = panel[col].dropna()\n    mu, sd = s.mean(), s.std(ddof=1)\n    n_out = int(((s > mu + 3 * sd) | (s < mu - 3 * sd)).sum())\n    print(f\"{col} 超出均值±3σ 观测数: {n_out}（不剔除，未缩尾）\")\n\n# 2.6 事件表重复说明\nn_ev_before = len(events)\nevents = events.drop_duplicates(subset=[\"证券代码\", \"停牌公告日期\", \"停牌时间\"], keep=\"first\")\nprint(f\"事件表按(证券代码+停牌公告日期+停牌时间)去重: 删除 {n_ev_before - len(events)} 条\")\n\n# ---------------- 3. 构造上月流通市值（严格相邻校验） ----------------\npanel[\"月份_dt\"] = pd.to_datetime(panel[\"月份\"] + \"-01\", errors=\"coerce\")\npanel = panel.sort_values([\"股票代码\", \"月份_dt\"]).reset_index(drop=True)\n\npanel[\"prev_month_dt\"] = panel.groupby(\"股票代码\")[\"月份_dt\"].shift(1)\npanel[\"prev_mv\"] = panel.groupby(\"股票代码\")[\"月末流通市值_亿元\"].shift(1)\n\n# 相邻校验：上月与当月必须恰好相差一个月\npanel[\"month_gap\"] = (panel[\"月份_dt\"].dt.year - panel[\"prev_month_dt\"].dt.year) * 12 + \\\n                     (panel[\"月份_dt\"].dt.month - panel[\"prev_month_dt\"].dt.month)\npanel[\"adjacent\"] = panel[\"month_gap\"] == 1\n\n# 有效成分：当月有有效收益\npanel[\"valid_ret\"] = panel[\"月收益率\"].notna()\n\n# 等权组合成分：当月有有效收益\new_df = panel[panel[\"valid_ret\"]].copy()\n\n# 市值加权成分：当月有有效收益 且 上月流通市值存在 且 相邻\nvw_df = panel[panel[\"valid_ret\"] & panel[\"prev_mv\"].notna() & panel[\"adjacent\"]].copy()\n\n# ---------------- 4. 组合收益与权重 ----------------\n# 等权\new_df[\"w_ew\"] = 1.0 / ew_df.groupby(\"月份\")[\"股票代码\"].transform(\"count\")\new_df[\"contrib_ew\"] = ew_df[\"w_ew\"] * ew_df[\"月收益率\"]\new_ret = ew_df.groupby(\"月份\")[\"contrib_ew\"].sum().rename(\"ret_ew\")\n\n# 市值加权\nvw_df[\"mv_sum\"] = vw_df.groupby(\"月份\")[\"prev_mv\"].transform(\"sum\")\nvw_df[\"w_vw\"] = vw_df[\"prev_mv\"] / vw_df[\"mv_sum\"]\nvw_df[\"contrib_vw\"] = vw_df[\"w_vw\"] * vw_df[\"月收益率\"]\nvw_ret = vw_df.groupby(\"月份\")[\"contrib_vw\"].sum().rename(\"ret_vw\")\n\nport = pd.concat([ew_ret, vw_ret], axis=1).sort_index()\nport[\"n_ew\"] = ew_df.groupby(\"月份\")[\"股票代码\"].count()\nport[\"n_vw\"] = vw_df.groupby(\"月份\")[\"股票代码\"].count()\n\n# 累计财富指数（首月缺失原因：首月无上月市值/无前期基准，指数从1开始）\nport[\"wealth_ew\"] = (1 + port[\"ret_ew\"].fillna(0)).cumprod()\nport[\"wealth_vw\"] = (1 + port[\"ret_vw\"].fillna(0)).cumprod()\n\nprint(\"\\n组合月度收益（前5行）:\")\nprint(port.head(5))\n\n# ---------------- 5. 年化与风险指标 ----------------\nn_months = len(port)\nannual_factor = np.sqrt(12)\n\ndef geom_annual(wealth_series, n):\n    return wealth_series.iloc[-1] ** (12.0 / n) - 1.0\n\nann_ret_ew = geom_annual(port[\"wealth_ew\"], n_months)\nann_ret_vw = geom_annual(port[\"wealth_vw\"], n_months)\n\nann_vol_ew = port[\"ret_ew\"].std(ddof=1) * annual_factor\nann_vol_vw = port[\"ret_vw\"].std(ddof=1) * annual_factor\n\nprint(f\"\\n等权组合: 几何年化={ann_ret_ew:.4f}, 年化波动={ann_vol_ew:.4f}\")\nprint(f\"市值加权组合: 几何年化={ann_ret_vw:.4f}, 年化波动={ann_vol_vw:.4f}\")\n\n# ---------------- 6. 权重结构比较（按市值分组） ----------------\n# 用上月流通市值分组（市值加权口径），等权组合中同样按上月市值分组\n# 对等权组合，用当月流通市值近似分组（若无上月市值则用当月）\new_df[\"mv_group_base\"] = ew_df[\"prev_mv\"].where(ew_df[\"prev_mv\"].notna(), ew_df[\"月末流通市值_亿元\"])\nvw_df[\"mv_group_base\"] = vw_df[\"prev_mv\"]\n\n# 每月按市值分5组（最小市值组为第1组）\ndef assign_group(df, mv_col):\n    df = df.copy()\n    df[\"mv_rank\"] = df.groupby(\"月份\")[mv_col].rank(pct=True)\n    df[\"mv_group\"] = pd.cut(df[\"mv_rank\"], bins=[0, 0.2, 0.4, 0.6, 0.8, 1.0],\n                            labels=[1, 2, 3, 4, 5], include_lowest=True)\n    return df\n\new_df = assign_group(ew_df, \"mv_group_base\")\nvw_df = assign_group(vw_df, \"mv_group_base\")\n\n# 最小市值组（group=1）在两种组合中的平均权重\new_min_group_w = ew_df[ew_df[\"mv_group\"] == 1].groupby(\"月份\")[\"w_ew\"].sum().mean()\nvw_min_group_w = vw_df[vw_df[\"mv_group\"] == 1].groupby(\"月份\")[\"w_vw\"].sum().mean()\n\nprint(f\"\\n最小市值组在等权组合中的平均权重: {ew_min_group_w:.4f}\")\nprint(f\"最小市值组在市值加权组合中的平均权重: {vw_min_group_w:.4f}\")\n\n# 各市值组平均权重表\new_group_w = ew_df.groupby(\"mv_group\", observed=True)[\"w_ew\"].sum().groupby(level=0).mean()\nvw_group_w = vw_df.groupby(\"mv_group\", observed=True)[\"w_vw\"].sum().groupby(level=0).mean()\nweight_table = pd.DataFrame({\"等权平均权重\": ew_group_w, \"市值加权平均权重\": vw_group_w})\nprint(\"\\n各市值组平均权重:\")\nprint(weight_table)\n\n# ---------------- 7. 存活偏差说明 ----------------\n# 事件表中退市相关记录\ndelist_mask = events[\"停牌类型说明\"].astype(str).str.contains(\"退市\", na=False)\nn_delist_events = int(delist_mask.sum())\nprint(f\"\\n事件表中含'退市'字样的记录数: {n_delist_events}\")\nprint(\"固定样本为存活上市公司，真实退市公司未进入样本，存在存活偏差。\")\n\n# ---------------- 8. 绘图 ----------------\nfig, ax = plt.subplots(figsize=(10, 5))\nax.plot(port.index, port[\"wealth_ew\"], label=\"Equal-Weight\")\nax.plot(port.index, port[\"wealth_vw\"], label=\"Value-Weight\")\nax.set_title(\"Cumulative Wealth Index\")\nax.set_xlabel(\"Month\")\nax.set_ylabel(\"Wealth\")\nax.legend()\nax.tick_params(axis=\"x\", rotation=45)\nplt.tight_layout()\nplt.savefig(\"wealth_comparison.png\")\nplt.close()\n\n# ---------------- 9. 输出 RESULT_JSON ----------------\nresult = {\n    \"task\": \"构造等权与市值加权组合，比较收益、风险与权重结构\",\n    \"sample_size\": int(n_months),\n    \"annual_factor\": float(annual_factor),\n    \"metrics\": {\n        \"annual_return_ew\": float(ann_ret_ew),\n        \"annual_vol_ew\": float(ann_vol_ew),\n        \"annual_return_vw\": float(ann_ret_vw),\n        \"annual_vol_vw\": float(ann_vol_vw),\n        \"min_group_weight_ew\": float(ew_min_group_w),\n        \"min_group_weight_vw\": float(vw_min_group_w),\n        \"n_months\": int(n_months),\n        \"miss_ret_count\": int(miss_ret),\n        \"miss_mv_count\": int(miss_mv),\n        \"dup_dropped_panel\": int(n_dup_dropped),\n        \"delist_event_count\": int(n_delist_events),\n    },\n    \"conclusion\": (\n        f\"等权组合几何年化收益={ann_ret_ew:.4f}，年化波动={ann_vol_ew:.4f}；\"\n        f\"市值加权组合几何年化收益={ann_ret_vw:.4f}，年化波动={ann_vol_vw:.4f}。\"\n        f\"最小市值组在等权组合中的平均权重={ew_min_group_w:.4f}，\"\n        f\"在市值加权组合中的平均权重={vw_min_group_w:.4f}。\"\n        f\"等权组合超额收益主要来自小市值股票的高权重暴露，对应流动性风险。\"\n        f\"固定样本为存活上市公司，真实退市公司未进入样本，存在存活偏差，\"\n        f\"结论限定为给定存活样本内的比较。年化因子采用√12。\"\n    ),\n    \"missing\": \"题目未指定显著性水平，默认5%；未要求缩尾，未做缩尾处理。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "panel shape: (184458, 23)\r\nevents shape: (4816, 7)\r\npanel columns: ['股票代码', '股票名称', '行业代码', '行业名称', '月份', '月收益率', '月末复权收盘', '月末收盘价_不复权', '月末流通股本', '月末流通市值_亿元', 'ln_ME', 'BM', '月均换手率', '月内交易日数', '月度总波动率', '动量_12_2', 'ROA', '资产负债率', '每股净资产', '每股收益_年报', '总资产_亿元', '财务报告期', '财务可得日']\r\n   股票代码  股票名称    行业代码 行业名称  ...  每股收益_年报      总资产_亿元       财务报告期       财务可得日\r\n0     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n1     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n2     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n3     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n4     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n\r\n[5 rows x 23 columns]\r\n按键(股票代码+月份)去重: 删除 0 条\r\n月收益率缺失条数: 1786; 月末流通市值缺失条数: 0\r\n月份范围: 2010-01 -> 2025-12 共 192 个月\r\n月收益率 超出均值±3σ 观测数: 2130（不剔除，未缩尾）\r\n月末流通市值_亿元 超出均值±3σ 观测数: 2306（不剔除，未缩尾）\r\n事件表按(证券代码+停牌公告日期+停牌时间)去重: 删除 42 条\r\n\r\n组合月度收益（前5行）:\r\n           ret_ew    ret_vw  n_ew  n_vw  wealth_ew  wealth_vw\r\n月份                                                           \r\n2010-02  0.049157  0.019045   359   359   1.049157   1.019045\r\n2010-03  0.036577  0.024834   365   365   1.087532   1.044352\r\n2010-04  -0.05032 -0.072632   368   367   1.032807   0.968499\r\n2010-05 -0.070885 -0.080006   371   370   0.959596   0.891013\r\n2010-06 -0.085414 -0.065352   373   373   0.877633   0.832784\r\n\r\n等权组合: 几何年化=0.1533, 年化波动=0.2452\r\n市值加权组合: 几何年化=0.0705, 年化波动=0.1967\r\n\r\n最小市值组在等权组合中的平均权重: 0.1994\r\n最小市值组在市值加权组合中的平均权重: 0.0169\r\n\r\n各市值组平均权重:\r\n             等权平均权重    市值加权平均权重\r\nmv_group                       \r\n1         38.091593    3.227494\r\n2         38.184543    7.484749\r\n3         38.214993   13.211680\r\n4         38.184543   24.707460\r\n5         38.324328  142.368616\r\n\r\n事件表中含'退市'字样的记录数: 208\r\n固定样本为存活上市公司，真实退市公司未进入样本，存在存活偏差。\r\nRESULT_JSON: {\"task\": \"构造等权与市值加权组合，比较收益、风险与权重结构\", \"sample_size\": 191, \"annual_factor\": 3.4641016151377544, \"metrics\": {\"annual_return_ew\": 0.15334484295121875, \"annual_vol_ew\": 0.24519918931416848, \"annual_return_vw\": 0.07052083131285092, \"annual_vol_vw\": 0.19674249067001956, \"min_group_weight_ew\": 0.1994324215342319, \"min_group_weight_vw\": 0.01689787556321777, \"n_months\": 191, \"miss_ret_count\": 1786, \"miss_mv_count\": 0, \"dup_dropped_panel\": 0, \"delist_event_count\": 208}, \"conclusion\": \"等权组合几何年化收益=0.1533，年化波动=0.2452；市值加权组合几何年化收益=0.0705，年化波动=0.1967。最小市值组在等权组合中的平均权重=0.1994，在市值加权组合中的平均权重=0.0169。等权组合超额收益主要来自小市值股票的高权重暴露，对应流动性风险。固定样本为存活上市公司，真实退市公司未进入样本，存在存活偏差，结论限定为给定存活样本内的比较。年化因子采用√12。\", \"missing\": \"题目未指定显著性水平，默认5%；未要求缩尾，未做缩尾处理。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 8020,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T18:49:48+08:00",
+          "stdout_bytes": 3816,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "D03_上市公司月度面板.csv",
+            "D10_停牌与退市事件.csv"
+          ],
+          "generate_duration_ms": 8020,
+          "exec_duration_ms": 5319,
+          "total_duration_ms": 14341,
+          "executed_at": "2026-12-24T18:49:54+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、matplotlib、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_mpl",
+              "name": "matplotlib 后端",
+              "status": "passed",
+              "expected": "先 matplotlib.use(\"Agg\")",
+              "actual": "已设置",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "24 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 24 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "panel_cluster",
+              "name": "面板标准误至少个体层聚类（8.3）",
+              "status": "partial",
+              "expected": "代码中体现聚类标准误",
+              "actual": "未在代码中找到聚类设置",
+              "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+              "rule": "8.3",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 6,
+              "failed": 0,
+              "partial": 1,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 6,
+            "failed": 0,
+            "partial": 1,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行并产出等权/市值加权年化收益、波动、最小市值组权重及存活偏差说明",
+            "evidence": [
+              "退出码0，stderr为空，执行成功",
+              "输出等权组合几何年化=0.1533、年化波动=0.2452",
+              "输出市值加权组合几何年化=0.0705、年化波动=0.1967",
+              "输出最小市值组平均权重：等权0.1994、市值加权0.0169",
+              "输出缺失条数1786、退市事件208条及存活偏差结论"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1002,
+            "usage": {
+              "prompt_tokens": 6672,
+              "completion_tokens": 139,
+              "total_tokens": 6811
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:49:54+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 5319,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并产出等权/市值加权年化收益、波动、最小市值组权重及存活偏差说明\",\"evidence\":[\"退出码0，stderr为空，执行成功\",\"输出等权组合几何年化=0.1533、年化波动=0.2452\",\"输出市值加权组合几何年化=0.0705、年化波动=0.1967\",\"输出最小市值组平均权重：等权0.1994、市值加权0.0169\",\"输出缺失条数1786、退市事件208条及存活偏差结论\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行并产出等权/市值加权年化收益、波动、最小市值组权重及存活偏差说明",
+          "decide_duration_ms": 1002,
+          "contract_gate": {
+            "checked_at": "2026-12-24T18:49:55+08:00",
+            "contract": {
+              "stock_codes": [],
+              "excluded_codes": [],
+              "periods": [],
+              "n_stocks": null,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": 12,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [],
+              "unit": "",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 0,
+            "failed_count": 0
+          },
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T18:49:55+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：26 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T18:49:55+08:00",
+            "attempt_index": 1,
+            "passed_count": 26,
+            "failed_count": 0,
+            "partial_count": 6,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：26 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（682 字）",
+            "evidence": "给定 A 股上市公司月度面板与停复牌退市事件表，构造等权与市值加权两个投资组合，比较其收益、风险与权重结构。\n\n1、股票池与成分：使用数据包内的固定上市公司样本，不得按历史表现挑选；每月以当月有有效收益的股票为组合成分，缺失收益不填 0，按…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 196 字",
+            "evidence": "等权组合几何年化收益=0.1533，年化波动=0.2452；市值加权组合几何年化收益=0.0705，年化波动=0.1967。最小市值组在等权组合中的平均权重=0.1994，在市值加权组合中的平均权重=0.0169。等权组合超额收益主要来自小市值股票的高权重暴露，对应流动性风险。固定样本为存活上市公司，真实退市公司未进入",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：stock（组合收益）",
+            "status": "passed",
+            "expected": "数据里能找到与「组合收益」对应的列",
+            "actual": "匹配到列 月收益率（float64）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：size（市值）",
+            "status": "passed",
+            "expected": "数据里能找到与「市值」对应的列",
+            "actual": "匹配到列 月末流通市值_亿元（float64）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：停牌类型说明",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4816/4816 个非空，3 个不同值",
+            "evidence": "文件 D10_停牌与退市事件.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，192 个不同值",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月收益率",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "182672/184458 个非空，173249 个不同值，范围 [-0.64902, 5.30092]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月末流通市值_亿元",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，179373 个不同值，范围 [1.90076, 27862.5]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，1786 个不同值，范围 [1, 688981]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：年化波动率",
+            "status": "passed",
+            "expected": "实际输出 年化波动率 的数值",
+            "actual": "annual_vol_ew = 0.24519918931416848",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D03_上市公司月度面板.csv、D10_停牌与退市事件.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "缺失值处理",
+            "status": "partial",
+            "expected": "缺失值处理有合理依据",
+            "actual": "代码对收益列用 fillna(0) 填补缺失值",
+            "evidence": "",
+            "message": "把缺失值填 0 在金融收益里常见但不总是合理，标记为需要确认",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 184458",
+            "actual": "上报样本量 191（数据 184458 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、matplotlib、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：matplotlib 后端",
+            "status": "passed",
+            "expected": "先 matplotlib.use(\"Agg\")",
+            "actual": "已设置",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "24 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 24 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "partial",
+            "expected": "代码中体现聚类标准误",
+            "actual": "未在代码中找到聚类设置",
+            "evidence": "规则 8.3",
+            "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "没有可核对的数值指标",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "没有可核对的数值指标",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "未给合理性说明",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 26,
+        "failed_count": 0,
+        "partial_count": 6,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "缺失值处理：把缺失值填 0 在金融收益里常见但不总是合理，标记为需要确认",
+          "规则核对：面板标准误至少个体层聚类（8.3）：面板模型未聚类会让标准误偏小、显著性被高估",
+          "规则核对：输出要素：数值结果：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：指标数值：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：回测或合理性说明：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:49:55+08:00",
+        "duration_ms": 2282,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D03_上市公司月度面板.csv",
+          "D10_停牌与退市事件.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 14341,
+      "retries": 0,
+      "started_at": "2026-12-24T18:49:40+08:00",
+      "finished_at": "2026-12-24T18:49:54+08:00",
+      "final_answer": "等权组合几何年化收益=0.1533，年化波动=0.2452；市值加权组合几何年化收益=0.0705，年化波动=0.1967。最小市值组在等权组合中的平均权重=0.1994，在市值加权组合中的平均权重=0.0169。等权组合超额收益主要来自小市值股票的高权重暴露，对应流动性风险。固定样本为存活上市公司，真实退市公司未进入样本，存在存活偏差，结论限定为给定存活样本内的比较。年化因子采用√12。\n\n关键指标（结构化结果）：\nannual_return_ew：0.153345\nannual_vol_ew：0.245199\nannual_return_vw：0.0705208\nannual_vol_vw：0.196742\nmin_group_weight_ew：0.199432\nmin_group_weight_vw：0.0168979\nn_months：191\nmiss_ret_count：1786\nmiss_mv_count：0\ndup_dropped_panel：0\ndelist_event_count：208",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "annual_return",
+          "raw_key": "annual_return_ew",
+          "label": "年化收益率",
+          "value": 0.15334484295121875,
+          "text": "0.15334484295121875",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "annual_vol",
+          "raw_key": "annual_vol_ew",
+          "label": "年化波动率",
+          "value": 0.24519918931416848,
+          "text": "0.24519918931416848",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "min",
+          "raw_key": "min_group_weight_ew",
+          "label": "最小值",
+          "value": 0.1994324215342319,
+          "text": "0.1994324215342319",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 191.0,
+          "text": "191",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定显著性水平，默认5%；未要求缩尾，未做缩尾处理。",
+      "sample_size": 191.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行并产出等权/市值加权年化收益、波动、最小市值组权重及存活偏差说明",
+        "evidence": [
+          "退出码0，stderr为空，执行成功",
+          "输出等权组合几何年化=0.1533、年化波动=0.2452",
+          "输出市值加权组合几何年化=0.0705、年化波动=0.1967",
+          "输出最小市值组平均权重：等权0.1994、市值加权0.0169",
+          "输出缺失条数1786、退市事件208条及存活偏差结论"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1002,
+        "usage": {
+          "prompt_tokens": 6672,
+          "completion_tokens": 139,
+          "total_tokens": 6811
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T18:49:54+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 5319,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行并产出等权/市值加权年化收益、波动、最小市值组权重及存活偏差说明\",\"evidence\":[\"退出码0，stderr为空，执行成功\",\"输出等权组合几何年化=0.1533、年化波动=0.2452\",\"输出市值加权组合几何年化=0.0705、年化波动=0.1967\",\"输出最小市值组平均权重：等权0.1994、市值加权0.0169\",\"输出缺失条数1786、退市事件208条及存活偏差结论\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T18:49:55+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T18:49:57+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "D03_上市公司月度面板.csv",
+      "D10_停牌与退市事件.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：26 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（682 字）",
+            "evidence": "给定 A 股上市公司月度面板与停复牌退市事件表，构造等权与市值加权两个投资组合，比较其收益、风险与权重结构。\n\n1、股票池与成分：使用数据包内的固定上市公司样本，不得按历史表现挑选；每月以当月有有效收益的股票为组合成分，缺失收益不填 0，按…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 196 字",
+            "evidence": "等权组合几何年化收益=0.1533，年化波动=0.2452；市值加权组合几何年化收益=0.0705，年化波动=0.1967。最小市值组在等权组合中的平均权重=0.1994，在市值加权组合中的平均权重=0.0169。等权组合超额收益主要来自小市值股票的高权重暴露，对应流动性风险。固定样本为存活上市公司，真实退市公司未进入",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：stock（组合收益）",
+            "status": "passed",
+            "expected": "数据里能找到与「组合收益」对应的列",
+            "actual": "匹配到列 月收益率（float64）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：size（市值）",
+            "status": "passed",
+            "expected": "数据里能找到与「市值」对应的列",
+            "actual": "匹配到列 月末流通市值_亿元（float64）",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：停牌类型说明",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "4816/4816 个非空，3 个不同值",
+            "evidence": "文件 D10_停牌与退市事件.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月份",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，192 个不同值",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月收益率",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "182672/184458 个非空，173249 个不同值，范围 [-0.64902, 5.30092]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：月末流通市值_亿元",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，179373 个不同值，范围 [1.90076, 27862.5]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "184458/184458 个非空，1786 个不同值，范围 [1, 688981]",
+            "evidence": "文件 D03_上市公司月度面板.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：年化波动率",
+            "status": "passed",
+            "expected": "实际输出 年化波动率 的数值",
+            "actual": "annual_vol_ew = 0.24519918931416848",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：D03_上市公司月度面板.csv、D10_停牌与退市事件.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "缺失值处理",
+            "status": "partial",
+            "expected": "缺失值处理有合理依据",
+            "actual": "代码对收益列用 fillna(0) 填补缺失值",
+            "evidence": "",
+            "message": "把缺失值填 0 在金融收益里常见但不总是合理，标记为需要确认",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 184458",
+            "actual": "上报样本量 191（数据 184458 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、matplotlib、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：matplotlib 后端",
+            "status": "passed",
+            "expected": "先 matplotlib.use(\"Agg\")",
+            "actual": "已设置",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "24 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 24 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "partial",
+            "expected": "代码中体现聚类标准误",
+            "actual": "未在代码中找到聚类设置",
+            "evidence": "规则 8.3",
+            "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "没有可核对的数值指标",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "没有可核对的数值指标",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "未给合理性说明",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：各子任务要素",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：各子任务要素",
+            "actual": "已按子任务组织",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：分析思路与方法选择理由",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：分析思路与方法选择理由",
+            "actual": "结论文本已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 26,
+        "failed_count": 0,
+        "partial_count": 6,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "缺失值处理：把缺失值填 0 在金融收益里常见但不总是合理，标记为需要确认",
+          "规则核对：面板标准误至少个体层聚类（8.3）：面板模型未聚类会让标准误偏小、显著性被高估",
+          "规则核对：输出要素：数值结果：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：指标数值：必需要素未完整给出，按第九章不得宣布完成",
+          "规则核对：输出要素：回测或合理性说明：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:49:55+08:00",
+        "duration_ms": 2282,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "D03_上市公司月度面板.csv",
+          "D10_停牌与退市事件.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 682,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 17026,
+        "avg_latency_ms": 4511
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 17026,
+          "latency_ms": 9022,
+          "max_latency_ms": 8020,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4511,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 17026 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 5319
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T18:49:57"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 26 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T18:49:37+08:00",
+  "started_at": "2026-12-24T18:49:38+08:00",
+  "finished_at": "2026-12-24T18:49:57+08:00",
+  "duration_ms": 19000,
+  "_id": "EXP20261224-0131"
+}

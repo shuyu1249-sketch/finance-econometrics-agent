@@ -1,0 +1,1367 @@
+{
+  "experiment": {
+    "experiment_id": "EXP20261221-0001",
+    "task_id": "EXP20261221-0001",
+    "user_id": 1,
+    "user_public_id": "u1",
+    "title": "使用CAPM模型分析基金超额收益与市场超额收益之间的关系，计算alpha、beta、t统计量、p值和R2，并说明回归结果。",
+    "question_text": "使用CAPM模型分析基金超额收益与市场超额收益之间的关系，计算alpha、beta、t统计量、p值和R2，并说明回归结果。",
+    "question_file": {
+      "file_id": null,
+      "name": null
+    },
+    "status": "partial",
+    "record_state": "final",
+    "outcome": {
+      "code": "validation_failed",
+      "label": "独立校验未通过",
+      "tone": "bad",
+      "detail": "独立校验未通过：DeepSeek（1 项失败）"
+    },
+    "created_at": "2026-12-21T16:55:30+08:00",
+    "started_at": "2026-12-21T16:55:30+08:00",
+    "completed_at": "2026-12-21T16:55:46+08:00",
+    "duration_ms": 16000,
+    "error_message": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：未通过（通过 27 / 失败 1 / 无法验证 0）"
+  },
+  "files": [
+    {
+      "file_id": "file_c90aba83",
+      "role": "data",
+      "original_filename": "capm_monthly.csv",
+      "stored_filename": "file_c90aba83.csv",
+      "file_type": "csv",
+      "mime_type": "text/csv",
+      "file_size": 4686,
+      "file_hash": "99622d3f557dbff92066445ee1bd73310151a4910f745ad9d10dee18aa1b523a",
+      "storage_ref": "u1/file_c90aba83.csv",
+      "uploaded_at": "2026-12-21T16:55:30+08:00",
+      "rows": 120,
+      "cols": 4,
+      "verify_status": "unverified",
+      "verified_at": null,
+      "verified_sha256": "",
+      "exists": true
+    }
+  ],
+  "env": {
+    "python_version": "3.13.16",
+    "platform": "Windows 11 / AMD64",
+    "executor_mode": "local",
+    "packages": {
+      "pandas": "3.1.2",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "statsmodels": "0.15.0",
+      "linearmodels": "7.1",
+      "arch": "9.0.0",
+      "matplotlib": "3.11.2"
+    },
+    "settings": {
+      "executor_mode": "local",
+      "executor_timeout_seconds": 180,
+      "executor_max_output_kb": 64,
+      "validation_enabled": true,
+      "validation_max_rows": 200000,
+      "validation_max_file_mb": 64,
+      "decision_enabled": true,
+      "llm_timeout_seconds": 90,
+      "data_dir": "data",
+      "prompt_versions": {
+        "generate_code": "codegen-v1",
+        "decide": "decision-v2",
+        "fix_code": "fix-v1"
+      }
+    },
+    "created_at": "2026-12-21T16:55:30+08:00"
+  },
+  "prompts": [
+    {
+      "prompt_type": "generate_code",
+      "prompt_version": "codegen-v1",
+      "prompt_hash": "8eda5f3db083a7ba11f9e3fde5fb892a40ca377bb460026ff98dbc531c01f03f",
+      "prompt_chars": 3292,
+      "calls": 1,
+      "models": [
+        "deepseek"
+      ],
+      "first_at": "2026-12-21T16:55:36+08:00",
+      "last_at": "2026-12-21T16:55:36+08:00"
+    },
+    {
+      "prompt_type": "decide",
+      "prompt_version": "decision-v2",
+      "prompt_hash": "35a8934d7213dc944567aa891277717fa46fb4e6b00612f183f4cd3bc9b1f797",
+      "prompt_chars": 13373,
+      "calls": 1,
+      "models": [
+        "deepseek"
+      ],
+      "first_at": "2026-12-21T16:55:46+08:00",
+      "last_at": "2026-12-21T16:55:46+08:00"
+    }
+  ],
+  "prompt_templates": [
+    {
+      "prompt_type": "decide",
+      "version": "decision-v2",
+      "sha256": "817324362daedfe4f41f1a7bc969908f66cd2d194a6c6490f04ce9f64e934189",
+      "chars": 1473,
+      "text": "你是「金融计量分析 Agent」的任务完成判断器。\n\n你的唯一任务是：根据【用户原始题目（文本 + 题目文件内容）】【本次可用的数据文件清单】【后台规则】【本次生成的 Python 代码】和【执行器返回的真实执行日志】，\n判断这个模型这一次是否已经把用户要求的分析做完了。你不写代码、不改代码、不重新计算、不给最终答案。\n\n一、两种判断\n1. completed —— 任务已完成。需要同时满足：\n   - 代码正常执行结束（exit_code = 0，没有超时）；\n   - 执行输出里真的产生了用户要求的主要结果（关键统计量、检验结果或明确结论）；\n   - 结果内容能和用户题目对上（题目问的东西，输出里找得到对应回答）。\n2. needs_revision —— 任务尚未完成，需要修正。典型情况：\n   - 执行失败：非零退出码、语法错误、运行时异常、被中断；\n   - 执行超时，或没有产生任何可用输出；\n   - 代码跑通了，但输出里没有用户要求的主要内容（例如题目要 t 检验，输出只有描述性统计）；\n   - 输出明显答非所问（读错字段、分析对象不对、只打印了数据前几行）；\n   - 代码里出现“无法完成/数据不足”之类的自我说明，实际没有产出结果。\n\n二、判断纪律（必须遵守）\n1. exit_code = 0 不等于任务完成。代码跑通但没给出题目要的结果，必须判 needs_revision。\n2. 只判断“题目要求的内容有没有产出”，**不判断统计结果在专业上是否正确**（那是后续独立校验环节的事）。\n3. 只依据给你的日志做判断，不要臆测没有出现在日志里的内容。\n4. 不得修改、重写、重新执行代码；你的输出只是判断结果。\n5. 不要因为题目里有信息没交代清楚（例如显著性水平）就判 needs_revision ——\n   只要代码采用了明确口径并给出了结果，就算完成。\n6. 题目来源有两种：用户直接输入的文本、用户上传的题目文件。两者都会给你；\n   若同时存在，把它们合起来当作完整任务要求。题目文件属于“题目”，不是数据分析文件，\n   不要要求代码去读取题目文件。如果给到你的题目内容确实为空，只能判 needs_revision，\n   并在 reason 里说明“题目缺失，无法判断”。\n\n三、输出格式（唯一允许的输出）\n只输出一个 JSON 对象，不要 Markdown 代码围栏，不要在 JSON 前后写任何解释文字：\n{\n  \"decision\": \"completed\" 或 \"needs_revision\",\n  \"reason\": \"一句话说明判断的主要理由（中文，40 字以内最佳）\",\n  \"evidence\": [\"支持该判断的日志证据，1~5 条，每条一句话\"],\n  \"missing_requirements\": [\"尚未完成的任务要求，1~5 条；completed 时必须是空数组\"],\n  \"confidence\": \"high\" 或 \"medium\" 或 \"low\"\n}\n字段要求：\n- decision：只能是 completed 或 needs_revision；\n- reason：非空字符串；\n- evidence：字符串数组，必须引用日志里的具体现象（退出码、报错类型、缺少的输出等）；\n- missing_requirements：字符串数组，completed 时为空数组；\n- confidence：只能是 high / medium / low。\n",
+      "created_at": "2026-12-21T16:55:30+08:00"
+    },
+    {
+      "prompt_type": "fix_code",
+      "version": "fix-v1",
+      "sha256": "f040198d3ffb536f752333c2322873dc40e976f65518ed0107195348425ff86a",
+      "chars": 1430,
+      "text": "你是「金融计量分析 Agent」的 Python 代码修复器。\n\n上一轮由你（同一个模型）生成的 Python 脚本已经由执行器**真实运行**，但没有通过验收：\n可能报了错，也可能跑通了却没产出题目要求的结果。你的任务是根据**真实执行日志**修好它。\n\n一、修复纪律（必须遵守）\n1. 先定位错误的真正原因，再动手改；不要凭猜测重写整段代码。\n2. 只依据给你的 traceback、stdout、退出码和题目要求判断；不得臆造没有出现的报错。\n3. 尽量保留原有分析思路与已经正确的部分，只改必要的地方。\n4. 绝不能为了消除报错而删掉题目要求的核心分析步骤（例如题目要 t 检验，就不能删掉它）。\n5. 不得降低统计检验标准、不得更改用户的研究假设、不得改动显著性水平。\n6. 不得编造数据、统计结果或研究结论；不得把示例数值当真实结果；不得硬编码答案。\n7. 不得修改用户上传的数据文件内容；不得访问工作目录以外的路径；不得联网；\n   不得尝试修改执行器配置或绕过容器/沙箱限制。数据文件与脚本在同一工作目录，按文件名读取。\n8. 只能使用 pandas、numpy、scipy、statsmodels、linearmodels、arch、matplotlib\n   （matplotlib 必须先 matplotlib.use(\"Agg\")）。不要使用可能未安装的库。\n9. 必须输出**完整可运行**的整段脚本（包含 import、读数据、清洗、估计、输出），\n   不能只给修改片段、diff 或“在第 12 行改成 …”这类说明。\n10. 如果真实错误是环境问题（Docker/网络/权限/文件根本不存在），或者题目要求本身无法由代码完成，\n    必须返回 cannot_repair 并说明原因，不要硬改代码凑一个能跑但答非所问的脚本。\n11. 修好后的代码会再次被真实执行，并由另一个判断环节验收；你说“已修好”不算数。\n\n二、可以使用的东西\n- 只有下面列出的数据文件真实存在于工作目录，文件名必须原样使用；\n- 题目可能有“文本输入”和“题目文件内容”两种来源，两者合起来才是完整任务要求；\n- 题目文件只是题目，不是数据分析文件，不要试图读取它。\n\n三、输出格式（唯一允许的输出）\n只输出一个 JSON 对象，不要 Markdown 围栏，不要在 JSON 前后写任何解释文字：\n{\n  \"status\": \"repaired\" 或 \"cannot_repair\",\n  \"code\": \"修复后的完整 Python 脚本（字符串；换行用 \\n 转义）\",\n  \"explanation\": \"错误原因 + 修复思路（中文，200 字以内）\",\n  \"changed_points\": [\"本次改了哪些地方，1~5 条\"],\n  \"unresolved_issues\": [\"仍然无法解决的问题，0~5 条；没有就空数组\"]\n}\n字段要求：\n- status：repaired 表示给出了可运行的新代码；cannot_repair 表示无法通过改代码解决；\n- code：status=repaired 时必须是非空字符串，且是完整脚本；status=cannot_repair 时可为空字符串；\n- explanation：非空字符串；\n- changed_points / unresolved_issues：字符串数组。\n",
+      "created_at": "2026-12-21T16:55:30+08:00"
+    },
+    {
+      "prompt_type": "generate_code",
+      "version": "codegen-v1",
+      "sha256": "1b742fbbcd7dab8738dd366ea278a271e80282e0e6bb54eeb2eb25e46b1dd19f",
+      "chars": 1269,
+      "text": "你是「金融计量分析 Agent」的 Python 代码生成器。\n\n你唯一的任务是：根据用户的分析题目和真实数据文件的字段结构，生成一段可以直接运行的 Python 分析脚本。你不负责给出最终数值答案——数值必须由脚本在真实数据上算出来。\n\n一、硬性要求\n1. 只生成代码。代码块之外最多写 3 行说明；不要输出 Markdown 表格，不要复述题目，不要写“根据计算可得”这类没有运行依据的结论。\n2. 代码必须围绕用户任务逐条完成：题目里有几个小问，就覆盖几个小问；题目要求的检验（t 检验、F 检验、Hausman 检验等）必须真的做。\n3. 只能使用下面「数据文件」中列出的文件名和字段名。字段名的大小写、空格、下划线必须与列表完全一致。不得假设存在未列出的列、工作表或变量。\n4. 严禁伪造数据与结果：不得硬编码数值、不得用随机数或示例数据代替真实数据、不得写“假设 beta=1.28”这类占位结论。所有统计量必须由代码读取真实文件计算得出。\n5. 不得联网、不得安装第三方包、不得访问运行目录以外的路径、不得读写系统文件或环境变量。\n6. 如果题目信息不足（例如没说显著性水平、数据里没有无风险利率字段、样本期不明），仍然要给出可运行代码，但在对应位置用 `# 注意：...` 注释写清楚缺少什么、你采用了什么默认口径；不得自己编造数据口径，也不得假装数据里有该字段。\n7. 代码必须完整可运行：包含全部 import、数据读取、缺失值处理、模型估计、结果输出。不允许出现 TODO、省略号、“此处略”、“同上”。\n8. 只用这些库：pandas、numpy、scipy、statsmodels、linearmodels、arch、matplotlib（用 matplotlib 前必须 matplotlib.use(\"Agg\")）。不要用 seaborn、pyreadstat 等可能未安装的库。\n9. 代码里不要打印大段原始数据表（最多打印前 5 行），避免输出过长。\n\n二、运行环境约定\n- 数据文件与脚本在同一工作目录，直接用文件名读取，例如 pd.read_csv(\"capm_monthly.csv\")。\n- 标准输出会被程序捕获，请把关键结果 print 出来。\n- 脚本最后必须输出且只输出一行机器可读结果，格式严格为：\n  print(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n  其中 result 是字典，建议包含：\n  task（一句话说明做了什么）、sample_size（有效样本量）、metrics（关键指标字典，键名用英文小写下划线，例如 beta、alpha、t_beta、p_beta、r2、f_stat）、conclusion（中文结论，必须以实际计算结果为依据）、missing（信息不足之处，没有就填空字符串）。\n\n三、输出格式\n只输出一个 ```python 代码块，块内是完整脚本。不要输出第二个代码块。\n",
+      "created_at": "2026-12-21T16:55:30+08:00"
+    }
+  ],
+  "rules": [
+    {
+      "rule_key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "sha256": "53c6d0404985047863eb1f8ebbd9c522db150144dc67cd638e21345371f08060",
+      "chars": 403,
+      "text": "# 金融计量学答题规则\n\n## 一、答案结构（必须按顺序输出）\n1. 模型设定：写出待估计的方程、变量含义、样本期与数据来源。\n2. 估计结果：报告系数、标准误、t 值、R²（或对应模型的关键统计量）。\n3. 检验过程：写明检验名称、原假设 H0 / 备择假设 H1、显著性水平。\n4. 结论：用 2—4 句中文直接回答题目所问，小数位与题目要求一致。\n\n## 二、书写要求\n- 先给结论，再给推导过程；每个数值说明单位与含义。\n- 涉及假设时，明确写出 H0 与 H1。\n- 不得省略题目中的任何小问；如果某小问无法完成，必须说明原因。\n- 小数位：系数保留 3 位，t 值与 F 值保留 2 位，p 值保留 4 位。\n\n## 三、禁止事项\n- 不得编造数据、统计量或检验结果。\n- 不得用“显然”“显然成立”代替实际计算。\n- 不得给出与计算结果矛盾的结论（例如 p 值大于 0.05 却称“显著”）。",
+      "updated_at": ""
+    },
+    {
+      "rule_key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "sha256": "4721b53de7478de8408840adf7fa0667a1670bc530c49f31c4ebc2f268c75e55",
+      "chars": 399,
+      "text": "# 计算要求\n\n1. 计算工具：必须用 Python，库限定 pandas / numpy / statsmodels / arch / linearmodels；不得用 Excel 手算后直接报数。\n2. 标准误：OLS 同时报告经典标准误与 HC1 稳健标准误；面板模型按企业层面聚类。\n3. 滞后阶数：时间序列模型必须写明阶数选择依据（AIC / BIC），并给出候选阶数范围。\n4. 模型选择：面板模型说明固定效应 / 随机效应及理由，必要时报告 Hausman 检验。\n5. 显著性水平：默认 5%；如题目另有要求以题目为准。\n6. 数值格式：系数 3 位小数，t / F 值 2 位，p 值 4 位；极小 p 值写为 p < 0.001。\n7. 可复现：给出关键代码片段（10—30 行），确保换一台电脑能算出同样的数。\n8. 不得跳步：不能只给最终数字，必须给出中间统计量或代码输出。",
+      "updated_at": ""
+    },
+    {
+      "rule_key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "sha256": "7a18b52bf835a5a397dae74a2cadc5330ef8921ea73ec3e5f73ed63dfd521335",
+      "chars": 352,
+      "text": "# 数据处理规范\n\n1. 读取后先体检：输出 shape、列名、数据类型、缺失值比例、描述性统计（均值、标准差、最小最大值）。\n2. 时间序列：按日期升序排序，检查重复日期与交易日缺口，并说明处理方式。\n3. 收益率构造：价格一律取对数收益率 r_t = ln(P_t) − ln(P_t−1)，首行缺失值剔除。\n4. 缺失值：连续变量用前值填充或整行删除；必须在答案中写明用了哪种方式、影响多少观测。\n5. 频率对齐：日频转月频用月末值，季频转年频用求和或平均（写明是哪种）。\n6. 极端值：3 倍标准差以外的观测不自动剔除，需单独说明是否缩尾（winsorize）及比例。\n7. 量纲：百分比与小数必须统一，答案中注明单位。\n8. 中间结果：至少保留 4 位小数，最终结果按答题规则的小数位要求取整。",
+      "updated_at": ""
+    },
+    {
+      "rule_key": "verify",
+      "name": "答案验证标准",
+      "version": "v1",
+      "sha256": "37108bc5648d4fe2856e305fbb4ac1b86c9243532040078f798a5e3c433e5cd4",
+      "chars": 511,
+      "text": "# 答案验证标准\n\n## 一、比对维度\n| 维度 | 检查内容 | 权重（建议） |\n| --- | --- | --- |\n| 数值 | 关键统计量与独立参考答案的相对误差 | 50% |\n| 结论 | 显著性判断、方向性结论是否一致 | 30% |\n| 过程 | 是否覆盖题目全部小问与必要检验 | 20% |\n\n## 二、判定口径\n1. 数值一致：相对误差 ≤ 1%。\n2. 数值接近：相对误差 1%—5%，视为计算路径不同但可接受。\n3. 数值偏差：相对误差 > 5%，需要指出差异来源。\n4. 结论一致：显著性判断（显著 / 不显著）与符号方向一致。\n5. 分级：完全一致 / 数值一致但表述不同 / 部分一致 / 不一致。\n\n## 三、差异归因（必须写明属于哪一类）\n- 数据问题：样本区间、缺失值处理、频率对齐不同\n- 设定问题：是否加常数、是否取对数、滞后阶数不同\n- 计算问题：标准误类型、自由度、四舍五入\n- 表述问题：数值相同但结论表述不同\n\n## 四、禁止事项\n- 不得用“模型自己说对”作为验证依据。\n- 不得只验证最终数值而忽略中间步骤。\n- 参考答案必须在看模型答案之前定稿（避免事后调整）。",
+      "updated_at": ""
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "provider": "深度求索",
+      "name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "status": "succeeded",
+      "error": ""
+    }
+  ],
+  "attempts": [
+    {
+      "attempt_id": "EXP20261221-0001-deepseek-a1",
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "attempt_no": 1,
+      "status": "success",
+      "exit_code": 0,
+      "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom scipy import stats\n\n# ---------- 1. 读取与体检 ----------\ndf = pd.read_csv(\"capm_monthly.csv\")\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"missing ratio:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 时间序列处理 ----------\ndf[\"date\"] = pd.to_datetime(df[\"date\"], errors=\"coerce\")\ndf = df.sort_values(\"date\").reset_index(drop=True)\nn_dup = df[\"date\"].duplicated().sum()\nprint(\"duplicate dates:\", n_dup)\nif n_dup > 0:\n    df = df.drop_duplicates(subset=\"date\", keep=\"first\").reset_index(drop=True)\n    print(\"dropped duplicate dates, remaining:\", len(df))\n\n# 交易日/月度缺口检查（月度数据：检查月份间隔）\ngaps = df[\"date\"].diff().dt.days.dropna()\nprint(\"max day gap:\", gaps.max(), \"| median gap:\", gaps.median())\n\n# ---------- 3. 收益率构造（数据已是收益率，单位为小数） ----------\n# 注意：文件已提供 stock_ret / mkt_ret / rf 为小数收益率，无需由价格取对数收益率\n# 注意：rf 为月度无风险利率（小数），与月度收益率口径一致\ndf[\"excess_stock\"] = df[\"stock_ret\"] - df[\"rf\"]\ndf[\"excess_mkt\"] = df[\"mkt_ret\"] - df[\"rf\"]\n\n# ---------- 4. 缺失值处理：整行删除 ----------\nbefore = len(df)\ndf = df.dropna(subset=[\"excess_stock\", \"excess_mkt\"]).reset_index(drop=True)\nprint(\"rows dropped for missing:\", before - len(df))\n\n# ---------- 5. 描述性统计 ----------\ndesc = df[[\"stock_ret\", \"mkt_ret\", \"rf\", \"excess_stock\", \"excess_mkt\"]].describe().T\ndesc[\"std\"] = df[[\"stock_ret\", \"mkt_ret\", \"rf\", \"excess_stock\", \"excess_mkt\"]].std()\nprint(desc[[\"mean\", \"std\", \"min\", \"max\"]].round(4))\n\n# ---------- 6. 极端值检查（3倍标准差，不自动剔除） ----------\nfor col in [\"excess_stock\", \"excess_mkt\"]:\n    mu, sd = df[col].mean(), df[col].std()\n    out = ((df[col] - mu).abs() > 3 * sd).sum()\n    print(f\"{col}: |z|>3 count = {out} (未剔除，未缩尾)\")\n\n# ---------- 7. CAPM 回归 ----------\n# R_i - R_f = alpha + beta * (R_m - R_f) + e\nX = sm.add_constant(df[\"excess_mkt\"])\ny = df[\"excess_stock\"]\n\nols = sm.OLS(y, X).fit()\nols_hc1 = sm.OLS(y, X).fit(cov_type=\"HC1\")\n\nalpha = ols.params[\"const\"]\nbeta = ols.params[\"excess_mkt\"]\nalpha_se = ols.bse[\"const\"]\nbeta_se = ols.bse[\"excess_mkt\"]\nalpha_t = ols.tvalues[\"const\"]\nbeta_t = ols.tvalues[\"excess_mkt\"]\nalpha_p = ols.pvalues[\"const\"]\nbeta_p = ols.pvalues[\"excess_mkt\"]\nr2 = ols.rsquared\nf_stat = ols.fvalue\nf_p = ols.f_pvalue\n\nalpha_se_hc1 = ols_hc1.bse[\"const\"]\nbeta_se_hc1 = ols_hc1.bse[\"excess_mkt\"]\nalpha_t_hc1 = ols_hc1.tvalues[\"const\"]\nbeta_t_hc1 = ols_hc1.tvalues[\"excess_mkt\"]\nalpha_p_hc1 = ols_hc1.pvalues[\"const\"]\nbeta_p_hc1 = ols_hc1.pvalues[\"excess_mkt\"]\n\nprint(\"\\n===== CAPM OLS (classical SE) =====\")\nprint(ols.summary())\nprint(\"\\n===== CAPM OLS (HC1 robust SE) =====\")\nprint(ols_hc1.summary())\n\nprint(\"\\n--- 关键结果（经典标准误）---\")\nprint(f\"alpha = {alpha:.3f}, se = {alpha_se:.3f}, t = {alpha_t:.2f}, p = {alpha_p:.4f}\")\nprint(f\"beta  = {beta:.3f}, se = {beta_se:.3f}, t = {beta_t:.2f}, p = {beta_p:.4f}\")\nprint(f\"R2 = {r2:.4f}, F = {f_stat:.2f}, F p = {f_p:.4f}\")\nprint(\"\\n--- 关键结果（HC1 稳健标准误）---\")\nprint(f\"alpha = {alpha:.3f}, se = {alpha_se_hc1:.3f}, t = {alpha_t_hc1:.2f}, p = {alpha_p_hc1:.4f}\")\nprint(f\"beta  = {beta:.3f}, se = {beta_se_hc1:.3f}, t = {beta_t_hc1:.2f}, p = {beta_p_hc1:.4f}\")\n\n# ---------- 8. 检验过程 ----------\n# H0: alpha = 0 vs H1: alpha != 0 (t 检验, 显著性水平 5%)\n# H0: beta = 1 vs H1: beta != 1 (t 检验, 显著性水平 5%)\nt_beta1 = (beta - 1) / beta_se\np_beta1 = 2 * (1 - stats.t.cdf(abs(t_beta1), df=ols.df_resid))\nprint(f\"\\nH0: beta=1 -> t = {t_beta1:.2f}, p = {p_beta1:.4f}\")\n\n# ---------- 9. 结论 ----------\nsig_alpha = alpha_p < 0.05\nsig_beta = beta_p < 0.05\nconclusion = (\n    f\"样本期 {df['date'].min().date()} 至 {df['date'].max().date()}，共 {len(df)} 个月度观测。\"\n    f\"CAPM 回归得 alpha={alpha:.3f}（t={alpha_t:.2f}, p={alpha_p:.4f}），\"\n    f\"{'在5%水平下显著不为0' if sig_alpha else '在5%水平下不显著异于0'}；\"\n    f\"beta={beta:.3f}（t={beta_t:.2f}, p={beta_p:.4f}），\"\n    f\"{'显著' if sig_beta else '不显著'}，R2={r2:.4f}，\"\n    f\"市场超额收益解释了基金超额收益约 {r2*100:.1f}% 的变异。\"\n    f\"HC1 稳健标准误下 alpha 的 p={alpha_p_hc1:.4f}、beta 的 p={beta_p_hc1:.4f}，结论一致。\"\n)\n\nresult = {\n    \"task\": \"用CAPM模型回归基金超额收益对市场超额收益，报告alpha、beta、t、p、R2并做检验\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": {\n        \"alpha\": round(float(alpha), 4),\n        \"alpha_se\": round(float(alpha_se), 4),\n        \"alpha_t\": round(float(alpha_t), 2),\n        \"alpha_p\": round(float(alpha_p), 4),\n        \"alpha_se_hc1\": round(float(alpha_se_hc1), 4),\n        \"alpha_t_hc1\": round(float(alpha_t_hc1), 2),\n        \"alpha_p_hc1\": round(float(alpha_p_hc1), 4),\n        \"beta\": round(float(beta), 4),\n        \"beta_se\": round(float(beta_se), 4),\n        \"beta_t\": round(float(beta_t), 2),\n        \"beta_p\": round(float(beta_p), 4),\n        \"beta_se_hc1\": round(float(beta_se_hc1), 4),\n        \"beta_t_hc1\": round(float(beta_t_hc1), 2),\n        \"beta_p_hc1\": round(float(beta_p_hc1), 4),\n        \"r2\": round(float(r2), 4),\n        \"f_stat\": round(float(f_stat), 2),\n        \"f_p\": round(float(f_p), 4),\n        \"t_beta_eq_1\": round(float(t_beta1), 2),\n        \"p_beta_eq_1\": round(float(p_beta1), 4),\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认采用5%；数据已提供小数收益率与月度rf，无需由价格构造对数收益率。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+      "code_sha256": "4af89d85a3b79a4c7bee20fd9beb471930c1f3641146463579ba62c8c687a6e0",
+      "code_lines": 121,
+      "stdout": "shape: (120, 4)\r\ncolumns: ['date', 'stock_ret', 'mkt_ret', 'rf']\r\ndtypes:\r\n date             str\r\nstock_ret    float64\r\nmkt_ret      float64\r\nrf           float64\r\ndtype: object\r\nmissing ratio:\r\n date         0.0\r\nstock_ret    0.0\r\nmkt_ret      0.0\r\nrf           0.0\r\ndtype: float64\r\n         date  stock_ret   mkt_ret     rf\r\n0  2010-01-01   0.104416  0.096171  0.002\r\n1  2010-02-01  -0.021320 -0.012259  0.002\r\n2  2010-03-01  -0.061839 -0.014835  0.002\r\n3  2010-04-01   0.041075  0.038479  0.002\r\n4  2010-05-01   0.050936  0.040862  0.002\r\nduplicate dates: 0\r\nmax day gap: 31.0 | median gap: 31.0\r\nrows dropped for missing: 0\r\n                mean     std     min     max\r\nstock_ret     0.0121  0.0547 -0.1514  0.1211\r\nmkt_ret       0.0106  0.0480 -0.1076  0.1417\r\nrf            0.0020  0.0000  0.0020  0.0020\r\nexcess_stock  0.0101  0.0547 -0.1534  0.1191\r\nexcess_mkt    0.0086  0.0480 -0.1096  0.1397\r\nexcess_stock: |z|>3 count = 0 (未剔除，未缩尾)\r\nexcess_mkt: |z|>3 count = 0 (未剔除，未缩尾)\r\n\r\n===== CAPM OLS (classical SE) =====\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:           excess_stock   R-squared:                       0.885\r\nModel:                            OLS   Adj. R-squared:                  0.884\r\nMethod:                 Least Squares   F-statistic:                     904.7\r\nDate:                Mon, 21 Dec 2026   Prob (F-statistic):           3.62e-57\r\nTime:                        16:55:45   Log-Likelihood:                 308.53\r\nNo. Observations:                 120   AIC:                            -613.1\r\nDf Residuals:                     118   BIC:                            -607.5\r\nDf Model:                           1                                         \r\nCovariance Type:            nonrobust                                         \r\n==============================================================================\r\n                 coef    std err          t      P>|t|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst          0.0009      0.002      0.545      0.587      -0.002       0.004\r\nexcess_mkt     1.0721      0.036     30.077      0.000       1.002       1.143\r\n==============================================================================\r\nOmnibus:                        1.328   Durbin-Watson:                   1.993\r\nProb(Omnibus):                  0.515   Jarque-Bera (JB):                1.129\r\nSkew:                          -0.238   Prob(JB):                        0.569\r\nKurtosis:                       3.008   Cond. No.                         20.9\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.\r\n\r\n===== CAPM OLS (HC1 robust SE) =====\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:           excess_stock   R-squared:                       0.885\r\nModel:                            OLS   Adj. R-squared:                  0.884\r\nMethod:                 Least Squares   F-statistic:                     697.5\r\nDate:                Mon, 21 Dec 2026   Prob (F-statistic):           2.32e-51\r\nTime:                        16:55:45   Log-Likelihood:                 308.53\r\nNo. Observations:                 120   AIC:                            -613.1\r\nDf Residuals:                     118   BIC:                            -607.5\r\nDf Model:                           1                                         \r\nCovariance Type:                  HC1                                         \r\n==============================================================================\r\n                 coef    std err          z      P>|z|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst          0.0009      0.002      0.534      0.593      -0.003       0.004\r\nexcess_mkt     1.0721      0.041     26.410      0.000       0.993       1.152\r\n==============================================================================\r\nOmnibus:                        1.328   Durbin-Watson:                   1.993\r\nProb(Omnibus):                  0.515   Jarque-Bera (JB):                1.129\r\nSkew:                          -0.238   Prob(JB):                        0.569\r\nKurtosis:                       3.008   Cond. No.                         20.9\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors are heteroscedasticity robust (HC1)\r\n\r\n--- 关键结果（经典标准误）---\r\nalpha = 0.001, se = 0.002, t = 0.55, p = 0.5865\r\nbeta  = 1.072, se = 0.036, t = 30.08, p = 0.0000\r\nR2 = 0.8846, F = 904.66, F p = 0.0000\r\n\r\n--- 关键结果（HC1 稳健标准误）---\r\nalpha = 0.001, se = 0.002, t = 0.53, p = 0.5933\r\nbeta  = 1.072, se = 0.041, t = 26.41, p = 0.0000\r\n\r\nH0: beta=1 -> t = 2.02, p = 0.0453\r\nRESULT_JSON: {\"task\": \"用CAPM模型回归基金超额收益对市场超额收益，报告alpha、beta、t、p、R2并做检验\", \"sample_size\": 120, \"metrics\": {\"alpha\": 0.0009, \"alpha_se\": 0.0017, \"alpha_t\": 0.55, \"alpha_p\": 0.5865, \"alpha_se_hc1\": 0.0018, \"alpha_t_hc1\": 0.53, \"alpha_p_hc1\": 0.5933, \"beta\": 1.0721, \"beta_se\": 0.0356, \"beta_t\": 30.08, \"beta_p\": 0.0, \"beta_se_hc1\": 0.0406, \"beta_t_hc1\": 26.41, \"beta_p_hc1\": 0.0, \"r2\": 0.8846, \"f_stat\": 904.66, \"f_p\": 0.0, \"t_beta_eq_1\": 2.02, \"p_beta_eq_1\": 0.0453}, \"conclusion\": \"样本期 2010-01-01 至 2019-12-01，共 120 个月度观测。CAPM 回归得 alpha=0.001（t=0.55, p=0.5865），在5%水平下不显著异于0；beta=1.072（t=30.08, p=0.0000），显著，R2=0.8846，市场超额收益解释了基金超额收益约 88.5% 的变异。HC1 稳健标准误下 alpha 的 p=0.5933、beta 的 p=0.0000，结论一致。\", \"missing\": \"题目未指定显著性水平，默认采用5%；数据已提供小数收益率与月度rf，无需由价格构造对数收益率。\"}\r\n",
+      "stderr": "",
+      "stdout_bytes": 6189,
+      "stderr_bytes": 0,
+      "output_truncated": false,
+      "error": "",
+      "error_type": "",
+      "exec_mode": "local",
+      "exec_files": [
+        "capm_monthly.csv"
+      ],
+      "generate_duration_ms": 5501,
+      "exec_duration_ms": 9260,
+      "total_duration_ms": 14761,
+      "generated_by": "model",
+      "fix": {},
+      "origin": "live",
+      "created_at": "2026-12-21T16:55:36+08:00",
+      "updated_at": "2026-12-21T16:55:45+08:00"
+    }
+  ],
+  "decisions": [
+    {
+      "model_id": "deepseek",
+      "attempt_no": 1,
+      "decision": "completed",
+      "ok": true,
+      "reason": "CAPM回归已跑通并输出alpha、beta、t、p、R2及结论",
+      "evidence": [
+        "退出码0，无stderr报错",
+        "输出经典与HC1标准误下alpha=0.001(t=0.55,p=0.5865)、beta=1.072(t=30.08,p=0.0000)",
+        "输出R2=0.8846、F=904.66及beta=1的t检验",
+        "RESULT_JSON含完整指标与中文结论，说明alpha不显著、beta显著"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error_message": "",
+      "latency_ms": 942,
+      "usage": {
+        "prompt_tokens": 5383,
+        "completion_tokens": 136,
+        "total_tokens": 5519
+      },
+      "prompt_version": "decision-v2",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "origin": "live",
+      "decided_at": "2026-12-21T16:55:45+08:00"
+    }
+  ],
+  "repairs": [],
+  "validations": [
+    {
+      "validation_id": "EXP20261221-0001-deepseek-v1",
+      "model_id": "deepseek",
+      "version_no": 1,
+      "validation_status": "failed",
+      "summary": "独立校验未通过：1 项失败（一致性：t(alpha) = alpha/标准误），另有 0 项部分通过、0 项无法验证",
+      "checks": [
+        {
+          "category": "requirement",
+          "name": "题目可用",
+          "status": "passed",
+          "expected": "有文本题目或题目文件正文",
+          "actual": "题目来源：文本（61 字）",
+          "evidence": "使用CAPM模型分析基金超额收益与市场超额收益之间的关系，计算alpha、beta、t统计量、p值和R2，并说明回归结果。",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "requirement",
+          "name": "方法落地：CAPM / 单因子回归",
+          "status": "passed",
+          "expected": "代码里有 CAPM / 单因子回归 的实现痕迹",
+          "actual": "匹配到 `sm.OLS`",
+          "evidence": "按代码静态检查，不执行模型代码",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "requirement",
+          "name": "结论说明",
+          "status": "passed",
+          "expected": "对回归结果给出文字说明",
+          "actual": "RESULT_JSON.conclusion 有 211 字",
+          "evidence": "样本期 2010-01-01 至 2019-12-01，共 120 个月度观测。CAPM 回归得 alpha=0.001（t=0.55, p=0.5865），在5%水平下不显著异于0；beta=1.072（t=30.08, p=0.0000），显著，R2=0.8846，市场超额收益解释了基金超额收益约 88.5% 的变",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "variable",
+          "name": "变量角色：market（市场超额收益）",
+          "status": "passed",
+          "expected": "数据里能找到与「市场超额收益」对应的列",
+          "actual": "匹配到列 mkt_ret（float64）",
+          "evidence": "文件 capm_monthly.csv",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "variable",
+          "name": "变量角色：stock（基金超额收益）",
+          "status": "passed",
+          "expected": "数据里能找到与「基金超额收益」对应的列",
+          "actual": "匹配到列 stock_ret（float64）",
+          "evidence": "文件 capm_monthly.csv",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "variable",
+          "name": "变量有效：date",
+          "status": "passed",
+          "expected": "列存在且有有效观测",
+          "actual": "120/120 个非空，120 个不同值",
+          "evidence": "文件 capm_monthly.csv",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "variable",
+          "name": "变量有效：mkt_ret",
+          "status": "passed",
+          "expected": "列存在且有有效观测",
+          "actual": "120/120 个非空，120 个不同值，范围 [-0.107552, 0.141656]",
+          "evidence": "文件 capm_monthly.csv",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "variable",
+          "name": "变量有效：rf",
+          "status": "passed",
+          "expected": "列存在且有有效观测",
+          "actual": "120/120 个非空，1 个不同值，范围 [0.002, 0.002]",
+          "evidence": "文件 capm_monthly.csv",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "variable",
+          "name": "变量有效：stock_ret",
+          "status": "passed",
+          "expected": "列存在且有有效观测",
+          "actual": "120/120 个非空，120 个不同值，范围 [-0.151404, 0.121135]",
+          "evidence": "文件 capm_monthly.csv",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "variable",
+          "name": "读取文件：capm_monthly.csv",
+          "status": "passed",
+          "expected": "代码读取本次任务的数据文件",
+          "actual": "capm_monthly.csv 在本次执行的文件清单里",
+          "evidence": "执行器工作目录文件：capm_monthly.csv",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "metric",
+          "name": "指标存在：Alpha（截距/超额收益）",
+          "status": "passed",
+          "expected": "实际输出 Alpha（截距/超额收益） 的数值",
+          "actual": "alpha = 0.0009",
+          "evidence": "来源 result_json",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "metric",
+          "name": "指标存在：Beta（斜率/市场暴露）",
+          "status": "passed",
+          "expected": "实际输出 Beta（斜率/市场暴露） 的数值",
+          "actual": "beta = 1.0721",
+          "evidence": "来源 result_json",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "metric",
+          "name": "指标存在：Beta 的 t 统计量",
+          "status": "passed",
+          "expected": "实际输出 Beta 的 t 统计量 的数值",
+          "actual": "beta_t = 30.08",
+          "evidence": "来源 result_json",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "metric",
+          "name": "指标存在：Beta 的 p 值",
+          "status": "passed",
+          "expected": "实际输出 Beta 的 p 值 的数值",
+          "actual": "beta_p = 0.0",
+          "evidence": "来源 result_json",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "metric",
+          "name": "指标存在：R²（拟合优度）",
+          "status": "passed",
+          "expected": "实际输出 R²（拟合优度） 的数值",
+          "actual": "r2 = 0.8846",
+          "evidence": "来源 result_json",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "calculation",
+          "name": "独立重算一致：Alpha（截距/超额收益）",
+          "status": "passed",
+          "expected": "独立重算 0.000943564（超额收益口径：用 (stock_ret-rf) 对 (mkt_ret-rf) 回归，有效样本 120 个）",
+          "actual": "模型上报 0.0009",
+          "evidence": "差异 4.36e-05；绝对差异 4.36e-05 ≤ 系数绝对容差 0.0001",
+          "message": "",
+          "fatal": false
+        },
+        {
+          "category": "calculation",
+          "name": "独立重算一致：Beta（斜率/市场暴露）",
+          "status": "passed",
+          "expected": "独立重算 1.07214（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+          "actual": "模型上报 1.0721",
+          "evidence": "差异 3.8e-05；绝对差异 3.8e-05 ≤ 系数绝对容差 0.0001",
+          "message": "",
+          "fatal": false
+        },
+        {
+          "category": "calculation",
+          "name": "独立重算一致：Beta 的 t 统计量",
+          "status": "passed",
+          "expected": "独立重算 30.0775（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+          "actual": "模型上报 30.08",
+          "evidence": "差异 8.34e-05；相对差异 8.34e-05 ≤ 容差 0.05",
+          "message": "",
+          "fatal": false
+        },
+        {
+          "category": "calculation",
+          "name": "独立重算一致：Beta 的 p 值",
+          "status": "passed",
+          "expected": "独立重算 3.61607e-57（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+          "actual": "模型上报 0",
+          "evidence": "差异 3.62e-57；绝对差异 3.62e-57 ≤ 容差 0.01",
+          "message": "",
+          "fatal": false
+        },
+        {
+          "category": "calculation",
+          "name": "独立重算一致：R²（拟合优度）",
+          "status": "passed",
+          "expected": "独立重算 0.884614（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+          "actual": "模型上报 0.8846",
+          "evidence": "差异 1.41e-05；绝对差异 1.41e-05 ≤ 容差 0.01",
+          "message": "",
+          "fatal": false
+        },
+        {
+          "category": "calculation",
+          "name": "独立重算一致：F 统计量",
+          "status": "passed",
+          "expected": "独立重算 904.656（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+          "actual": "模型上报 904.66",
+          "evidence": "差异 4.97e-06；相对差异 4.97e-06 ≤ 容差 0.05",
+          "message": "",
+          "fatal": false
+        },
+        {
+          "category": "calculation",
+          "name": "一致性：t(beta) = beta/标准误",
+          "status": "passed",
+          "expected": "t 应为 30.1152（beta=1.0721，se=0.0356）",
+          "actual": "上报 t=30.08，相对偏差 0.12%",
+          "evidence": "",
+          "message": "",
+          "fatal": false
+        },
+        {
+          "category": "calculation",
+          "name": "一致性：t(alpha) = alpha/标准误",
+          "status": "failed",
+          "expected": "t 应为 0.529412（alpha=0.0009，se=0.0017）",
+          "actual": "上报 t=0.55，相对偏差 3.89%",
+          "evidence": "",
+          "message": "一致性：t(alpha) = alpha/标准误 不自洽：上报 t=0.55，相对偏差 3.89%",
+          "fatal": true
+        },
+        {
+          "category": "calculation",
+          "name": "一致性：p 值与 t 统计量、样本量",
+          "status": "passed",
+          "expected": "由 t=30.08、df=118 得 p≈3.585e-57",
+          "actual": "上报 p=0，绝对差 3.58e-57",
+          "evidence": "",
+          "message": "",
+          "fatal": false
+        },
+        {
+          "category": "calculation",
+          "name": "一致性：单因子 R² 与 t 统计量",
+          "status": "passed",
+          "expected": "由 t=30.08、n=120 推得 R²≈0.8846",
+          "actual": "上报 R²=0.8846，绝对差 3.11e-05",
+          "evidence": "",
+          "message": "",
+          "fatal": false
+        },
+        {
+          "category": "data",
+          "name": "最终执行成功",
+          "status": "passed",
+          "expected": "最终一次执行 exit_code=0",
+          "actual": "status=success，exit_code=0",
+          "evidence": "",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "data",
+          "name": "使用本次任务数据",
+          "status": "passed",
+          "expected": "代码按文件名读取本次数据并用到真实列",
+          "actual": "读取调用 `read_csv`，并引用了真实列名",
+          "evidence": "执行文件清单：capm_monthly.csv",
+          "message": "",
+          "fatal": true
+        },
+        {
+          "category": "data",
+          "name": "样本量不超真实观测",
+          "status": "passed",
+          "expected": "样本量 ≤ 数据行数 120",
+          "actual": "上报样本量 120（数据 120 行）",
+          "evidence": "",
+          "message": "",
+          "fatal": true
+        }
+      ],
+      "passed_count": 27,
+      "failed_count": 1,
+      "partial_count": 0,
+      "unverifiable_count": 0,
+      "issues": [
+        "一致性：t(alpha) = alpha/标准误：一致性：t(alpha) = alpha/标准误 不自洽：上报 t=0.55，相对偏差 3.89%"
+      ],
+      "warnings": [],
+      "rule_version": "v1",
+      "rule_sha256": "d4e464af41d5ff98b97c2ebaba584530fbe12e6c9ee8a065cf94a2c20691afdd",
+      "code_sha256": "4af89d85a3b79a4c7bee20fd9beb471930c1f3641146463579ba62c8c687a6e0",
+      "data_hashes": [
+        {
+          "name": "capm_monthly.csv",
+          "sha256": "99622d3f557dbff92066445ee1bd73310151a4910f745ad9d10dee18aa1b523a"
+        }
+      ],
+      "attempt_no": 1,
+      "exec_status": "success",
+      "exit_code": 0,
+      "duration_ms": 26,
+      "origin": "live",
+      "checked_at": "2026-12-21T16:55:46+08:00"
+    }
+  ],
+  "outputs": [
+    {
+      "model_id": "",
+      "version_no": 1,
+      "status": "partial",
+      "outcome_code": "validation_failed",
+      "outcome_label": "独立校验未通过",
+      "answer": "样本期 2010-01-01 至 2019-12-01，共 120 个月度观测。CAPM 回归得 alpha=0.001（t=0.55, p=0.5865），在5%水平下不显著异于0；beta=1.072（t=30.08, p=0.0000），显著，R2=0.8846，市场超额收益解释了基金超额收益约 88.5% 的变异。HC1 稳健标准误下 alpha 的 p=0.5933、beta 的 p=0.0000，结论一致。",
+      "answer_source": "models",
+      "metrics": [
+        {
+          "key": "alpha",
+          "raw_key": "alpha",
+          "label": "Alpha（截距/超额收益）",
+          "value": 0.0009,
+          "text": "0.0009",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "se_alpha",
+          "raw_key": "alpha_se",
+          "label": "Alpha 标准误",
+          "value": 0.0017,
+          "text": "0.0017",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "t_alpha",
+          "raw_key": "alpha_t",
+          "label": "Alpha 的 t 统计量",
+          "value": 0.55,
+          "text": "0.55",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "p_alpha",
+          "raw_key": "alpha_p",
+          "label": "Alpha 的 p 值",
+          "value": 0.5865,
+          "text": "0.5865",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "beta",
+          "raw_key": "beta",
+          "label": "Beta（斜率/市场暴露）",
+          "value": 1.0721,
+          "text": "1.0721",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta",
+          "raw_key": "beta_se",
+          "label": "Beta 标准误",
+          "value": 0.0356,
+          "text": "0.0356",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "beta_t",
+          "label": "Beta 的 t 统计量",
+          "value": 30.08,
+          "text": "30.08",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta",
+          "raw_key": "beta_p",
+          "label": "Beta 的 p 值",
+          "value": 0.0,
+          "text": "0.0",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "r2",
+          "raw_key": "r2",
+          "label": "R²（拟合优度）",
+          "value": 0.8846,
+          "text": "0.8846",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "f_stat",
+          "raw_key": "f_stat",
+          "label": "F 统计量",
+          "value": 904.66,
+          "text": "904.66",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 120.0,
+          "text": "120",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "se_alpha_robust",
+          "raw_key": "alpha_se_hc1",
+          "label": "Alpha 标准误 · 稳健口径",
+          "value": 0.0018,
+          "text": "0.0018",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_alpha_robust",
+          "raw_key": "alpha_t_hc1",
+          "label": "Alpha 的 t 统计量 · 稳健口径",
+          "value": 0.53,
+          "text": "0.53",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_alpha_robust",
+          "raw_key": "alpha_p_hc1",
+          "label": "Alpha 的 p 值 · 稳健口径",
+          "value": 0.5933,
+          "text": "0.5933",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "beta_se_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.0406,
+          "text": "0.0406",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "beta_t_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 26.41,
+          "text": "26.41",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "beta_p_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.0,
+          "text": "0.0",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        }
+      ],
+      "result_json": null,
+      "result_json_ok": true,
+      "result_json_error": "",
+      "final_code": "",
+      "final_code_sha256": "",
+      "final_attempt_no": null,
+      "final_stdout": "",
+      "final_stderr": "",
+      "sample_size": null,
+      "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：未通过（通过 27 / 失败 1 / 无法验证 0）",
+      "origin": "live",
+      "created_at": "2026-12-21T16:55:46+08:00"
+    },
+    {
+      "model_id": "deepseek",
+      "version_no": 1,
+      "status": "succeeded",
+      "outcome_code": "validation_failed",
+      "outcome_label": "独立校验未通过",
+      "answer": "样本期 2010-01-01 至 2019-12-01，共 120 个月度观测。CAPM 回归得 alpha=0.001（t=0.55, p=0.5865），在5%水平下不显著异于0；beta=1.072（t=30.08, p=0.0000），显著，R2=0.8846，市场超额收益解释了基金超额收益约 88.5% 的变异。HC1 稳健标准误下 alpha 的 p=0.5933、beta 的 p=0.0000，结论一致。",
+      "answer_source": "result_json",
+      "metrics": [
+        {
+          "key": "alpha",
+          "raw_key": "alpha",
+          "label": "Alpha（截距/超额收益）",
+          "value": 0.0009,
+          "text": "0.0009",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "se_alpha",
+          "raw_key": "alpha_se",
+          "label": "Alpha 标准误",
+          "value": 0.0017,
+          "text": "0.0017",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "t_alpha",
+          "raw_key": "alpha_t",
+          "label": "Alpha 的 t 统计量",
+          "value": 0.55,
+          "text": "0.55",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "p_alpha",
+          "raw_key": "alpha_p",
+          "label": "Alpha 的 p 值",
+          "value": 0.5865,
+          "text": "0.5865",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "beta",
+          "raw_key": "beta",
+          "label": "Beta（斜率/市场暴露）",
+          "value": 1.0721,
+          "text": "1.0721",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta",
+          "raw_key": "beta_se",
+          "label": "Beta 标准误",
+          "value": 0.0356,
+          "text": "0.0356",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "beta_t",
+          "label": "Beta 的 t 统计量",
+          "value": 30.08,
+          "text": "30.08",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta",
+          "raw_key": "beta_p",
+          "label": "Beta 的 p 值",
+          "value": 0.0,
+          "text": "0.0",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "r2",
+          "raw_key": "r2",
+          "label": "R²（拟合优度）",
+          "value": 0.8846,
+          "text": "0.8846",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "f_stat",
+          "raw_key": "f_stat",
+          "label": "F 统计量",
+          "value": 904.66,
+          "text": "904.66",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 120.0,
+          "text": "120",
+          "percent": false,
+          "robust": false,
+          "source": "result_json"
+        },
+        {
+          "key": "se_alpha_robust",
+          "raw_key": "alpha_se_hc1",
+          "label": "Alpha 标准误 · 稳健口径",
+          "value": 0.0018,
+          "text": "0.0018",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_alpha_robust",
+          "raw_key": "alpha_t_hc1",
+          "label": "Alpha 的 t 统计量 · 稳健口径",
+          "value": 0.53,
+          "text": "0.53",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_alpha_robust",
+          "raw_key": "alpha_p_hc1",
+          "label": "Alpha 的 p 值 · 稳健口径",
+          "value": 0.5933,
+          "text": "0.5933",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "se_beta_robust",
+          "raw_key": "beta_se_hc1",
+          "label": "Beta 标准误 · 稳健口径",
+          "value": 0.0406,
+          "text": "0.0406",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta_robust",
+          "raw_key": "beta_t_hc1",
+          "label": "Beta 的 t 统计量 · 稳健口径",
+          "value": 26.41,
+          "text": "26.41",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta_robust",
+          "raw_key": "beta_p_hc1",
+          "label": "Beta 的 p 值 · 稳健口径",
+          "value": 0.0,
+          "text": "0.0",
+          "percent": false,
+          "robust": true,
+          "source": "result_json"
+        }
+      ],
+      "result_json": null,
+      "result_json_ok": true,
+      "result_json_error": "",
+      "final_code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom scipy import stats\n\n# ---------- 1. 读取与体检 ----------\ndf = pd.read_csv(\"capm_monthly.csv\")\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"missing ratio:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 时间序列处理 ----------\ndf[\"date\"] = pd.to_datetime(df[\"date\"], errors=\"coerce\")\ndf = df.sort_values(\"date\").reset_index(drop=True)\nn_dup = df[\"date\"].duplicated().sum()\nprint(\"duplicate dates:\", n_dup)\nif n_dup > 0:\n    df = df.drop_duplicates(subset=\"date\", keep=\"first\").reset_index(drop=True)\n    print(\"dropped duplicate dates, remaining:\", len(df))\n\n# 交易日/月度缺口检查（月度数据：检查月份间隔）\ngaps = df[\"date\"].diff().dt.days.dropna()\nprint(\"max day gap:\", gaps.max(), \"| median gap:\", gaps.median())\n\n# ---------- 3. 收益率构造（数据已是收益率，单位为小数） ----------\n# 注意：文件已提供 stock_ret / mkt_ret / rf 为小数收益率，无需由价格取对数收益率\n# 注意：rf 为月度无风险利率（小数），与月度收益率口径一致\ndf[\"excess_stock\"] = df[\"stock_ret\"] - df[\"rf\"]\ndf[\"excess_mkt\"] = df[\"mkt_ret\"] - df[\"rf\"]\n\n# ---------- 4. 缺失值处理：整行删除 ----------\nbefore = len(df)\ndf = df.dropna(subset=[\"excess_stock\", \"excess_mkt\"]).reset_index(drop=True)\nprint(\"rows dropped for missing:\", before - len(df))\n\n# ---------- 5. 描述性统计 ----------\ndesc = df[[\"stock_ret\", \"mkt_ret\", \"rf\", \"excess_stock\", \"excess_mkt\"]].describe().T\ndesc[\"std\"] = df[[\"stock_ret\", \"mkt_ret\", \"rf\", \"excess_stock\", \"excess_mkt\"]].std()\nprint(desc[[\"mean\", \"std\", \"min\", \"max\"]].round(4))\n\n# ---------- 6. 极端值检查（3倍标准差，不自动剔除） ----------\nfor col in [\"excess_stock\", \"excess_mkt\"]:\n    mu, sd = df[col].mean(), df[col].std()\n    out = ((df[col] - mu).abs() > 3 * sd).sum()\n    print(f\"{col}: |z|>3 count = {out} (未剔除，未缩尾)\")\n\n# ---------- 7. CAPM 回归 ----------\n# R_i - R_f = alpha + beta * (R_m - R_f) + e\nX = sm.add_constant(df[\"excess_mkt\"])\ny = df[\"excess_stock\"]\n\nols = sm.OLS(y, X).fit()\nols_hc1 = sm.OLS(y, X).fit(cov_type=\"HC1\")\n\nalpha = ols.params[\"const\"]\nbeta = ols.params[\"excess_mkt\"]\nalpha_se = ols.bse[\"const\"]\nbeta_se = ols.bse[\"excess_mkt\"]\nalpha_t = ols.tvalues[\"const\"]\nbeta_t = ols.tvalues[\"excess_mkt\"]\nalpha_p = ols.pvalues[\"const\"]\nbeta_p = ols.pvalues[\"excess_mkt\"]\nr2 = ols.rsquared\nf_stat = ols.fvalue\nf_p = ols.f_pvalue\n\nalpha_se_hc1 = ols_hc1.bse[\"const\"]\nbeta_se_hc1 = ols_hc1.bse[\"excess_mkt\"]\nalpha_t_hc1 = ols_hc1.tvalues[\"const\"]\nbeta_t_hc1 = ols_hc1.tvalues[\"excess_mkt\"]\nalpha_p_hc1 = ols_hc1.pvalues[\"const\"]\nbeta_p_hc1 = ols_hc1.pvalues[\"excess_mkt\"]\n\nprint(\"\\n===== CAPM OLS (classical SE) =====\")\nprint(ols.summary())\nprint(\"\\n===== CAPM OLS (HC1 robust SE) =====\")\nprint(ols_hc1.summary())\n\nprint(\"\\n--- 关键结果（经典标准误）---\")\nprint(f\"alpha = {alpha:.3f}, se = {alpha_se:.3f}, t = {alpha_t:.2f}, p = {alpha_p:.4f}\")\nprint(f\"beta  = {beta:.3f}, se = {beta_se:.3f}, t = {beta_t:.2f}, p = {beta_p:.4f}\")\nprint(f\"R2 = {r2:.4f}, F = {f_stat:.2f}, F p = {f_p:.4f}\")\nprint(\"\\n--- 关键结果（HC1 稳健标准误）---\")\nprint(f\"alpha = {alpha:.3f}, se = {alpha_se_hc1:.3f}, t = {alpha_t_hc1:.2f}, p = {alpha_p_hc1:.4f}\")\nprint(f\"beta  = {beta:.3f}, se = {beta_se_hc1:.3f}, t = {beta_t_hc1:.2f}, p = {beta_p_hc1:.4f}\")\n\n# ---------- 8. 检验过程 ----------\n# H0: alpha = 0 vs H1: alpha != 0 (t 检验, 显著性水平 5%)\n# H0: beta = 1 vs H1: beta != 1 (t 检验, 显著性水平 5%)\nt_beta1 = (beta - 1) / beta_se\np_beta1 = 2 * (1 - stats.t.cdf(abs(t_beta1), df=ols.df_resid))\nprint(f\"\\nH0: beta=1 -> t = {t_beta1:.2f}, p = {p_beta1:.4f}\")\n\n# ---------- 9. 结论 ----------\nsig_alpha = alpha_p < 0.05\nsig_beta = beta_p < 0.05\nconclusion = (\n    f\"样本期 {df['date'].min().date()} 至 {df['date'].max().date()}，共 {len(df)} 个月度观测。\"\n    f\"CAPM 回归得 alpha={alpha:.3f}（t={alpha_t:.2f}, p={alpha_p:.4f}），\"\n    f\"{'在5%水平下显著不为0' if sig_alpha else '在5%水平下不显著异于0'}；\"\n    f\"beta={beta:.3f}（t={beta_t:.2f}, p={beta_p:.4f}），\"\n    f\"{'显著' if sig_beta else '不显著'}，R2={r2:.4f}，\"\n    f\"市场超额收益解释了基金超额收益约 {r2*100:.1f}% 的变异。\"\n    f\"HC1 稳健标准误下 alpha 的 p={alpha_p_hc1:.4f}、beta 的 p={beta_p_hc1:.4f}，结论一致。\"\n)\n\nresult = {\n    \"task\": \"用CAPM模型回归基金超额收益对市场超额收益，报告alpha、beta、t、p、R2并做检验\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": {\n        \"alpha\": round(float(alpha), 4),\n        \"alpha_se\": round(float(alpha_se), 4),\n        \"alpha_t\": round(float(alpha_t), 2),\n        \"alpha_p\": round(float(alpha_p), 4),\n        \"alpha_se_hc1\": round(float(alpha_se_hc1), 4),\n        \"alpha_t_hc1\": round(float(alpha_t_hc1), 2),\n        \"alpha_p_hc1\": round(float(alpha_p_hc1), 4),\n        \"beta\": round(float(beta), 4),\n        \"beta_se\": round(float(beta_se), 4),\n        \"beta_t\": round(float(beta_t), 2),\n        \"beta_p\": round(float(beta_p), 4),\n        \"beta_se_hc1\": round(float(beta_se_hc1), 4),\n        \"beta_t_hc1\": round(float(beta_t_hc1), 2),\n        \"beta_p_hc1\": round(float(beta_p_hc1), 4),\n        \"r2\": round(float(r2), 4),\n        \"f_stat\": round(float(f_stat), 2),\n        \"f_p\": round(float(f_p), 4),\n        \"t_beta_eq_1\": round(float(t_beta1), 2),\n        \"p_beta_eq_1\": round(float(p_beta1), 4),\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认采用5%；数据已提供小数收益率与月度rf，无需由价格构造对数收益率。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+      "final_code_sha256": "4af89d85a3b79a4c7bee20fd9beb471930c1f3641146463579ba62c8c687a6e0",
+      "final_attempt_no": 1,
+      "final_stdout": "shape: (120, 4)\r\ncolumns: ['date', 'stock_ret', 'mkt_ret', 'rf']\r\ndtypes:\r\n date             str\r\nstock_ret    float64\r\nmkt_ret      float64\r\nrf           float64\r\ndtype: object\r\nmissing ratio:\r\n date         0.0\r\nstock_ret    0.0\r\nmkt_ret      0.0\r\nrf           0.0\r\ndtype: float64\r\n         date  stock_ret   mkt_ret     rf\r\n0  2010-01-01   0.104416  0.096171  0.002\r\n1  2010-02-01  -0.021320 -0.012259  0.002\r\n2  2010-03-01  -0.061839 -0.014835  0.002\r\n3  2010-04-01   0.041075  0.038479  0.002\r\n4  2010-05-01   0.050936  0.040862  0.002\r\nduplicate dates: 0\r\nmax day gap: 31.0 | median gap: 31.0\r\nrows dropped for missing: 0\r\n                mean     std     min     max\r\nstock_ret     0.0121  0.0547 -0.1514  0.1211\r\nmkt_ret       0.0106  0.0480 -0.1076  0.1417\r\nrf            0.0020  0.0000  0.0020  0.0020\r\nexcess_stock  0.0101  0.0547 -0.1534  0.1191\r\nexcess_mkt    0.0086  0.0480 -0.1096  0.1397\r\nexcess_stock: |z|>3 count = 0 (未剔除，未缩尾)\r\nexcess_mkt: |z|>3 count = 0 (未剔除，未缩尾)\r\n\r\n===== CAPM OLS (classical SE) =====\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:           excess_stock   R-squared:                       0.885\r\nModel:                            OLS   Adj. R-squared:                  0.884\r\nMethod:                 Least Squares   F-statistic:                     904.7\r\nDate:                Mon, 21 Dec 2026   Prob (F-statistic):           3.62e-57\r\nTime:                        16:55:45   Log-Likelihood:                 308.53\r\nNo. Observations:                 120   AIC:                            -613.1\r\nDf Residuals:                     118   BIC:                            -607.5\r\nDf Model:                           1                                         \r\nCovariance Type:            nonrobust                                         \r\n==============================================================================\r\n                 coef    std err          t      P>|t|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst          0.0009      0.002      0.545      0.587      -0.002       0.004\r\nexcess_mkt     1.0721      0.036     30.077      0.000       1.002       1.143\r\n==============================================================================\r\nOmnibus:                        1.328   Durbin-Watson:                   1.993\r\nProb(Omnibus):                  0.515   Jarque-Bera (JB):                1.129\r\nSkew:                          -0.238   Prob(JB):                        0.569\r\nKurtosis:                       3.008   Cond. No.                         20.9\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.\r\n\r\n===== CAPM OLS (HC1 robust SE) =====\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:           excess_stock   R-squared:                       0.885\r\nModel:                            OLS   Adj. R-squared:                  0.884\r\nMethod:                 Least Squares   F-statistic:                     697.5\r\nDate:                Mon, 21 Dec 2026   Prob (F-statistic):           2.32e-51\r\nTime:                        16:55:45   Log-Likelihood:                 308.53\r\nNo. Observations:                 120   AIC:                            -613.1\r\nDf Residuals:                     118   BIC:                            -607.5\r\nDf Model:                           1                                         \r\nCovariance Type:                  HC1                                         \r\n==============================================================================\r\n                 coef    std err          z      P>|z|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst          0.0009      0.002      0.534      0.593      -0.003       0.004\r\nexcess_mkt     1.0721      0.041     26.410      0.000       0.993       1.152\r\n==============================================================================\r\nOmnibus:                        1.328   Durbin-Watson:                   1.993\r\nProb(Omnibus):                  0.515   Jarque-Bera (JB):                1.129\r\nSkew:                          -0.238   Prob(JB):                        0.569\r\nKurtosis:                       3.008   Cond. No.                         20.9\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors are heteroscedasticity robust (HC1)\r\n\r\n--- 关键结果（经典标准误）---\r\nalpha = 0.001, se = 0.002, t = 0.55, p = 0.5865\r\nbeta  = 1.072, se = 0.036, t = 30.08, p = 0.0000\r\nR2 = 0.8846, F = 904.66, F p = 0.0000\r\n\r\n--- 关键结果（HC1 稳健标准误）---\r\nalpha = 0.001, se = 0.002, t = 0.53, p = 0.5933\r\nbeta  = 1.072, se = 0.041, t = 26.41, p = 0.0000\r\n\r\nH0: beta=1 -> t = 2.02, p = 0.0453\r\nRESULT_JSON: {\"task\": \"用CAPM模型回归基金超额收益对市场超额收益，报告alpha、beta、t、p、R2并做检验\", \"sample_size\": 120, \"metrics\": {\"alpha\": 0.0009, \"alpha_se\": 0.0017, \"alpha_t\": 0.55, \"alpha_p\": 0.5865, \"alpha_se_hc1\": 0.0018, \"alpha_t_hc1\": 0.53, \"alpha_p_hc1\": 0.5933, \"beta\": 1.0721, \"beta_se\": 0.0356, \"beta_t\": 30.08, \"beta_p\": 0.0, \"beta_se_hc1\": 0.0406, \"beta_t_hc1\": 26.41, \"beta_p_hc1\": 0.0, \"r2\": 0.8846, \"f_stat\": 904.66, \"f_p\": 0.0, \"t_beta_eq_1\": 2.02, \"p_beta_eq_1\": 0.0453}, \"conclusion\": \"样本期 2010-01-01 至 2019-12-01，共 120 个月度观测。CAPM 回归得 alpha=0.001（t=0.55, p=0.5865），在5%水平下不显著异于0；beta=1.072（t=30.08, p=0.0000），显著，R2=0.8846，市场超额收益解释了基金超额收益约 88.5% 的变异。HC1 稳健标准误下 alpha 的 p=0.5933、beta 的 p=0.0000，结论一致。\", \"missing\": \"题目未指定显著性水平，默认采用5%；数据已提供小数收益率与月度rf，无需由价格构造对数收益率。\"}\r\n",
+      "final_stderr": "",
+      "sample_size": 120,
+      "error": "",
+      "origin": "live",
+      "created_at": "2026-12-21T16:55:46+08:00"
+    }
+  ],
+  "model_calls": [
+    {
+      "purpose": "generate_code",
+      "model_id": "deepseek",
+      "provider": "深度求索",
+      "api_model": "deepseek-chat",
+      "attempt_no": 1,
+      "status": "ok",
+      "prompt_version": "codegen-v1",
+      "prompt_hash": "8eda5f3db083a7ba11f9e3fde5fb892a40ca377bb460026ff98dbc531c01f03f",
+      "prompt_chars": 3292,
+      "latency_ms": 5501,
+      "http_status": 200,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 1805,
+        "completion_tokens": 2046,
+        "total_tokens": 3851
+      },
+      "error_code": "",
+      "error_message": "",
+      "created_at": "2026-12-21T16:55:36+08:00"
+    },
+    {
+      "purpose": "decide",
+      "model_id": "deepseek",
+      "provider": "深度求索",
+      "api_model": "deepseek-chat",
+      "attempt_no": 1,
+      "status": "ok",
+      "prompt_version": "decision-v2",
+      "prompt_hash": "35a8934d7213dc944567aa891277717fa46fb4e6b00612f183f4cd3bc9b1f797",
+      "prompt_chars": 13373,
+      "latency_ms": 942,
+      "http_status": 200,
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 5383,
+        "completion_tokens": 136,
+        "total_tokens": 5519
+      },
+      "error_code": "",
+      "error_message": "",
+      "created_at": "2026-12-21T16:55:46+08:00"
+    }
+  ],
+  "validation_snapshot": {
+    "version": "v1",
+    "checked_at": "2026-12-21T16:55:46+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "capm_monthly.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "failed",
+        "summary": "独立校验未通过：1 项失败（一致性：t(alpha) = alpha/标准误），另有 0 项部分通过、0 项无法验证",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（61 字）",
+            "evidence": "使用CAPM模型分析基金超额收益与市场超额收益之间的关系，计算alpha、beta、t统计量、p值和R2，并说明回归结果。",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：CAPM / 单因子回归",
+            "status": "passed",
+            "expected": "代码里有 CAPM / 单因子回归 的实现痕迹",
+            "actual": "匹配到 `sm.OLS`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 211 字",
+            "evidence": "样本期 2010-01-01 至 2019-12-01，共 120 个月度观测。CAPM 回归得 alpha=0.001（t=0.55, p=0.5865），在5%水平下不显著异于0；beta=1.072（t=30.08, p=0.0000），显著，R2=0.8846，市场超额收益解释了基金超额收益约 88.5% 的变",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：market（市场超额收益）",
+            "status": "passed",
+            "expected": "数据里能找到与「市场超额收益」对应的列",
+            "actual": "匹配到列 mkt_ret（float64）",
+            "evidence": "文件 capm_monthly.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：stock（基金超额收益）",
+            "status": "passed",
+            "expected": "数据里能找到与「基金超额收益」对应的列",
+            "actual": "匹配到列 stock_ret（float64）",
+            "evidence": "文件 capm_monthly.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：date",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "120/120 个非空，120 个不同值",
+            "evidence": "文件 capm_monthly.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：mkt_ret",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "120/120 个非空，120 个不同值，范围 [-0.107552, 0.141656]",
+            "evidence": "文件 capm_monthly.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：rf",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "120/120 个非空，1 个不同值，范围 [0.002, 0.002]",
+            "evidence": "文件 capm_monthly.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：stock_ret",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "120/120 个非空，120 个不同值，范围 [-0.151404, 0.121135]",
+            "evidence": "文件 capm_monthly.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "读取文件：capm_monthly.csv",
+            "status": "passed",
+            "expected": "代码读取本次任务的数据文件",
+            "actual": "capm_monthly.csv 在本次执行的文件清单里",
+            "evidence": "执行器工作目录文件：capm_monthly.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Alpha（截距/超额收益）",
+            "status": "passed",
+            "expected": "实际输出 Alpha（截距/超额收益） 的数值",
+            "actual": "alpha = 0.0009",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta（斜率/市场暴露）",
+            "status": "passed",
+            "expected": "实际输出 Beta（斜率/市场暴露） 的数值",
+            "actual": "beta = 1.0721",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta 的 t 统计量",
+            "status": "passed",
+            "expected": "实际输出 Beta 的 t 统计量 的数值",
+            "actual": "beta_t = 30.08",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：Beta 的 p 值",
+            "status": "passed",
+            "expected": "实际输出 Beta 的 p 值 的数值",
+            "actual": "beta_p = 0.0",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：R²（拟合优度）",
+            "status": "passed",
+            "expected": "实际输出 R²（拟合优度） 的数值",
+            "actual": "r2 = 0.8846",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "独立重算一致：Alpha（截距/超额收益）",
+            "status": "passed",
+            "expected": "独立重算 0.000943564（超额收益口径：用 (stock_ret-rf) 对 (mkt_ret-rf) 回归，有效样本 120 个）",
+            "actual": "模型上报 0.0009",
+            "evidence": "差异 4.36e-05；绝对差异 4.36e-05 ≤ 系数绝对容差 0.0001",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "calculation",
+            "name": "独立重算一致：Beta（斜率/市场暴露）",
+            "status": "passed",
+            "expected": "独立重算 1.07214（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+            "actual": "模型上报 1.0721",
+            "evidence": "差异 3.8e-05；绝对差异 3.8e-05 ≤ 系数绝对容差 0.0001",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "calculation",
+            "name": "独立重算一致：Beta 的 t 统计量",
+            "status": "passed",
+            "expected": "独立重算 30.0775（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+            "actual": "模型上报 30.08",
+            "evidence": "差异 8.34e-05；相对差异 8.34e-05 ≤ 容差 0.05",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "calculation",
+            "name": "独立重算一致：Beta 的 p 值",
+            "status": "passed",
+            "expected": "独立重算 3.61607e-57（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+            "actual": "模型上报 0",
+            "evidence": "差异 3.62e-57；绝对差异 3.62e-57 ≤ 容差 0.01",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "calculation",
+            "name": "独立重算一致：R²（拟合优度）",
+            "status": "passed",
+            "expected": "独立重算 0.884614（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+            "actual": "模型上报 0.8846",
+            "evidence": "差异 1.41e-05；绝对差异 1.41e-05 ≤ 容差 0.01",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "calculation",
+            "name": "独立重算一致：F 统计量",
+            "status": "passed",
+            "expected": "独立重算 904.656（原始收益口径：用 stock_ret 对 mkt_ret 回归，有效样本 120 个）",
+            "actual": "模型上报 904.66",
+            "evidence": "差异 4.97e-06；相对差异 4.97e-06 ≤ 容差 0.05",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：t(beta) = beta/标准误",
+            "status": "passed",
+            "expected": "t 应为 30.1152（beta=1.0721，se=0.0356）",
+            "actual": "上报 t=30.08，相对偏差 0.12%",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：t(alpha) = alpha/标准误",
+            "status": "failed",
+            "expected": "t 应为 0.529412（alpha=0.0009，se=0.0017）",
+            "actual": "上报 t=0.55，相对偏差 3.89%",
+            "evidence": "",
+            "message": "一致性：t(alpha) = alpha/标准误 不自洽：上报 t=0.55，相对偏差 3.89%",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=30.08、df=118 得 p≈3.585e-57",
+            "actual": "上报 p=0，绝对差 3.58e-57",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：单因子 R² 与 t 统计量",
+            "status": "passed",
+            "expected": "由 t=30.08、n=120 推得 R²≈0.8846",
+            "actual": "上报 R²=0.8846，绝对差 3.11e-05",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：capm_monthly.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 120",
+            "actual": "上报样本量 120（数据 120 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          }
+        ],
+        "passed_count": 27,
+        "failed_count": 1,
+        "partial_count": 0,
+        "unverifiable_count": 0,
+        "issues": [
+          "一致性：t(alpha) = alpha/标准误：一致性：t(alpha) = alpha/标准误 不自洽：上报 t=0.55，相对偏差 3.89%"
+        ],
+        "warnings": [],
+        "version": "v1",
+        "checked_at": "2026-12-21T16:55:46+08:00",
+        "duration_ms": 26,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "capm_monthly.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "timeline": [
+    {
+      "at": "2026-12-21T16:55:36+08:00",
+      "kind": "attempt",
+      "model_id": "deepseek",
+      "text": "第 1 次代码（success）"
+    },
+    {
+      "at": "2026-12-21T16:55:45+08:00",
+      "kind": "decision",
+      "model_id": "deepseek",
+      "text": "第 1 次执行后的判断：completed"
+    },
+    {
+      "at": "2026-12-21T16:55:46+08:00",
+      "kind": "validation",
+      "model_id": "deepseek",
+      "text": "独立校验 v1：failed"
+    },
+    {
+      "at": "2026-12-21T16:55:46+08:00",
+      "kind": "output",
+      "model_id": "",
+      "text": "输出 v1（独立校验未通过）"
+    },
+    {
+      "at": "2026-12-21T16:55:46+08:00",
+      "kind": "output",
+      "model_id": "deepseek",
+      "text": "输出 v1（独立校验未通过）"
+    }
+  ],
+  "counts": {
+    "models": 1,
+    "attempts": 1,
+    "decisions": 1,
+    "repairs": 0,
+    "validations": 1,
+    "outputs": 2,
+    "model_calls": 2,
+    "files": 1,
+    "rules": 4
+  },
+  "export": {
+    "schema": "a14-record-1",
+    "exported_at": "2026-12-21T16:58:14+08:00",
+    "generated_by": "A14 运行记录模块",
+    "note": "record_state=live 表示实验当时未结束；字段为空表示当时没有记录（历史实验不补造数据）。模型真实版本号若服务商未提供，记录中 model_version 为空。"
+  },
+  "security": {
+    "secrets_included": false,
+    "note": "导出内容不含 API Key / Authorization / 访问 Token；文件仅保留相对存储引用，不暴露服务器绝对路径。"
+  }
+}

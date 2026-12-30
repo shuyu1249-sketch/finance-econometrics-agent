@@ -1,0 +1,1151 @@
+{
+  "experiment_id": "EXP20261224-0161",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：统计描述与数据质量\n数据时间范围：2015-01-05至2026-11-30（日频，30只股票）\n所需字段：日期、股票代码、股票名称、收盘价\n方法：描述性统计；数据质量检查；基准交易日历；缺失比例；最长连续缺失；涨跌停判定\n完整题目：对30只股票的日行情做交易日覆盖与停牌检查，统计缺失比例、最长连续缺失和涨跌停次数，并给出面板样本处理建议。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 样本量（基准交易日数）\n2. 各股票平均缺失比例与最高缺失比例\n3. 最长连续缺失交易日数\n4. 涨停与跌停次数\n5. 面板样本处理建议\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_e3a61a89",
+      "name": "Q036_30只股票日行情.csv",
+      "format": "csv",
+      "size": 3411814,
+      "rows": 84829,
+      "cols": 4,
+      "columns": [
+        "日期",
+        "股票代码",
+        "股票名称",
+        "收盘价"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T18:58:35+08:00",
+          "ended_at": "2026-12-24T18:58:35+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q036_30只股票日行情.csv：84829 行 × 4 列",
+          "started_at": "2026-12-24T18:58:35+08:00",
+          "ended_at": "2026-12-24T18:58:35+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验｜路径：完整规划（7 步）｜方法：统计基础与描述统计、面板数据模型｜默认参数 7 项｜数据质量：Q036_30只股票日行情.csv：84829×4，问题 自动0/需声明1/需停止0",
+          "started_at": "2026-12-24T18:58:35+08:00",
+          "ended_at": "2026-12-24T18:58:35+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：164 行，耗时 7356 ms，8220 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T18:58:35+08:00",
+          "ended_at": "2026-12-24T18:58:42+08:00",
+          "duration_ms": 7362
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，2196 ms，输出 43 行",
+          "started_at": "2026-12-24T18:58:42+08:00",
+          "ended_at": "2026-12-24T18:58:44+08:00",
+          "duration_ms": 2196
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，五个评分点均有明确数值与结论输出",
+          "started_at": "2026-12-24T18:58:44+08:00",
+          "ended_at": "2026-12-24T18:58:45+08:00",
+          "duration_ms": 897
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:58:45+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：24 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T18:58:45+08:00",
+          "ended_at": "2026-12-24T18:58:46+08:00",
+          "duration_ms": 165
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1172 字，指标 6 项）；A14 运行记录已保存（EXP20261224-0161，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T18:58:46+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ---------- 1. 容错读取 ----------\npath = \"Q036_30只股票日行情.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"文件读取失败：Q036_30只股票日行情.csv\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ---------- 2. 类型与基础清洗 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"股票代码\"] = df[\"股票代码\"].astype(str).str.strip()\ndf[\"股票名称\"] = df[\"股票名称\"].astype(str).str.strip()\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\n\nn_before = len(df)\ndf = df.dropna(subset=[\"日期\", \"股票代码\", \"收盘价\"]).copy()\nn_after = len(df)\nprint(f\"删除日期/代码/收盘价缺失行：{n_before - n_after} 条\")\n\n# 重复记录按键(code+date)去重，保留第一条\ndup_mask = df.duplicated(subset=[\"股票代码\", \"日期\"], keep=\"first\")\nn_dup = int(dup_mask.sum())\ndf = df[~dup_mask].copy()\nprint(f\"按键(code+date)去重删除：{n_dup} 条\")\n\ndf = df.sort_values([\"股票代码\", \"日期\"]).reset_index(drop=True)\n\n# ---------- 3. 基准交易日历 ----------\nall_dates = pd.DatetimeIndex(sorted(df[\"日期\"].unique()))\nn_base_days = len(all_dates)\nprint(\"基准交易日数:\", n_base_days, \"起:\", all_dates.min().date(), \"止:\", all_dates.max().date())\n\ncodes = sorted(df[\"股票代码\"].unique())\nn_stocks = len(codes)\nprint(\"股票数量:\", n_stocks)\n\n# ---------- 4. 覆盖/缺失/最长连续缺失 ----------\nrecords = []\nmax_gap_overall = 0\nfor c in codes:\n    sub = df[df[\"股票代码\"] == c]\n    present = set(sub[\"日期\"].unique())\n    miss_days = [d for d in all_dates if d not in present]\n    n_miss = len(miss_days)\n    miss_ratio = n_miss / n_base_days if n_base_days > 0 else np.nan\n\n    # 最长连续缺失（按基准日历连续）\n    longest = 0\n    cur = 0\n    for d in all_dates:\n        if d in present:\n            cur = 0\n        else:\n            cur += 1\n            if cur > longest:\n                longest = cur\n    if longest > max_gap_overall:\n        max_gap_overall = longest\n\n    records.append({\n        \"股票代码\": c,\n        \"股票名称\": sub[\"股票名称\"].iloc[0] if len(sub) else \"\",\n        \"观测数\": len(sub),\n        \"缺失交易日数\": n_miss,\n        \"缺失比例\": miss_ratio,\n        \"最长连续缺失\": longest,\n    })\n\ncov = pd.DataFrame(records)\nprint(cov.head(5))\n\nmean_miss_ratio = float(cov[\"缺失比例\"].mean())\nmax_miss_ratio = float(cov[\"缺失比例\"].max())\nmax_miss_code = cov.loc[cov[\"缺失比例\"].idxmax(), \"股票代码\"]\ntotal_miss_obs = int(cov[\"缺失交易日数\"].sum())\nlongest_gap = int(max_gap_overall)\n\n# ---------- 5. 涨跌停判定 ----------\n# 注意：数据无前收盘价/涨跌幅字段，用同一股票相邻交易日收盘价计算日收益率，\n# 并按 A 股主板 ±10% 阈值（|r|>=9.8% 视为触及涨跌停）近似判定；\n# 若相邻交易日间隔>1个基准交易日（停牌后复牌），该日不计入涨跌停判定。\ndf[\"prev_date\"] = df.groupby(\"股票代码\")[\"日期\"].shift(1)\ndf[\"prev_close\"] = df.groupby(\"股票代码\")[\"收盘价\"].shift(1)\ndf[\"ret\"] = df[\"收盘价\"] / df[\"prev_close\"] - 1.0\n\ndate_pos = {d: i for i, d in enumerate(all_dates)}\ndf[\"gap_days\"] = df.apply(\n    lambda r: (date_pos[r[\"日期\"]] - date_pos[r[\"prev_date\"]]) if pd.notna(r[\"prev_date\"]) else np.nan,\n    axis=1,\n)\nvalid_ret = df[(df[\"gap_days\"] == 1) & df[\"ret\"].notna()].copy()\n\nLIMIT = 0.098\nvalid_ret[\"涨停\"] = valid_ret[\"ret\"] >= LIMIT\nvalid_ret[\"跌停\"] = valid_ret[\"ret\"] <= -LIMIT\n\nlimit_up_total = int(valid_ret[\"涨停\"].sum())\nlimit_down_total = int(valid_ret[\"跌停\"].sum())\n\nlimit_by_stock = valid_ret.groupby(\"股票代码\").agg(\n    涨停次数=(\"涨停\", \"sum\"), 跌停次数=(\"跌停\", \"sum\")\n).reset_index()\nprint(limit_by_stock.head(5))\n\n# ---------- 6. 描述统计（收盘价） ----------\ndesc = df[\"收盘价\"].describe()\nskew = float(df[\"收盘价\"].skew())\nkurt = float(df[\"收盘价\"].kurt())\nprint(\"收盘价描述统计:\\n\", desc)\nprint(f\"偏度={skew:.4f} 峰度={kurt:.4f}\")\n\n# 3σ 异常观测数（仅声明，不剔除）\nmu, sd = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nn_outlier_3sigma = int(((df[\"收盘价\"] - mu).abs() > 3 * sd).sum())\nprint(\"超出均值±3σ观测数:\", n_outlier_3sigma)\n\n# ---------- 7. 面板样本处理建议 ----------\nsuggestion = (\n    f\"基准交易日 {n_base_days} 天、{n_stocks} 只股票，理论面板 {n_base_days * n_stocks} 个单元，\"\n    f\"实际有效观测 {len(df)} 个，累计缺失 {total_miss_obs} 个单元（平均缺失比例 {mean_miss_ratio:.4f}，\"\n    f\"最高 {max_miss_ratio:.4f}，来自 {max_miss_code}），最长连续缺失 {longest_gap} 个交易日。\"\n    \"建议：以基准交易日历构造平衡面板索引，对停牌缺失不做前值填充（避免人为制造零收益），\"\n    \"在收益率/波动率类模型中直接剔除缺失单元（非平衡面板），在需要平衡面板的模型中仅保留覆盖完整的股票或对短缺口做前值填充并声明；\"\n    \"涨跌停日（|r|>=9.8%）单独标记，回归中可剔除或加虚拟变量控制；收盘价 3σ 异常观测不自动剔除，如需缩尾按上下 1% 处理并报告影响观测数。\"\n)\n\n# ---------- 8. 输出 ----------\nresult = {\n    \"task\": \"30只股票日行情交易日覆盖与停牌检查：缺失比例、最长连续缺失、涨跌停次数与面板样本处理建议\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": {\n        \"n_stocks\": int(n_stocks),\n        \"n_base_trading_days\": int(n_base_days),\n        \"sample_start\": str(all_dates.min().date()),\n        \"sample_end\": str(all_dates.max().date()),\n        \"n_obs\": int(len(df)),\n        \"n_duplicates_removed\": int(n_dup),\n        \"total_missing_cells\": int(total_miss_obs),\n        \"mean_missing_ratio\": round(mean_miss_ratio, 4),\n        \"max_missing_ratio\": round(max_miss_ratio, 4),\n        \"max_missing_ratio_code\": str(max_miss_code),\n        \"longest_consecutive_missing\": int(longest_gap),\n        \"limit_up_count\": int(limit_up_total),\n        \"limit_down_count\": int(limit_down_total),\n        \"limit_threshold\": LIMIT,\n        \"close_mean\": round(float(desc[\"mean\"]), 4),\n        \"close_std\": round(float(desc[\"std\"]), 4),\n        \"close_min\": round(float(desc[\"min\"]), 4),\n        \"close_p25\": round(float(desc[\"25%\"]), 4),\n        \"close_median\": round(float(desc[\"50%\"]), 4),\n        \"close_p75\": round(float(desc[\"75%\"]), 4),\n        \"close_max\": round(float(desc[\"max\"]), 4),\n        \"close_skew\": round(skew, 4),\n        \"close_kurt\": round(kurt, 4),\n        \"n_outlier_3sigma\": int(n_outlier_3sigma),\n    },\n    \"conclusion\": (\n        f\"样本量（基准交易日数）：{n_base_days} 个交易日（{all_dates.min().date()} 至 {all_dates.max().date()}），\"\n        f\"股票数量 {n_stocks} 只，有效观测 {len(df)} 个。\\n\"\n        f\"各股票平均缺失比例：{mean_miss_ratio:.4f}；最高缺失比例：{max_miss_ratio:.4f}（{max_miss_code}）；\"\n        f\"累计缺失单元 {total_miss_obs} 个。\\n\"\n        f\"最长连续缺失交易日数：{longest_gap} 个交易日。\\n\"\n        f\"涨停次数：{limit_up_total} 次；跌停次数：{limit_down_total} 次\"\n        f\"（判定口径：相邻交易日收盘价日收益率 |r|>=9.8%，停牌复牌日不计入）。\\n\"\n        f\"面板样本处理建议：{suggestion}\\n\"\n        f\"补充：收盘价均值 {desc['mean']:.4f}、标准差 {desc['std']:.4f}（ddof=1）、\"\n        f\"最小 {desc['min']:.4f}、P25 {desc['25%']:.4f}、中位数 {desc['50%']:.4f}、\"\n        f\"P75 {desc['75%']:.4f}、最大 {desc['max']:.4f}、偏度 {skew:.4f}、峰度 {kurt:.4f}；\"\n        f\"超出均值±3σ 的观测 {n_outlier_3sigma} 个，未自动剔除。\"\n    ),\n    \"missing\": \"数据无前收盘价/涨跌幅字段，涨跌停以相邻交易日收盘价收益率 |r|>=9.8% 近似判定；无风险利率等字段不涉及。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "shape: (84829, 4)\r\ncolumns: ['日期', '股票代码', '股票名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n股票代码        str\r\n股票名称        str\r\n收盘价     float64\r\ndtype: object\r\n           日期       股票代码 股票名称    收盘价\r\n0  2015-01-05  000002.SZ  万科A  10.12\r\n1  2015-01-06  000002.SZ  万科A   9.74\r\n2  2015-01-07  000002.SZ  万科A   9.66\r\n3  2015-01-08  000002.SZ  万科A   9.22\r\n4  2015-01-09  000002.SZ  万科A   9.13\r\n删除日期/代码/收盘价缺失行：0 条\r\n按键(code+date)去重删除：0 条\r\n基准交易日数: 2893 起: 2015-01-05 止: 2026-11-30\r\n股票数量: 30\r\n        股票代码  股票名称   观测数  缺失交易日数      缺失比例  最长连续缺失\r\n0  000002.SZ   万科A  2758     135  0.046664     130\r\n1  000333.SZ  美的集团  2840      53  0.018320      29\r\n2  000538.SZ  云南白药  2729     164  0.056689     111\r\n3  000651.SZ  格力电器  2736     157  0.054269     135\r\n4  000725.SZ  京东方A  2889       4  0.001383       3\r\n        股票代码  涨停次数  跌停次数\r\n0  000002.SZ    27     3\r\n1  000333.SZ     3     2\r\n2  000538.SZ     9     2\r\n3  000651.SZ    10     7\r\n4  000725.SZ    13     8\r\n收盘价描述统计:\r\n count    84829.000000\r\nmean        62.888597\r\nstd        209.852516\r\nmin          1.520000\r\n25%          5.500000\r\n50%         16.480000\r\n75%         38.620000\r\nmax       2189.440000\r\nName: 收盘价, dtype: float64\r\n偏度=6.1539 峰度=38.9223\r\n超出均值±3σ观测数: 1860\r\nRESULT_JSON: {\"task\": \"30只股票日行情交易日覆盖与停牌检查：缺失比例、最长连续缺失、涨跌停次数与面板样本处理建议\", \"sample_size\": 84829, \"metrics\": {\"n_stocks\": 30, \"n_base_trading_days\": 2893, \"sample_start\": \"2015-01-05\", \"sample_end\": \"2026-11-30\", \"n_obs\": 84829, \"n_duplicates_removed\": 0, \"total_missing_cells\": 1961, \"mean_missing_ratio\": 0.0226, \"max_missing_ratio\": 0.2893, \"max_missing_ratio_code\": \"300750.SZ\", \"longest_consecutive_missing\": 837, \"limit_up_count\": 315, \"limit_down_count\": 178, \"limit_threshold\": 0.098, \"close_mean\": 62.8886, \"close_std\": 209.8525, \"close_min\": 1.52, \"close_p25\": 5.5, \"close_median\": 16.48, \"close_p75\": 38.62, \"close_max\": 2189.44, \"close_skew\": 6.1539, \"close_kurt\": 38.9223, \"n_outlier_3sigma\": 1860}, \"conclusion\": \"样本量（基准交易日数）：2893 个交易日（2015-01-05 至 2026-11-30），股票数量 30 只，有效观测 84829 个。\\n各股票平均缺失比例：0.0226；最高缺失比例：0.2893（300750.SZ）；累计缺失单元 1961 个。\\n最长连续缺失交易日数：837 个交易日。\\n涨停次数：315 次；跌停次数：178 次（判定口径：相邻交易日收盘价日收益率 |r|>=9.8%，停牌复牌日不计入）。\\n面板样本处理建议：基准交易日 2893 天、30 只股票，理论面板 86790 个单元，实际有效观测 84829 个，累计缺失 1961 个单元（平均缺失比例 0.0226，最高 0.2893，来自 300750.SZ），最长连续缺失 837 个交易日。建议：以基准交易日历构造平衡面板索引，对停牌缺失不做前值填充（避免人为制造零收益），在收益率/波动率类模型中直接剔除缺失单元（非平衡面板），在需要平衡面板的模型中仅保留覆盖完整的股票或对短缺口做前值填充并声明；涨跌停日（|r|>=9.8%）单独标记，回归中可剔除或加虚拟变量控制；收盘价 3σ 异常观测不自动剔除，如需缩尾按上下 1% 处理并报告影响观测数。\\n补充：收盘价均值 62.8886、标准差 209.8525（ddof=1）、最小 1.5200、P25 5.5000、中位数 16.4800、P75 38.6200、最大 2189.4400、偏度 6.1539、峰度 38.9223；超出均值±3σ 的观测 1860 个，未自动剔除。\", \"missing\": \"数据无前收盘价/涨跌幅字段，涨跌停以相邻交易日收盘价收益率 |r|>=9.8% 近似判定；无风险利率等字段不涉及。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 7356,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T18:58:42+08:00",
+          "stdout_bytes": 3963,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q036_30只股票日行情.csv"
+          ],
+          "generate_duration_ms": 7356,
+          "exec_duration_ms": 2196,
+          "total_duration_ms": 10449,
+          "executed_at": "2026-12-24T18:58:44+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "43 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 43 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "panel_cluster",
+              "name": "面板标准误至少个体层聚类（8.3）",
+              "status": "partial",
+              "expected": "代码中体现聚类标准误",
+              "actual": "未在代码中找到聚类设置",
+              "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+              "rule": "8.3",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 1,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 1,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，五个评分点均有明确数值与结论输出",
+            "evidence": [
+              "退出码0，无stderr报错，RESULT_JSON完整输出",
+              "输出基准交易日数2893、30只股票、有效观测84829",
+              "输出平均缺失比例0.0226、最高0.2893（300750.SZ）",
+              "输出最长连续缺失837个交易日",
+              "输出涨停315次、跌停178次，并给出面板样本处理建议"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 897,
+            "usage": {
+              "prompt_tokens": 6657,
+              "completion_tokens": 114,
+              "total_tokens": 6771
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T18:58:44+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 2196,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，五个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON完整输出\",\"输出基准交易日数2893、30只股票、有效观测84829\",\"输出平均缺失比例0.0226、最高0.2893（300750.SZ）\",\"输出最长连续缺失837个交易日\",\"输出涨停315次、跌停178次，并给出面板样本处理建议\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，五个评分点均有明确数值与结论输出",
+          "decide_duration_ms": 897,
+          "contract_gate": {
+            "checked_at": "2026-12-24T18:58:45+08:00",
+            "contract": {
+              "stock_codes": [],
+              "excluded_codes": [],
+              "periods": [],
+              "n_stocks": 30,
+              "sample_size": null,
+              "min_months": null,
+              "annual_factor": null,
+              "reference_questions": [],
+              "requires_reference_sample": false,
+              "required_checks": [],
+              "unit": "",
+              "notes": []
+            },
+            "failed": [],
+            "passed_count": 1,
+            "failed_count": 0
+          },
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T18:58:45+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：24 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T18:58:45+08:00",
+            "attempt_index": 1,
+            "passed_count": 24,
+            "failed_count": 0,
+            "partial_count": 2,
+            "unverifiable_count": 0
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：24 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（342 字）",
+            "evidence": "所属模块：统计描述与数据质量\n数据时间范围：2015-01-05至2026-11-30（日频，30只股票）\n所需字段：日期、股票代码、股票名称、收盘价\n方法：描述性统计；数据质量检查；基准交易日历；缺失比例；最长连续缺失；涨跌停判定\n完整题…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：描述性统计",
+            "status": "passed",
+            "expected": "代码里有 描述性统计 的实现痕迹",
+            "actual": "匹配到 `describe(`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 659 字",
+            "evidence": "样本量（基准交易日数）：2893 个交易日（2015-01-05 至 2026-11-30），股票数量 30 只，有效观测 84829 个。\n各股票平均缺失比例：0.0226；最高缺失比例：0.2893（300750.SZ）；累计缺失单元 1961 个。\n最长连续缺失交易日数：837 个交易日。\n涨停次数：315 次；",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（str）",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "84829/84829 个非空，14650 个不同值，范围 [1.52, 2189.44]",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "84829/84829 个非空，2893 个不同值",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "84829/84829 个非空，30 个不同值",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票名称",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "84829/84829 个非空，30 个不同值",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：样本量",
+            "status": "passed",
+            "expected": "实际输出 样本量 的数值",
+            "actual": "n_obs = 84829",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 84829",
+            "actual": "上报样本量 84829（数据 84829 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "任务契约：股票数量",
+            "status": "passed",
+            "expected": "30 只",
+            "actual": "n_stocks=30",
+            "evidence": "RESULT_JSON",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "43 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 43 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "partial",
+            "expected": "代码中体现聚类标准误",
+            "actual": "未在代码中找到聚类设置",
+            "evidence": "规则 8.3",
+            "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 22 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 24,
+        "failed_count": 0,
+        "partial_count": 2,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [
+          "规则核对：面板标准误至少个体层聚类（8.3）：面板模型未聚类会让标准误偏小、显著性被高估",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:58:45+08:00",
+        "duration_ms": 165,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q036_30只股票日行情.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 10449,
+      "retries": 0,
+      "started_at": "2026-12-24T18:58:35+08:00",
+      "finished_at": "2026-12-24T18:58:44+08:00",
+      "final_answer": "样本量（基准交易日数）：2893 个交易日（2015-01-05 至 2026-11-30），股票数量 30 只，有效观测 84829 个。\n各股票平均缺失比例：0.0226；最高缺失比例：0.2893（300750.SZ）；累计缺失单元 1961 个。\n最长连续缺失交易日数：837 个交易日。\n涨停次数：315 次；跌停次数：178 次（判定口径：相邻交易日收盘价日收益率 |r|>=9.8%，停牌复牌日不计入）。\n面板样本处理建议：基准交易日 2893 天、30 只股票，理论面板 86790 个单元，实际有效观测 84829 个，累计缺失 1961 个单元（平均缺失比例 0.0226，最高 0.2893，来自 300750.SZ），最长连续缺失 837 个交易日。建议：以基准交易日历构造平衡面板索引，对停牌缺失不做前值填充（避免人为制造零收益），在收益率/波动率类模型中直接剔除缺失单元（非平衡面板），在需要平衡面板的模型中仅保留覆盖完整的股票或对短缺口做前值填充并声明；涨跌停日（|r|>=9.8%）单独标记，回归中可剔除或加虚拟变量控制；收盘价 3σ 异常观测不自动剔除，如需缩尾按上下 1% 处理并报告影响观测数。\n补充：收盘价均值 62.8886、标准差 209.8525（ddof=1）、最小 1.5200、P25 5.5000、中位数 16.4800、P75 38.6200、最大 2189.4400、偏度 6.1539、峰度 38.9223；超出均值±3σ 的观测 1860 个，未自动剔除。\n\n关键指标（结构化结果）：\nn_stocks：30\nn_base_trading_days：2893\nsample_start：2015-01-05\nsample_end：2026-11-30\nn_obs：84829\nn_duplicates_removed：0\ntotal_missing_cells：1961\nmean_missing_ratio：0.0226\nmax_missing_ratio：0.2893\nmax_missing_ratio_code：300750.SZ\nlongest_consecutive_missing：837\nlimit_up_count：315\nlimit_down_count：178\nlimit_threshold：0.098\nclose_mean：62.8886\nclose_std：209.852\nclose_min：1.52\nclose_p25：5.5\nclose_median：16.48\nclose_p75：38.62\nclose_max：2189.44\nclose_skew：6.1539\nclose_kurt：38.9223\nn_outlier_3sigma：1860",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "n_obs",
+          "label": "样本量",
+          "value": 84829.0,
+          "text": "84829",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean_missing_ratio",
+          "label": "均值",
+          "value": 0.0226,
+          "text": "0.0226",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "max_missing_ratio",
+          "label": "最大值",
+          "value": 0.2893,
+          "text": "0.2893",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "中位数 16.4800",
+          "label": "中位数",
+          "value": 16.48,
+          "text": "16.4800",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        },
+        {
+          "key": "min",
+          "raw_key": "最小 1.5200",
+          "label": "最小值",
+          "value": 1.52,
+          "text": "1.5200",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        },
+        {
+          "key": "std",
+          "raw_key": "标准差 209.8525",
+          "label": "标准差",
+          "value": 209.8525,
+          "text": "209.8525",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "数据无前收盘价/涨跌幅字段，涨跌停以相邻交易日收盘价收益率 |r|>=9.8% 近似判定；无风险利率等字段不涉及。",
+      "sample_size": 84829.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，五个评分点均有明确数值与结论输出",
+        "evidence": [
+          "退出码0，无stderr报错，RESULT_JSON完整输出",
+          "输出基准交易日数2893、30只股票、有效观测84829",
+          "输出平均缺失比例0.0226、最高0.2893（300750.SZ）",
+          "输出最长连续缺失837个交易日",
+          "输出涨停315次、跌停178次，并给出面板样本处理建议"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 897,
+        "usage": {
+          "prompt_tokens": 6657,
+          "completion_tokens": 114,
+          "total_tokens": 6771
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T18:58:44+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 2196,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，五个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON完整输出\",\"输出基准交易日数2893、30只股票、有效观测84829\",\"输出平均缺失比例0.0226、最高0.2893（300750.SZ）\",\"输出最长连续缺失837个交易日\",\"输出涨停315次、跌停178次，并给出面板样本处理建议\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T18:58:45+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T18:58:46+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q036_30只股票日行情.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：24 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（342 字）",
+            "evidence": "所属模块：统计描述与数据质量\n数据时间范围：2015-01-05至2026-11-30（日频，30只股票）\n所需字段：日期、股票代码、股票名称、收盘价\n方法：描述性统计；数据质量检查；基准交易日历；缺失比例；最长连续缺失；涨跌停判定\n完整题…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法落地：描述性统计",
+            "status": "passed",
+            "expected": "代码里有 描述性统计 的实现痕迹",
+            "actual": "匹配到 `describe(`",
+            "evidence": "按代码静态检查，不执行模型代码",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 659 字",
+            "evidence": "样本量（基准交易日数）：2893 个交易日（2015-01-05 至 2026-11-30），股票数量 30 只，有效观测 84829 个。\n各股票平均缺失比例：0.0226；最高缺失比例：0.2893（300750.SZ）；累计缺失单元 1961 个。\n最长连续缺失交易日数：837 个交易日。\n涨停次数：315 次；",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：id（股票代码）",
+            "status": "passed",
+            "expected": "数据里能找到与「股票代码」对应的列",
+            "actual": "匹配到列 股票代码（str）",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "84829/84829 个非空，14650 个不同值，范围 [1.52, 2189.44]",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "84829/84829 个非空，2893 个不同值",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票代码",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "84829/84829 个非空，30 个不同值",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：股票名称",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "84829/84829 个非空，30 个不同值",
+            "evidence": "文件 Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：样本量",
+            "status": "passed",
+            "expected": "实际输出 样本量 的数值",
+            "actual": "n_obs = 84829",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q036_30只股票日行情.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 84829",
+            "actual": "上报样本量 84829（数据 84829 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "任务契约：股票数量",
+            "status": "passed",
+            "expected": "30 只",
+            "actual": "n_stocks=30",
+            "evidence": "RESULT_JSON",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "43 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 43 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：面板标准误至少个体层聚类（8.3）",
+            "status": "partial",
+            "expected": "代码中体现聚类标准误",
+            "actual": "未在代码中找到聚类设置",
+            "evidence": "规则 8.3",
+            "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 22 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "未发现检验结果",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 24,
+        "failed_count": 0,
+        "partial_count": 2,
+        "unverifiable_count": 0,
+        "issues": [],
+        "warnings": [
+          "规则核对：面板标准误至少个体层聚类（8.3）：面板模型未聚类会让标准误偏小、显著性被高估",
+          "规则核对：输出要素：检验统计量与 p 值：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T18:58:45+08:00",
+        "duration_ms": 165,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q036_30只股票日行情.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 342,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 14991,
+        "avg_latency_ms": 4126
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 14991,
+          "latency_ms": 8253,
+          "max_latency_ms": 7356,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4126,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 14991 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 2196
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T18:58:46"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 24 / 失败 0 / 无法验证 0）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T18:58:34+08:00",
+  "started_at": "2026-12-24T18:58:35+08:00",
+  "finished_at": "2026-12-24T18:58:46+08:00",
+  "duration_ms": 11000,
+  "_id": "EXP20261224-0161"
+}

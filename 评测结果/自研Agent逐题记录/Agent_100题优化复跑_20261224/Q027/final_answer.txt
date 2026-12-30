@@ -1,0 +1,37 @@
+1) 平稳性与差分阶数：训练集 lnP 的 ADF（含趋势）统计量=-1.4146，p=0.8566，滞后=0，有效样本=95；ΔlnP 的 ADF（含常数）统计量=-9.6273，p=0.0000，滞后=0，有效样本=94。依据检验结果确定差分阶数 d=1。
+2) 定阶：在 p≤3、q≤3 网格搜索，AIC 最优阶数=(1, 1, 0)，BIC 最优阶数=(1, 1, 0)，选定 ARIMA(1, 1, 0)（AIC=-303.3040，BIC=-298.1963）。
+3) 残差诊断：Ljung-Box lag10 统计量=0.0292，p=1.0000；lag20 统计量=0.0449，p=1.0000。
+4) 样本外预测（2024-01~2025-12，扩展窗口一步向前）：RMSE=203.4135，MAE=133.9920，MAPE=3.4343%，对数RMSE=0.054505；随机游走基准 RMSE=200.1704，MAE=131.3576。ARIMA 不优于基准。
+5) 解释：所选 ARIMA 模型刻画对数价格序列的短期自相关结构；预测曲线形态由模型结构决定。MAPE 的分母是价格水平，数值小主要反映价格量级大，不能单独作为精度证据。
+
+关键指标（结构化结果）：
+adf_stat_lnp：-1.41465
+adf_p_lnp：0.856562
+adf_lag_lnp：0
+adf_nobs_lnp：95
+adf_stat_dlnp：-9.62731
+adf_p_dlnp：1.64739e-16
+adf_lag_dlnp：0
+adf_nobs_dlnp：94
+d：1
+selected_p：1
+selected_q：0
+aic_selected：-303.304
+bic_selected：-298.196
+lb10_stat：0.0292297
+lb10_p：1
+lb20_stat：0.0448961
+lb20_p：1
+rmse：203.414
+mae：133.992
+mape：3.43428
+log_rmse：0.0545054
+rw_rmse：200.17
+rw_mae：131.358
+better_than_rw：否
+sample_size_train：96
+sample_size_test：24
+sample_start_train：2016-01-01
+sample_end_train：2023-12-01
+sample_start_test：2024-01-01
+sample_end_test：2025-12-01

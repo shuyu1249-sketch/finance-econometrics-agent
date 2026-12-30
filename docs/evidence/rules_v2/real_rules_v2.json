@@ -1,0 +1,117 @@
+{
+  "experiment_id": "EXP20261222-0001",
+  "status": "succeeded",
+  "model": "deepseek",
+  "validation_status": "passed",
+  "validation_summary": "独立校验通过：46 项检查全部通过（题目识别为CAPM / 单因子回归、多因子 / Fama-French 模型；指标已核对，可重算项已用原始数据独立重算一致）",
+  "rule_version": "2.0",
+  "rule_digest": "a9f453cc7f65f0e389bb4650ba1fca3e2bef8d3bfc4fc4b1bbfe7edf3d6cb93a",
+  "profile": [
+    "T3",
+    "T6"
+  ],
+  "plan_steps": 7,
+  "params": [
+    "significance",
+    "missing",
+    "duplicates",
+    "encoding",
+    "winsorize",
+    "seed"
+  ],
+  "data_quality": "capm_monthly.csv：12×4，问题 自动0/需声明0/需停止0",
+  "rule_checks": [
+    "库白名单（表7-1）",
+    "禁止硬编码结果",
+    "只读取本次提供的文件",
+    "结果非 NaN/Inf",
+    "量域核对（7.5）",
+    "内部一致性：t = 系数/标准误"
+  ],
+  "declarations": [
+    "默认参数：三星标注：*** p<0.01、** p<0.05、* p<0.1；题目另有要求以题目为准（取值：0.05，来源：表3-3）",
+    "默认参数：禁止静默丢行；关键变量不得用均值填充且不声明；剔除规模必须报告（取值：分级处理并声明，来源：5.4）",
+    "默认参数：重复记录按键（如 code+date）去重，保留规则与条数必须写入质量报告（取值：按键去重并留痕，来源：5.3）",
+    "默认参数：读取失败按备选编码/分隔符依次重试；仍失败则停止并报告（取值：utf-8 → gbk → gb18030 依次尝试，来源：5.1）",
+    "默认参数：仅对连续变量缩尾；必须在输出中声明比例与影响观测数（取值：上下各 1%，来源：表3-3 / 5.4）",
+    "默认参数：涉及抽样/ bootstrap / 模拟时必须设置随机种子并在代码中显式写出（取值：固定随机种子，来源：7.2）",
+    "数据处理：自动留痕 0 项、需声明 0 项、需停止 0 项（详见数据质量报告）",
+    "样本范围：结论只适用于本次上传数据的样本区间与字段口径"
+  ],
+  "prompt_version": "codegen-v2",
+  "checks": [
+    {
+      "name": "规则快照已落库",
+      "ok": true
+    },
+    {
+      "name": "规则版本=2.0",
+      "ok": true
+    },
+    {
+      "name": "规则指纹 64 位",
+      "ok": true
+    },
+    {
+      "name": "任务识别非空",
+      "ok": true
+    },
+    {
+      "name": "执行计划 7 步",
+      "ok": true
+    },
+    {
+      "name": "默认参数已下发",
+      "ok": true
+    },
+    {
+      "name": "数据质量报告非空",
+      "ok": true
+    },
+    {
+      "name": "声明清单非空",
+      "ok": true
+    },
+    {
+      "name": "机器核对明细非空",
+      "ok": true
+    },
+    {
+      "name": "导出 JSON 含规则快照",
+      "ok": true
+    },
+    {
+      "name": "A12 出现规则核对项",
+      "ok": true
+    },
+    {
+      "name": "A12 结论不是 failed",
+      "ok": true
+    },
+    {
+      "name": "真实代码生成提示词含规则块",
+      "ok": true
+    },
+    {
+      "name": "真实决策提示词含规则块（L1—L4）",
+      "ok": true
+    },
+    {
+      "name": "提示词版本为 codegen-v2",
+      "ok": true
+    },
+    {
+      "name": "有真实 generate_code 调用",
+      "ok": true
+    },
+    {
+      "name": "每次模型调用都记录了真实参数",
+      "ok": true
+    },
+    {
+      "name": "导出不含 Bearer/ak- 等敏感串",
+      "ok": true
+    }
+  ],
+  "note": "真实在线大模型调用；不是桩、不是 Mock"
+}

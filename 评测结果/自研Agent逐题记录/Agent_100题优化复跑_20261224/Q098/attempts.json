@@ -1,0 +1,165 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom scipy import stats\n\n# ---------- 1. 读取数据（容错编码） ----------\ndef read_csv_robust(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取文件: {path}\")\n\nidx = read_csv_robust(\"Q098_上证综指日收盘价.csv\")\nfx = read_csv_robust(\"Q098_人民币兑美元中间价.csv\")\n\nprint(\"=== 结构摘要 ===\")\nprint(\"指数文件 shape:\", idx.shape, \"列:\", list(idx.columns))\nprint(\"汇率文件 shape:\", fx.shape, \"列:\", list(fx.columns))\nprint(idx.head(5))\nprint(fx.head(5))\nprint(\"指数 dtype:\\n\", idx.dtypes)\nprint(\"汇率 dtype:\\n\", fx.dtypes)\nprint(\"指数缺失比例:\\n\", idx.isna().mean())\nprint(\"汇率缺失比例:\\n\", fx.isna().mean())\n\n# ---------- 2. 数据质量检查 ----------\nfor name, df in [(\"指数\", idx), (\"汇率\", fx)]:\n    dup = df.duplicated(subset=[\"日期\"]).sum()\n    print(f\"{name} 重复日期数: {dup}\")\n\n# 日期解析与排序\nidx[\"日期\"] = pd.to_datetime(idx[\"日期\"], errors=\"coerce\")\nfx[\"日期\"] = pd.to_datetime(fx[\"日期\"], errors=\"coerce\")\nprint(\"指数日期解析失败数:\", idx[\"日期\"].isna().sum())\nprint(\"汇率日期解析失败数:\", fx[\"日期\"].isna().sum())\n\nidx = idx.dropna(subset=[\"日期\"]).sort_values(\"日期\")\nfx = fx.dropna(subset=[\"日期\"]).sort_values(\"日期\")\n\n# 按键去重（保留最后一条），留痕\nn0_idx, n0_fx = len(idx), len(fx)\nidx = idx.drop_duplicates(subset=[\"日期\"], keep=\"last\")\nfx = fx.drop_duplicates(subset=[\"日期\"], keep=\"last\")\nprint(f\"指数去重: {n0_idx} -> {len(idx)}；汇率去重: {n0_fx} -> {len(fx)}\")\n\n# 交易日缺口检查（仅说明，不补齐）\ngap_idx = idx[\"日期\"].diff().dt.days\ngap_fx = fx[\"日期\"].diff().dt.days\nprint(\"指数间隔>10天处数:\", int((gap_idx > 10).sum()))\nprint(\"汇率间隔>10天处数:\", int((gap_fx > 10).sum()))\n\n# 极端值检查（3σ），不剔除\nfor name, df, col in [(\"指数\", idx, \"收盘价\"), (\"汇率\", fx, \"中间价_美元\")]:\n    m, s = df[col].mean(), df[col].std(ddof=1)\n    n_out = int(((df[col] - m).abs() > 3 * s).sum())\n    print(f\"{name} {col} 超均值±3σ观测数: {n_out}（不剔除、不缩尾）\")\n\n# ---------- 3. 变量构造 ----------\n# 股票简单收益率\nidx[\"ret\"] = idx[\"收盘价\"].pct_change()\n# 汇率对数变动率\nfx[\"dlnfx\"] = np.log(fx[\"中间价_美元\"]).diff()\n\ndf = pd.merge(idx[[\"日期\", \"收盘价\", \"ret\"]], fx[[\"日期\", \"中间价_美元\", \"dlnfx\"]],\n              on=\"日期\", how=\"inner\").sort_values(\"日期\")\nn_before = len(df)\ndf = df.dropna(subset=[\"ret\", \"dlnfx\"])\nprint(f\"合并后样本: {n_before} -> 剔除首行缺失后 {len(df)}\")\n\n# ---------- 4. 描述统计与相关矩阵 ----------\ndesc_cols = [\"ret\", \"dlnfx\"]\ndesc = pd.DataFrame({\n    \"mean\": df[desc_cols].mean(),\n    \"median\": df[desc_cols].median(),\n    \"std\": df[desc_cols].std(ddof=1),\n    \"min\": df[desc_cols].min(),\n    \"max\": df[desc_cols].max(),\n    \"skew\": df[desc_cols].skew(),\n    \"kurt\": df[desc_cols].kurt(),\n})\nprint(\"=== 描述统计（std 为样本标准差 ddof=1）===\")\nprint(desc.round(6))\n\ncorr_pearson = df[\"ret\"].corr(df[\"dlnfx\"], method=\"pearson\")\ncorr_spearman = df[\"ret\"].corr(df[\"dlnfx\"], method=\"spearman\")\nprint(f\"Pearson 相关系数: {corr_pearson:.4f}\")\nprint(f\"Spearman 相关系数: {corr_spearman:.4f}\")\n\n# ---------- 5. OLS 估计 ----------\nX = sm.add_constant(df[\"dlnfx\"])\ny = df[\"ret\"]\nols = sm.OLS(y, X).fit()\nols_hc1 = sm.OLS(y, X).fit(cov_type=\"HC1\")\n\nprint(\"=== OLS（经典标准误）===\")\nprint(ols.summary())\nprint(\"=== OLS（HC1 稳健标准误）===\")\nprint(ols_hc1.summary())\n\nalpha = ols.params[\"const\"]\nbeta = ols.params[\"dlnfx\"]\nse_beta = ols.bse[\"dlnfx\"]\nt_beta = ols.tvalues[\"dlnfx\"]\np_beta = ols.pvalues[\"dlnfx\"]\nse_beta_hc1 = ols_hc1.bse[\"dlnfx\"]\nt_beta_hc1 = ols_hc1.tvalues[\"dlnfx\"]\np_beta_hc1 = ols_hc1.pvalues[\"dlnfx\"]\nr2 = ols.rsquared\nadj_r2 = ols.rsquared_adj\nf_stat = ols.fvalue\nf_p = ols.f_pvalue\n\n# 残差诊断\nresid = ols.resid\njb_stat, jb_p = stats.jarque_bera(resid)\nbp_stat, bp_p, _, _ = sm.stats.diagnostic.het_breuschpagan(resid, X)\nprint(f\"Jarque-Bera: stat={jb_stat:.2f}, p={jb_p:.4f}\")\nprint(f\"Breusch-Pagan: stat={bp_stat:.2f}, p={bp_p:.4f}\")\n\n# ---------- 6. 60日滚动相关 ----------\nwindow = 60\nroll_corr = df[\"ret\"].rolling(window).corr(df[\"dlnfx\"]).dropna()\nroll_min = roll_corr.min()\nroll_max = roll_corr.max()\nroll_mean = roll_corr.mean()\nroll_std = roll_corr.std(ddof=1)\nroll_q25 = roll_corr.quantile(0.25)\nroll_q75 = roll_corr.quantile(0.75)\nshare_pos = (roll_corr > 0).mean()\nshare_neg = (roll_corr < 0).mean()\nprint(f\"60日滚动相关: n={len(roll_corr)}, min={roll_min:.4f}, max={roll_max:.4f}, \"\n      f\"mean={roll_mean:.4f}, std={roll_std:.4f}, 正相关占比={share_pos:.4f}\")\n\n# ---------- 7. 结果输出 ----------\nmetrics = {\n    \"sample_size\": int(len(df)),\n    \"sample_start\": str(df[\"日期\"].min().date()),\n    \"sample_end\": str(df[\"日期\"].max().date()),\n    \"mean_ret\": float(df[\"ret\"].mean()),\n    \"std_ret\": float(df[\"ret\"].std(ddof=1)),\n    \"mean_dlnfx\": float(df[\"dlnfx\"].mean()),\n    \"std_dlnfx\": float(df[\"dlnfx\"].std(ddof=1)),\n    \"corr_pearson\": float(corr_pearson),\n    \"corr_spearman\": float(corr_spearman),\n    \"alpha\": float(alpha),\n    \"beta\": float(beta),\n    \"se_beta\": float(se_beta),\n    \"t_beta\": float(t_beta),\n    \"p_beta\": float(p_beta),\n    \"se_beta_hc1\": float(se_beta_hc1),\n    \"t_beta_hc1\": float(t_beta_hc1),\n    \"p_beta_hc1\": float(p_beta_hc1),\n    \"r2\": float(r2),\n    \"adj_r2\": float(adj_r2),\n    \"f_stat\": float(f_stat),\n    \"f_p\": float(f_p),\n    \"jb_stat\": float(jb_stat),\n    \"jb_p\": float(jb_p),\n    \"bp_stat\": float(bp_stat),\n    \"bp_p\": float(bp_p),\n    \"roll60_n\": int(len(roll_corr)),\n    \"roll60_min\": float(roll_min),\n    \"roll60_max\": float(roll_max),\n    \"roll60_mean\": float(roll_mean),\n    \"roll60_std\": float(roll_std),\n    \"roll60_q25\": float(roll_q25),\n    \"roll60_q75\": float(roll_q75),\n    \"roll60_share_pos\": float(share_pos),\n    \"roll60_share_neg\": float(share_neg),\n}\n\nsig = \"显著\" if p_beta < 0.05 else \"不显著\"\nsig_hc1 = \"显著\" if p_beta_hc1 < 0.05 else \"不显著\"\nstable = \"不稳定\" if (roll_max - roll_min) > 0.5 or (share_pos > 0.2 and share_neg > 0.2) else \"相对稳定\"\n\nconclusion = (\n    f\"模型设定：ret_t = alpha + beta * dlnfx_t + e_t，其中 ret_t 为上证综指日简单收益率（小数），\"\n    f\"dlnfx_t 为人民币兑美元中间价对数变动率（小数），样本期 {metrics['sample_start']} 至 {metrics['sample_end']}，\"\n    f\"有效样本量 {metrics['sample_size']}，数据来源为 Q098 两个 csv 文件，显著性水平 5%。\\n\"\n    f\"1. 全样本相关系数：Pearson 相关系数 = {corr_pearson:.4f}（Spearman = {corr_spearman:.4f}），\"\n    f\"方向为{'负' if corr_pearson < 0 else '正'}，量级{'很弱' if abs(corr_pearson) < 0.1 else '较弱' if abs(corr_pearson) < 0.3 else '中等'}。\\n\"\n    f\"2. OLS 斜率及 t 值：beta = {beta:.3f}，经典标准误 = {se_beta:.3f}，t = {t_beta:.2f}，p = {p_beta:.4f}（{sig}）；\"\n    f\"HC1 稳健标准误 = {se_beta_hc1:.3f}，t = {t_beta_hc1:.2f}，p = {p_beta_hc1:.4f}（{sig_hc1}）；\"\n    f\"alpha = {alpha:.3f}，R² = {r2:.4f}，调整 R² = {adj_r2:.4f}，F = {f_stat:.2f}（p = {f_p:.4f}）。\"\n    f\"检验：H0: beta = 0，H1: beta ≠ 0，5% 水平下{'拒绝' if p_beta < 0.05 else '不能拒绝'}原假设。\\n\"\n    f\"3. 60日滚动相关系数范围：窗口 60 日，有效滚动点 {len(roll_corr)} 个，最小值 = {roll_min:.4f}，\"\n    f\"最大值 = {roll_max:.4f}，均值 = {roll_mean:.4f}，标准差 = {roll_std:.4f}，\"\n    f\"P25 = {roll_q25:.4f}，P75 = {roll_q75:.4f}，正相关占比 = {share_pos:.4f}，负相关占比 = {share_neg:.4f}。\\n\"\n    f\"4. 相关性稳定性结论：滚动相关在 {roll_min:.4f} 至 {roll_max:.4f} 之间大幅摆动，\"\n    f\"正负号{'发生切换' if share_pos > 0.05 and share_neg > 0.05 else '基本一致'}，\"\n    f\"判定相关性{stable}；全样本 OLS 的 R² 仅 {r2:.4f}，说明汇率变动对股指日收益的解释力有限，\"\n    f\"且该关系随窗口变化明显，不宜作因果解释。\\n\"\n    f\"诊断：残差 Jarque-Bera = {jb_stat:.2f}（p = {jb_p:.4f}），Breusch-Pagan = {bp_stat:.2f}（p = {bp_p:.4f}）；\"\n    f\"数据处理：按日期去重保留最后一条，剔除收益率首行缺失，未缩尾、未补齐交易日缺口。\"\n)\n\nresult = {\n    \"task\": \"以上证综指日简单收益率为被解释变量、人民币兑美元中间价对数变动率为解释变量，计算全样本相关、OLS 斜率与 t 值、60日滚动相关范围并判断相关性稳定性。\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定滚动窗口长度，按题面采用 60 日；未指定缩尾，按规范不自动剔除极端值。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "=== 结构摘要 ===\r\n指数文件 shape: (2893, 3) 列: ['日期', '指数代码', '收盘价']\r\n汇率文件 shape: (2894, 2) 列: ['日期', '中间价_美元']\r\n           日期       指数代码       收盘价\r\n0  2015-01-05  000001.SH  3350.519\r\n1  2015-01-06  000001.SH  3351.446\r\n2  2015-01-07  000001.SH  3373.954\r\n3  2015-01-08  000001.SH  3293.456\r\n4  2015-01-09  000001.SH  3285.412\r\n           日期  中间价_美元\r\n0  2015-01-05  612.48\r\n1  2015-01-06  612.56\r\n2  2015-01-07  612.69\r\n3  2015-01-08  613.02\r\n4  2015-01-09  612.96\r\n指数 dtype:\r\n 日期          str\r\n指数代码        str\r\n收盘价     float64\r\ndtype: object\r\n汇率 dtype:\r\n 日期            str\r\n中间价_美元    float64\r\ndtype: object\r\n指数缺失比例:\r\n 日期      0.0\r\n指数代码    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n汇率缺失比例:\r\n 日期        0.0\r\n中间价_美元    0.0\r\ndtype: float64\r\n指数 重复日期数: 0\r\n汇率 重复日期数: 0\r\n指数日期解析失败数: 0\r\n汇率日期解析失败数: 0\r\n指数去重: 2893 -> 2893；汇率去重: 2894 -> 2894\r\n指数间隔>10天处数: 4\r\n汇率间隔>10天处数: 3\r\n指数 收盘价 超均值±3σ观测数: 29（不剔除、不缩尾）\r\n汇率 中间价_美元 超均值±3σ观测数: 0（不剔除、不缩尾）\r\n合并后样本: 2893 -> 剔除首行缺失后 2892\r\n=== 描述统计（std 为样本标准差 ddof=1）===\r\n           mean    median       std       min       max      skew      kurt\r\nret    0.000111  0.000503  0.012529 -0.084909  0.080637 -0.872532  8.114188\r\ndlnfx  0.000032 -0.000014  0.002127 -0.014117  0.018403  0.342832  7.131579\r\nPearson 相关系数: -0.0587\r\nSpearman 相关系数: -0.0701\r\n=== OLS（经典标准误）===\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:                    ret   R-squared:                       0.003\r\nModel:                            OLS   Adj. R-squared:                  0.003\r\nMethod:                 Least Squares   F-statistic:                     9.981\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):            0.00160\r\nTime:                        19:09:24   Log-Likelihood:                 8568.0\r\nNo. Observations:                2892   AIC:                        -1.713e+04\r\nDf Residuals:                    2890   BIC:                        -1.712e+04\r\nDf Model:                           1                                         \r\nCovariance Type:            nonrobust                                         \r\n==============================================================================\r\n                 coef    std err          t      P>|t|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst          0.0001      0.000      0.524      0.600      -0.000       0.001\r\ndlnfx         -0.3456      0.109     -3.159      0.002      -0.560      -0.131\r\n==============================================================================\r\nOmnibus:                      718.716   Durbin-Watson:                   1.940\r\nProb(Omnibus):                  0.000   Jarque-Bera (JB):             8145.006\r\nSkew:                          -0.848   Prob(JB):                         0.00\r\nKurtosis:                      11.045   Cond. No.                         470.\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.\r\n=== OLS（HC1 稳健标准误）===\r\n                            OLS Regression Results                            \r\n==============================================================================\r\nDep. Variable:                    ret   R-squared:                       0.003\r\nModel:                            OLS   Adj. R-squared:                  0.003\r\nMethod:                 Least Squares   F-statistic:                     9.835\r\nDate:                Thu, 24 Dec 2026   Prob (F-statistic):            0.00173\r\nTime:                        19:09:24   Log-Likelihood:                 8568.0\r\nNo. Observations:                2892   AIC:                        -1.713e+04\r\nDf Residuals:                    2890   BIC:                        -1.712e+04\r\nDf Model:                           1                                         \r\nCovariance Type:                  HC1                                         \r\n==============================================================================\r\n                 coef    std err          z      P>|z|      [0.025      0.975]\r\n------------------------------------------------------------------------------\r\nconst          0.0001      0.000      0.525      0.599      -0.000       0.001\r\ndlnfx         -0.3456      0.110     -3.136      0.002      -0.562      -0.130\r\n==============================================================================\r\nOmnibus:                      718.716   Durbin-Watson:                   1.940\r\nProb(Omnibus):                  0.000   Jarque-Bera (JB):             8145.006\r\nSkew:                          -0.848   Prob(JB):                         0.00\r\nKurtosis:                      11.045   Cond. No.                         470.\r\n==============================================================================\r\n\r\nNotes:\r\n[1] Standard Errors are heteroscedasticity robust (HC1)\r\nJarque-Bera: stat=8145.01, p=0.0000\r\nBreusch-Pagan: stat=7.98, p=0.0047\r\n60日滚动相关: n=2833, min=-0.5029, max=0.3732, mean=-0.0783, std=0.1639, 正相关占比=0.3410\r\nRESULT_JSON: {\"task\": \"以上证综指日简单收益率为被解释变量、人民币兑美元中间价对数变动率为解释变量，计算全样本相关、OLS 斜率与 t 值、60日滚动相关范围并判断相关性稳定性。\", \"sample_size\": 2892, \"metrics\": {\"sample_size\": 2892, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"mean_ret\": 0.00011100750650134654, \"std_ret\": 0.01252906420176722, \"mean_dlnfx\": 3.158186648616143e-05, \"std_dlnfx\": 0.002126586720225837, \"corr_pearson\": -0.05866585981892902, \"corr_spearman\": -0.07013534365952251, \"alpha\": 0.00012192338694733274, \"beta\": -0.3456375971562449, \"se_beta\": 0.10940520260468682, \"t_beta\": -3.1592427866994153, \"p_beta\": 0.0015981332869820604, \"se_beta_hc1\": 0.11021348263195742, \"t_beta_hc1\": -3.136073635477554, \"p_beta_hc1\": 0.0017122620616457798, \"r2\": 0.00344168310829418, \"adj_r2\": 0.003096853240857733, \"f_stat\": 9.98081498531219, \"f_p\": 0.001598133286982143, \"jb_stat\": 8145.00594110949, \"jb_p\": 0.0, \"bp_stat\": 7.979504488866324, \"bp_p\": 0.004730988949020213, \"roll60_n\": 2833, \"roll60_min\": -0.502929969471102, \"roll60_max\": 0.37320060821884304, \"roll60_mean\": -0.07827079659599606, \"roll60_std\": 0.16391362452431316, \"roll60_q25\": -0.20037416104241523, \"roll60_q75\": 0.03575338799237049, \"roll60_share_pos\": 0.34098129191669607, \"roll60_share_neg\": 0.6590187080833039}, \"conclusion\": \"模型设定：ret_t = alpha + beta * dlnfx_t + e_t，其中 ret_t 为上证综指日简单收益率（小数），dlnfx_t 为人民币兑美元中间价对数变动率（小数），样本期 2015-01-06 至 2026-11-30，有效样本量 2892，数据来源为 Q098 两个 csv 文件，显著性水平 5%。\\n1. 全样本相关系数：Pearson 相关系数 = -0.0587（Spearman = -0.0701），方向为负，量级很弱。\\n2. OLS 斜率及 t 值：beta = -0.346，经典标准误 = 0.109，t = -3.16，p = 0.0016（显著）；HC1 稳健标准误 = 0.110，t = -3.14，p = 0.0017（显著）；alpha = 0.000，R² = 0.0034，调整 R² = 0.0031，F = 9.98（p = 0.0016）。检验：H0: beta = 0，H1: beta ≠ 0，5% 水平下拒绝原假设。\\n3. 60日滚动相关系数范围：窗口 60 日，有效滚动点 2833 个，最小值 = -0.5029，最大值 = 0.3732，均值 = -0.0783，标准差 = 0.1639，P25 = -0.2004，P75 = 0.0358，正相关占比 = 0.3410，负相关占比 = 0.6590。\\n4. 相关性稳定性结论：滚动相关在 -0.5029 至 0.3732 之间大幅摆动，正负号发生切换，判定相关性不稳定；全样本 OLS 的 R² 仅 0.0034，说明汇率变动对股指日收益的解释力有限，且该关系随窗口变化明显，不宜作因果解释。\\n诊断：残差 Jarque-Bera = 8145.01（p = 0.0000），Breusch-Pagan = 7.98（p = 0.0047）；数据处理：按日期去重保留最后一条，剔除收益率首行缺失，未缩尾、未补齐交易日缺口。\", \"missing\": \"题目未指定滚动窗口长度，按题面采用 60 日；未指定缩尾，按规范不自动剔除极端值。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 8340,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:09:18+08:00",
+    "stdout_bytes": 8648,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q098_上证综指日收盘价.csv",
+      "Q098_人民币兑美元中间价.csv"
+    ],
+    "generate_duration_ms": 8340,
+    "exec_duration_ms": 6075,
+    "total_duration_ms": 15433,
+    "executed_at": "2026-12-24T19:09:25+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "64 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 64 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_t",
+        "name": "内部一致性：t = 系数/标准误",
+        "status": "passed",
+        "expected": "t 与系数、标准误自洽",
+        "actual": "核对 1 组",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 6,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值与结论输出。",
+      "evidence": [
+        "退出码0，无stderr报错，耗时6075ms",
+        "输出Pearson相关系数=-0.0587，覆盖评分点1",
+        "输出beta=-0.346、t=-3.16（HC1 t=-3.14），覆盖评分点2",
+        "输出60日滚动相关范围-0.5029至0.3732，覆盖评分点3",
+        "结论明确判定相关性不稳定，覆盖评分点4"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1018,
+      "usage": {
+        "prompt_tokens": 8231,
+        "completion_tokens": 126,
+        "total_tokens": 8357
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:09:25+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 6075,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出。\",\"evidence\":[\"退出码0，无stderr报错，耗时6075ms\",\"输出Pearson相关系数=-0.0587，覆盖评分点1\",\"输出beta=-0.346、t=-3.16（HC1 t=-3.14），覆盖评分点2\",\"输出60日滚动相关范围-0.5029至0.3732，覆盖评分点3\",\"结论明确判定相关性不稳定，覆盖评分点4\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出。",
+    "decide_duration_ms": 1018,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:09:26+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：30 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:09:26+08:00",
+      "attempt_index": 1,
+      "passed_count": 30,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 1
+    }
+  }
+]

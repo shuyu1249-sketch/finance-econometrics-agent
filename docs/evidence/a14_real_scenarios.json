@@ -1,0 +1,2044 @@
+{
+  "model": "deepseek",
+  "model2": "kimi",
+  "scenarios": {
+    "A": {
+      "summary": {
+        "experiment_id": "EXP20261221-0001",
+        "title": "使用CAPM模型分析基金超额收益与市场超额收益之间的关系，计算alpha、beta、t统计量、p值和R2，并说明回归结果。",
+        "status": "partial",
+        "outcome": "validation_failed",
+        "record_state": "final",
+        "duration_ms": 16000,
+        "question": "使用CAPM模型分析基金超额收益与市场超额收益之间的关系，计算alpha、beta、t统计量、p值和R2，并说明回归结果。",
+        "files": [
+          {
+            "original_filename": "capm_monthly.csv",
+            "file_size": 4686,
+            "file_hash": "99622d3f557dbff92066445ee1bd73310151a4910f745ad9d10dee18aa1b523a",
+            "storage_ref": "u1/file_c90aba83.csv",
+            "verify_status": "unverified"
+          }
+        ],
+        "env": {
+          "python_version": "3.13.16",
+          "executor_mode": "local",
+          "packages": {
+            "pandas": "3.1.2",
+            "numpy": "2.5.5",
+            "scipy": "1.18.1",
+            "statsmodels": "0.15.0",
+            "linearmodels": "7.1",
+            "arch": "9.0.0",
+            "matplotlib": "3.11.2"
+          }
+        },
+        "prompts": [
+          {
+            "prompt_type": "generate_code",
+            "prompt_version": "codegen-v1",
+            "prompt_hash": "8eda5f3db083a7ba11f9e3fde5fb892a40ca377bb460026ff98dbc531c01f03f",
+            "prompt_chars": 3292
+          },
+          {
+            "prompt_type": "decide",
+            "prompt_version": "decision-v2",
+            "prompt_hash": "35a8934d7213dc944567aa891277717fa46fb4e6b00612f183f4cd3bc9b1f797",
+            "prompt_chars": 13373
+          }
+        ],
+        "rules": [
+          {
+            "rule_key": "answer",
+            "version": "v1",
+            "sha256": "53c6d0404985047863eb1f8ebbd9c522db150144dc67cd638e21345371f08060"
+          },
+          {
+            "rule_key": "calc",
+            "version": "v1",
+            "sha256": "4721b53de7478de8408840adf7fa0667a1670bc530c49f31c4ebc2f268c75e55"
+          },
+          {
+            "rule_key": "data",
+            "version": "v1",
+            "sha256": "7a18b52bf835a5a397dae74a2cadc5330ef8921ea73ec3e5f73ed63dfd521335"
+          },
+          {
+            "rule_key": "verify",
+            "version": "v1",
+            "sha256": "37108bc5648d4fe2856e305fbb4ac1b86c9243532040078f798a5e3c433e5cd4"
+          }
+        ],
+        "attempts": [
+          {
+            "attempt_no": 1,
+            "model_id": "deepseek",
+            "status": "success",
+            "exit_code": 0,
+            "code_sha256": "4af89d85a3b79a4c",
+            "stdout_bytes": 6189,
+            "stderr_bytes": 0,
+            "exec_duration_ms": 9260,
+            "generated_by": "model"
+          }
+        ],
+        "decisions": [
+          {
+            "model_id": "deepseek",
+            "attempt_no": 1,
+            "decision": "completed",
+            "reason": "CAPM回归已跑通并输出alpha、beta、t、p、R2及结论"
+          }
+        ],
+        "repairs": [],
+        "validations": [
+          {
+            "model_id": "deepseek",
+            "version_no": 1,
+            "validation_status": "failed",
+            "passed": 27,
+            "failed": 1,
+            "partial": 0,
+            "unverifiable": 0,
+            "checks": 28
+          }
+        ],
+        "outputs": [
+          {
+            "model_id": "",
+            "answer": "样本期 2010-01-01 至 2019-12-01，共 120 个月度观测。CAPM 回归得 alpha=0.001（t=0.55, p=0.5865），在5%水平下不显著异于0；beta=1.072（t=30.08, p=0.0000），显著，R2=0.8846，市场超额收益解释了基金超额收益约 88.5% 的变异。HC1 稳健标准误下 alpha 的 p=0.5933、beta 的 p=0",
+            "metrics": [
+              {
+                "key": "alpha",
+                "raw_key": "alpha",
+                "label": "Alpha（截距/超额收益）",
+                "value": 0.0009,
+                "text": "0.0009",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha",
+                "raw_key": "alpha_se",
+                "label": "Alpha 标准误",
+                "value": 0.0017,
+                "text": "0.0017",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha",
+                "raw_key": "alpha_t",
+                "label": "Alpha 的 t 统计量",
+                "value": 0.55,
+                "text": "0.55",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha",
+                "raw_key": "alpha_p",
+                "label": "Alpha 的 p 值",
+                "value": 0.5865,
+                "text": "0.5865",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "beta",
+                "raw_key": "beta",
+                "label": "Beta（斜率/市场暴露）",
+                "value": 1.0721,
+                "text": "1.0721",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta",
+                "raw_key": "beta_se",
+                "label": "Beta 标准误",
+                "value": 0.0356,
+                "text": "0.0356",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta",
+                "raw_key": "beta_t",
+                "label": "Beta 的 t 统计量",
+                "value": 30.08,
+                "text": "30.08",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta",
+                "raw_key": "beta_p",
+                "label": "Beta 的 p 值",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "r2",
+                "raw_key": "r2",
+                "label": "R²（拟合优度）",
+                "value": 0.8846,
+                "text": "0.8846",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "f_stat",
+                "raw_key": "f_stat",
+                "label": "F 统计量",
+                "value": 904.66,
+                "text": "904.66",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "sample_size",
+                "raw_key": "sample_size",
+                "label": "样本量",
+                "value": 120.0,
+                "text": "120",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha_robust",
+                "raw_key": "alpha_se_hc1",
+                "label": "Alpha 标准误 · 稳健口径",
+                "value": 0.0018,
+                "text": "0.0018",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha_robust",
+                "raw_key": "alpha_t_hc1",
+                "label": "Alpha 的 t 统计量 · 稳健口径",
+                "value": 0.53,
+                "text": "0.53",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha_robust",
+                "raw_key": "alpha_p_hc1",
+                "label": "Alpha 的 p 值 · 稳健口径",
+                "value": 0.5933,
+                "text": "0.5933",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta_robust",
+                "raw_key": "beta_se_hc1",
+                "label": "Beta 标准误 · 稳健口径",
+                "value": 0.0406,
+                "text": "0.0406",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta_robust",
+                "raw_key": "beta_t_hc1",
+                "label": "Beta 的 t 统计量 · 稳健口径",
+                "value": 26.41,
+                "text": "26.41",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta_robust",
+                "raw_key": "beta_p_hc1",
+                "label": "Beta 的 p 值 · 稳健口径",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              }
+            ],
+            "final_attempt_no": null
+          },
+          {
+            "model_id": "deepseek",
+            "answer": "样本期 2010-01-01 至 2019-12-01，共 120 个月度观测。CAPM 回归得 alpha=0.001（t=0.55, p=0.5865），在5%水平下不显著异于0；beta=1.072（t=30.08, p=0.0000），显著，R2=0.8846，市场超额收益解释了基金超额收益约 88.5% 的变异。HC1 稳健标准误下 alpha 的 p=0.5933、beta 的 p=0",
+            "metrics": [
+              {
+                "key": "alpha",
+                "raw_key": "alpha",
+                "label": "Alpha（截距/超额收益）",
+                "value": 0.0009,
+                "text": "0.0009",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha",
+                "raw_key": "alpha_se",
+                "label": "Alpha 标准误",
+                "value": 0.0017,
+                "text": "0.0017",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha",
+                "raw_key": "alpha_t",
+                "label": "Alpha 的 t 统计量",
+                "value": 0.55,
+                "text": "0.55",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha",
+                "raw_key": "alpha_p",
+                "label": "Alpha 的 p 值",
+                "value": 0.5865,
+                "text": "0.5865",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "beta",
+                "raw_key": "beta",
+                "label": "Beta（斜率/市场暴露）",
+                "value": 1.0721,
+                "text": "1.0721",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta",
+                "raw_key": "beta_se",
+                "label": "Beta 标准误",
+                "value": 0.0356,
+                "text": "0.0356",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta",
+                "raw_key": "beta_t",
+                "label": "Beta 的 t 统计量",
+                "value": 30.08,
+                "text": "30.08",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta",
+                "raw_key": "beta_p",
+                "label": "Beta 的 p 值",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "r2",
+                "raw_key": "r2",
+                "label": "R²（拟合优度）",
+                "value": 0.8846,
+                "text": "0.8846",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "f_stat",
+                "raw_key": "f_stat",
+                "label": "F 统计量",
+                "value": 904.66,
+                "text": "904.66",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "sample_size",
+                "raw_key": "sample_size",
+                "label": "样本量",
+                "value": 120.0,
+                "text": "120",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha_robust",
+                "raw_key": "alpha_se_hc1",
+                "label": "Alpha 标准误 · 稳健口径",
+                "value": 0.0018,
+                "text": "0.0018",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha_robust",
+                "raw_key": "alpha_t_hc1",
+                "label": "Alpha 的 t 统计量 · 稳健口径",
+                "value": 0.53,
+                "text": "0.53",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha_robust",
+                "raw_key": "alpha_p_hc1",
+                "label": "Alpha 的 p 值 · 稳健口径",
+                "value": 0.5933,
+                "text": "0.5933",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta_robust",
+                "raw_key": "beta_se_hc1",
+                "label": "Beta 标准误 · 稳健口径",
+                "value": 0.0406,
+                "text": "0.0406",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta_robust",
+                "raw_key": "beta_t_hc1",
+                "label": "Beta 的 t 统计量 · 稳健口径",
+                "value": 26.41,
+                "text": "26.41",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta_robust",
+                "raw_key": "beta_p_hc1",
+                "label": "Beta 的 p 值 · 稳健口径",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              }
+            ],
+            "final_attempt_no": 1
+          }
+        ]
+      },
+      "checks": [
+        {
+          "name": "实验基本信息（编号/用户/标题/起止时间/耗时）",
+          "ok": true,
+          "detail": "partial/validation_failed"
+        },
+        {
+          "name": "用户原始题目",
+          "ok": true,
+          "detail": "使用CAPM模型分析基金超额收益与市场超额收益之间的关系，计算alpha、bet"
+        },
+        {
+          "name": "记录状态",
+          "ok": true,
+          "detail": "final"
+        },
+        {
+          "name": "数据文件及 SHA-256",
+          "ok": true,
+          "detail": "1 个；99622d3f557d"
+        },
+        {
+          "name": "文件是相对存储引用（不暴露绝对路径）",
+          "ok": true,
+          "detail": "u1/file_c90aba83.csv"
+        },
+        {
+          "name": "运行环境快照（Python/依赖/执行器）",
+          "ok": true,
+          "detail": "3.13.16/local"
+        },
+        {
+          "name": "提示词版本 + 哈希（A8/A10/A11 中实际用到的）",
+          "ok": true,
+          "detail": "['decide', 'generate_code']"
+        },
+        {
+          "name": "提示词完整文本快照可追溯",
+          "ok": true,
+          "detail": "[('decide', 'decision-v2'), ('fix_code', 'fix-v1'), ('generate_code', 'codegen-v1')]"
+        },
+        {
+          "name": "规则版本（含内容哈希）",
+          "ok": true,
+          "detail": "[('answer', 'v1'), ('calc', 'v1'), ('data', 'v1'), ('verify', 'v1')]"
+        },
+        {
+          "name": "每次执行都有代码 + stdout/stderr/exit_code",
+          "ok": true,
+          "detail": "1 次"
+        },
+        {
+          "name": "初始代码保留（不被最终修复版覆盖）",
+          "ok": true,
+          "detail": "attempt#1 generated_by=model"
+        },
+        {
+          "name": "执行状态如实（success/failed/timeout）",
+          "ok": true,
+          "detail": "['success']"
+        },
+        {
+          "name": "执行耗时记录",
+          "ok": true,
+          "detail": "[9260]"
+        },
+        {
+          "name": "A10 决策记录（绑定执行序号）",
+          "ok": true,
+          "detail": "[(1, 'completed')]"
+        },
+        {
+          "name": "A11 状态可查（本次未触发纠错则为空）",
+          "ok": true,
+          "detail": "0 次修复"
+        },
+        {
+          "name": "A12 校验报告（结构化 checks + 四个计数）",
+          "ok": true,
+          "detail": "[('deepseek', 'failed', 28)]"
+        },
+        {
+          "name": "校验报告对应最终代码哈希",
+          "ok": true,
+          "detail": "['4af89d85a3']"
+        },
+        {
+          "name": "最终输出（结论 + 指标 + 最终代码 + 日志）",
+          "ok": true,
+          "detail": "[('deepseek', 211, ['alpha', 'se_alpha', 't_alpha', 'p_alpha', 'beta', 'se_beta', 't_beta', 'p_beta', 'r2', 'f_stat', 'sample_size', 'se_alpha_robust', 't_alpha_robust', 'p_alpha_robust', 'se_beta_robust', 't_beta_robust', 'p_beta_robust'])]"
+        },
+        {
+          "name": "多模型各自独立记录",
+          "ok": true,
+          "detail": "1/1"
+        }
+      ],
+      "all_ok": true,
+      "screenshot": "A-record.png",
+      "screenshot_slices": [
+        "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\docs\\evidence\\a14_screens\\A-record-1.png",
+        "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\docs\\evidence\\a14_screens\\A-record-2.png"
+      ]
+    },
+    "C": {
+      "summary": {
+        "experiment_id": "EXP20261221-0001",
+        "title": "数据文件是一份基金与市场的月度收益数据，请做 CAPM 回归：计算基金超额收益与市场超额收益，估算 alpha、beta、t统计量、p值和R2，并在最后输出 R",
+        "status": "partial",
+        "outcome": "completed",
+        "record_state": "final",
+        "duration_ms": 56000,
+        "question": "数据文件是一份基金与市场的月度收益数据，请做 CAPM 回归：计算基金超额收益与市场超额收益，估算 alpha、beta、t统计量、p值和R2，并在最后输出 RESULT_JSON，说明回归结果。",
+        "files": [
+          {
+            "original_filename": "capm_monthly.csv",
+            "file_size": 4686,
+            "file_hash": "d012d0a142e9bd777c2576bb2113fa428bbc8fffd42d73a8475edd7dd027715c",
+            "storage_ref": "u1/file_c997f410.csv",
+            "verify_status": "unverified"
+          }
+        ],
+        "env": {
+          "python_version": "3.13.16",
+          "executor_mode": "local",
+          "packages": {
+            "pandas": "3.1.2",
+            "numpy": "2.5.5",
+            "scipy": "1.18.1",
+            "statsmodels": "0.15.0",
+            "linearmodels": "7.1",
+            "arch": "9.0.0",
+            "matplotlib": "3.11.2"
+          }
+        },
+        "prompts": [
+          {
+            "prompt_type": "generate_code",
+            "prompt_version": "codegen-v1",
+            "prompt_hash": "4af32981bd1d96b42b6e8000f4cd49acd9c49ead3d202d0e342e9241242211e8",
+            "prompt_chars": 3329
+          },
+          {
+            "prompt_type": "decide",
+            "prompt_version": "decision-v2",
+            "prompt_hash": "9201a1a2c5bc5dbc25f3c2830b208a3f22747894ac768c2de150b797cb28cb01",
+            "prompt_chars": 9017
+          },
+          {
+            "prompt_type": "fix_code",
+            "prompt_version": "fix-v1",
+            "prompt_hash": "597d06e70bcc074727b178c3a6352d98a881e2701e12ef3bd011547e8bfcd5c2",
+            "prompt_chars": 10143
+          }
+        ],
+        "rules": [
+          {
+            "rule_key": "answer",
+            "version": "v1",
+            "sha256": "53c6d0404985047863eb1f8ebbd9c522db150144dc67cd638e21345371f08060"
+          },
+          {
+            "rule_key": "calc",
+            "version": "v1",
+            "sha256": "4721b53de7478de8408840adf7fa0667a1670bc530c49f31c4ebc2f268c75e55"
+          },
+          {
+            "rule_key": "data",
+            "version": "v1",
+            "sha256": "7a18b52bf835a5a397dae74a2cadc5330ef8921ea73ec3e5f73ed63dfd521335"
+          },
+          {
+            "rule_key": "verify",
+            "version": "v1",
+            "sha256": "37108bc5648d4fe2856e305fbb4ac1b86c9243532040078f798a5e3c433e5cd4"
+          }
+        ],
+        "attempts": [
+          {
+            "attempt_no": 1,
+            "model_id": "deepseek",
+            "status": "failed",
+            "exit_code": 1,
+            "code_sha256": "536f7a509ae07cab",
+            "stdout_bytes": 183,
+            "stderr_bytes": 1524,
+            "exec_duration_ms": 8991,
+            "generated_by": "model"
+          },
+          {
+            "attempt_no": 2,
+            "model_id": "deepseek",
+            "status": "failed",
+            "exit_code": 1,
+            "code_sha256": "fad534ee9fe9929e",
+            "stdout_bytes": 979,
+            "stderr_bytes": 2297,
+            "exec_duration_ms": 8932,
+            "generated_by": "fix"
+          },
+          {
+            "attempt_no": 3,
+            "model_id": "deepseek",
+            "status": "failed",
+            "exit_code": 1,
+            "code_sha256": "a25225557509d8b7",
+            "stdout_bytes": 3471,
+            "stderr_bytes": 772,
+            "exec_duration_ms": 8627,
+            "generated_by": "fix"
+          },
+          {
+            "attempt_no": 4,
+            "model_id": "deepseek",
+            "status": "success",
+            "exit_code": 0,
+            "code_sha256": "1840b179c3d8466e",
+            "stdout_bytes": 4325,
+            "stderr_bytes": 0,
+            "exec_duration_ms": 8666,
+            "generated_by": "fix"
+          }
+        ],
+        "decisions": [
+          {
+            "model_id": "deepseek",
+            "attempt_no": 1,
+            "decision": "needs_revision",
+            "reason": "执行失败，CSV 分隔符未识别导致 KeyError，未产出任何回归结果"
+          },
+          {
+            "model_id": "deepseek",
+            "attempt_no": 2,
+            "decision": "needs_revision",
+            "reason": "代码在月份缺口检查处抛 TypeError 中断，未产出 CAPM 回归结果与 RESULT_JSON"
+          },
+          {
+            "model_id": "deepseek",
+            "attempt_no": 3,
+            "decision": "needs_revision",
+            "reason": "执行报错退出，未输出 RESULT_JSON 与最终结论"
+          },
+          {
+            "model_id": "deepseek",
+            "attempt_no": 4,
+            "decision": "completed",
+            "reason": "代码正常执行，输出了CAPM回归的alpha、beta、t、p、R2及RESULT_JSON结论。"
+          }
+        ],
+        "repairs": [
+          {
+            "model_id": "deepseek",
+            "repair_no": 1,
+            "base_attempt_no": 1,
+            "result_attempt_no": 2,
+            "error_message": "进程以非零状态退出（exit_code=1）\nTraceback (most recent call last):\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP2",
+            "explanation": "CSV 实际以分号分隔，默认逗号解析导致整行被读成单列，后续列名索引报 KeyError。修复为 read_csv(sep=';')，其余分析逻辑保持不变。",
+            "changed_points": [
+              "读取数据时指定 sep=';' 以正确解析分号分隔的 CSV",
+              "移除 month_diff 中无效的 if False 冗余表达式，保留月份缺口检查"
+            ]
+          },
+          {
+            "model_id": "deepseek",
+            "repair_no": 2,
+            "base_attempt_no": 2,
+            "result_attempt_no": 3,
+            "error_message": "进程以非零状态退出（exit_code=1）\nTraceback (most recent call last):\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP2",
+            "explanation": "报错原因是 Period 差分得到的是 DateOffset（MonthEnd）对象，无法 astype(int)。改为用 Period 的 .n 属性判断月份间隔是否为 1，其余分析逻辑保持不变。",
+            "changed_points": [
+              "将月份缺口检查由 month_diff.astype(int) 改为 month_diff.apply(lambda x: x.n != 1)，避免对 DateOffset 做整型转换",
+              "保留原有读取、清洗、CAPM 回归、HC1 稳健标准误与 RESULT_JSON 输出逻辑"
+            ]
+          },
+          {
+            "model_id": "deepseek",
+            "repair_no": 3,
+            "base_attempt_no": 3,
+            "result_attempt_no": 4,
+            "error_message": "进程以非零状态退出（exit_code=1）\nTraceback (most recent call last):\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP2",
+            "explanation": "报错原因是 statsmodels 的 t_test 返回的 tvalue/pvalue 是二维数组（1x1），float() 无法直接转换。改为用 np.asarray(...).ravel()[0] 取出标量后再格式化与写入 RESUL",
+            "changed_points": [
+              "将 t_test_beta1.tvalue / pvalue 用 np.asarray(...).ravel()[0] 转为标量，修复 TypeError",
+              "打印与 RESULT_JSON 中 beta=1 检验的 t、p 改用已转换的标量变量",
+              "其余数据读取、月份缺口检查、CAPM 回归与 HC1 稳健标准误逻辑保持不变"
+            ]
+          }
+        ],
+        "validations": [
+          {
+            "model_id": "deepseek",
+            "version_no": 1,
+            "validation_status": "passed",
+            "passed": 26,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "checks": 26
+          }
+        ],
+        "outputs": [
+          {
+            "model_id": "",
+            "answer": "CAPM回归样本量120，alpha=0.001（t=0.55, p=0.5865），在5%水平不显著；beta=1.072（t=30.08, p=0.0000），显著，R2=0.8846，F=904.66（p=0.0000）。beta=1的检验t=2.02, p=0.0453。",
+            "metrics": [
+              {
+                "key": "alpha",
+                "raw_key": "alpha",
+                "label": "Alpha（截距/超额收益）",
+                "value": 0.000944,
+                "text": "0.000944",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha",
+                "raw_key": "t_alpha",
+                "label": "Alpha 的 t 统计量",
+                "value": 0.5454,
+                "text": "0.5454",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha",
+                "raw_key": "p_alpha",
+                "label": "Alpha 的 p 值",
+                "value": 0.586512,
+                "text": "0.586512",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "beta",
+                "raw_key": "beta",
+                "label": "Beta（斜率/市场暴露）",
+                "value": 1.072138,
+                "text": "1.072138",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta",
+                "raw_key": "t_beta",
+                "label": "Beta 的 t 统计量",
+                "value": 30.0775,
+                "text": "30.0775",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta",
+                "raw_key": "p_beta",
+                "label": "Beta 的 p 值",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "r2",
+                "raw_key": "r2",
+                "label": "R²（拟合优度）",
+                "value": 0.884614,
+                "text": "0.884614",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "f_stat",
+                "raw_key": "f_stat",
+                "label": "F 统计量",
+                "value": 904.6555,
+                "text": "904.6555",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "sample_size",
+                "raw_key": "sample_size",
+                "label": "样本量",
+                "value": 120.0,
+                "text": "120",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              }
+            ],
+            "final_attempt_no": null
+          },
+          {
+            "model_id": "deepseek",
+            "answer": "CAPM回归样本量120，alpha=0.001（t=0.55, p=0.5865），在5%水平不显著；beta=1.072（t=30.08, p=0.0000），显著，R2=0.8846，F=904.66（p=0.0000）。beta=1的检验t=2.02, p=0.0453。",
+            "metrics": [
+              {
+                "key": "alpha",
+                "raw_key": "alpha",
+                "label": "Alpha（截距/超额收益）",
+                "value": 0.000944,
+                "text": "0.000944",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha",
+                "raw_key": "t_alpha",
+                "label": "Alpha 的 t 统计量",
+                "value": 0.5454,
+                "text": "0.5454",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha",
+                "raw_key": "p_alpha",
+                "label": "Alpha 的 p 值",
+                "value": 0.586512,
+                "text": "0.586512",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "beta",
+                "raw_key": "beta",
+                "label": "Beta（斜率/市场暴露）",
+                "value": 1.072138,
+                "text": "1.072138",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta",
+                "raw_key": "t_beta",
+                "label": "Beta 的 t 统计量",
+                "value": 30.0775,
+                "text": "30.0775",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta",
+                "raw_key": "p_beta",
+                "label": "Beta 的 p 值",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "r2",
+                "raw_key": "r2",
+                "label": "R²（拟合优度）",
+                "value": 0.884614,
+                "text": "0.884614",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "f_stat",
+                "raw_key": "f_stat",
+                "label": "F 统计量",
+                "value": 904.6555,
+                "text": "904.6555",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "sample_size",
+                "raw_key": "sample_size",
+                "label": "样本量",
+                "value": 120.0,
+                "text": "120",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              }
+            ],
+            "final_attempt_no": 4
+          }
+        ]
+      },
+      "checks": [
+        {
+          "name": "实验基本信息（编号/用户/标题/起止时间/耗时）",
+          "ok": true,
+          "detail": "partial/completed"
+        },
+        {
+          "name": "用户原始题目",
+          "ok": true,
+          "detail": "数据文件是一份基金与市场的月度收益数据，请做 CAPM 回归：计算基金超额收益与"
+        },
+        {
+          "name": "记录状态",
+          "ok": true,
+          "detail": "final"
+        },
+        {
+          "name": "数据文件及 SHA-256",
+          "ok": true,
+          "detail": "1 个；d012d0a142e9"
+        },
+        {
+          "name": "文件是相对存储引用（不暴露绝对路径）",
+          "ok": true,
+          "detail": "u1/file_c997f410.csv"
+        },
+        {
+          "name": "运行环境快照（Python/依赖/执行器）",
+          "ok": true,
+          "detail": "3.13.16/local"
+        },
+        {
+          "name": "提示词版本 + 哈希（A8/A10/A11 中实际用到的）",
+          "ok": true,
+          "detail": "['decide', 'fix_code', 'generate_code']"
+        },
+        {
+          "name": "提示词完整文本快照可追溯",
+          "ok": true,
+          "detail": "[('decide', 'decision-v2'), ('fix_code', 'fix-v1'), ('generate_code', 'codegen-v1')]"
+        },
+        {
+          "name": "规则版本（含内容哈希）",
+          "ok": true,
+          "detail": "[('answer', 'v1'), ('calc', 'v1'), ('data', 'v1'), ('verify', 'v1')]"
+        },
+        {
+          "name": "每次执行都有代码 + stdout/stderr/exit_code",
+          "ok": true,
+          "detail": "4 次"
+        },
+        {
+          "name": "初始代码保留（不被最终修复版覆盖）",
+          "ok": true,
+          "detail": "attempt#1 generated_by=model"
+        },
+        {
+          "name": "执行状态如实（success/failed/timeout）",
+          "ok": true,
+          "detail": "['failed', 'failed', 'failed', 'success']"
+        },
+        {
+          "name": "执行耗时记录",
+          "ok": true,
+          "detail": "[8991, 8932, 8627, 8666]"
+        },
+        {
+          "name": "A10 决策记录（绑定执行序号）",
+          "ok": true,
+          "detail": "[(1, 'needs_revision'), (2, 'needs_revision'), (3, 'needs_revision'), (4, 'completed')]"
+        },
+        {
+          "name": "A11 修复链（本次真的发生了纠错）",
+          "ok": true,
+          "detail": "3 次修复"
+        },
+        {
+          "name": "修复记录含前后代码与错误信息",
+          "ok": true,
+          "detail": "[(1, 1, 2), (2, 2, 3), (3, 3, 4)]"
+        },
+        {
+          "name": "A12 校验报告（结构化 checks + 四个计数）",
+          "ok": true,
+          "detail": "[('deepseek', 'passed', 26)]"
+        },
+        {
+          "name": "校验报告对应最终代码哈希",
+          "ok": true,
+          "detail": "['1840b179c3']"
+        },
+        {
+          "name": "最终输出（结论 + 指标 + 最终代码 + 日志）",
+          "ok": true,
+          "detail": "[('deepseek', 140, ['alpha', 't_alpha', 'p_alpha', 'beta', 't_beta', 'p_beta', 'r2', 'f_stat', 'sample_size'])]"
+        },
+        {
+          "name": "多模型各自独立记录",
+          "ok": true,
+          "detail": "1/1"
+        }
+      ],
+      "all_ok": true,
+      "screenshot": "C-record.png",
+      "screenshot_slices": [
+        "data\\_a14_shot_tmp\\C-record-1.png",
+        "data\\_a14_shot_tmp\\C-record-2.png"
+      ],
+      "rerun_note": "C 场景于 2026-12-21 17:04 重跑一次（因前端修复记录摘要/汇总组显示调整），截图为该次运行页面；A/E 未重跑。"
+    },
+    "E": {
+      "summary": {
+        "experiment_id": "EXP20261221-0003",
+        "title": "用这份月度收益数据做 CAPM 回归，报告 alpha、beta、t统计量与 R2，最后输出 RESULT_JSON。",
+        "status": "partial",
+        "outcome": "validation_failed",
+        "record_state": "final",
+        "duration_ms": 60000,
+        "question": "用这份月度收益数据做 CAPM 回归，报告 alpha、beta、t统计量与 R2，最后输出 RESULT_JSON。",
+        "files": [
+          {
+            "original_filename": "capm_monthly.csv",
+            "file_size": 4686,
+            "file_hash": "99622d3f557dbff92066445ee1bd73310151a4910f745ad9d10dee18aa1b523a",
+            "storage_ref": "u1/file_b23ae8df.csv",
+            "verify_status": "unverified"
+          }
+        ],
+        "env": {
+          "python_version": "3.13.16",
+          "executor_mode": "local",
+          "packages": {
+            "pandas": "3.1.2",
+            "numpy": "2.5.5",
+            "scipy": "1.18.1",
+            "statsmodels": "0.15.0",
+            "linearmodels": "7.1",
+            "arch": "9.0.0",
+            "matplotlib": "3.11.2"
+          }
+        },
+        "prompts": [
+          {
+            "prompt_type": "generate_code",
+            "prompt_version": "codegen-v1",
+            "prompt_hash": "8834f2193f3cf7dde86db4340daa5ba058f45b2023e219bb6805ad3110714835",
+            "prompt_chars": 3290
+          },
+          {
+            "prompt_type": "decide",
+            "prompt_version": "decision-v2",
+            "prompt_hash": "00bba72e465938a5d4d55b4229dabc85645dbf223a29d40335b436bb6da5e57e",
+            "prompt_chars": 11914
+          }
+        ],
+        "rules": [
+          {
+            "rule_key": "answer",
+            "version": "v1",
+            "sha256": "53c6d0404985047863eb1f8ebbd9c522db150144dc67cd638e21345371f08060"
+          },
+          {
+            "rule_key": "calc",
+            "version": "v1",
+            "sha256": "4721b53de7478de8408840adf7fa0667a1670bc530c49f31c4ebc2f268c75e55"
+          },
+          {
+            "rule_key": "data",
+            "version": "v1",
+            "sha256": "7a18b52bf835a5a397dae74a2cadc5330ef8921ea73ec3e5f73ed63dfd521335"
+          },
+          {
+            "rule_key": "verify",
+            "version": "v1",
+            "sha256": "37108bc5648d4fe2856e305fbb4ac1b86c9243532040078f798a5e3c433e5cd4"
+          }
+        ],
+        "attempts": [
+          {
+            "attempt_no": 1,
+            "model_id": "deepseek",
+            "status": "success",
+            "exit_code": 0,
+            "code_sha256": "6b376be8f1ef72d8",
+            "stdout_bytes": 3836,
+            "stderr_bytes": 0,
+            "exec_duration_ms": 8940,
+            "generated_by": "model"
+          },
+          {
+            "attempt_no": 1,
+            "model_id": "kimi",
+            "status": "success",
+            "exit_code": 0,
+            "code_sha256": "2758a98e0ea3cf58",
+            "stdout_bytes": 2706,
+            "stderr_bytes": 0,
+            "exec_duration_ms": 8865,
+            "generated_by": "model"
+          }
+        ],
+        "decisions": [
+          {
+            "model_id": "deepseek",
+            "attempt_no": 1,
+            "decision": "completed",
+            "reason": "CAPM 回归已跑通，alpha、beta、t 统计量与 R2 均已输出并给出 RESULT_JSON。"
+          },
+          {
+            "model_id": "kimi",
+            "attempt_no": 1,
+            "decision": "completed",
+            "reason": "代码正常执行，CAPM回归的alpha、beta、t统计量与R2均已输出，并生成RESULT_JSON。"
+          }
+        ],
+        "repairs": [],
+        "validations": [
+          {
+            "model_id": "deepseek",
+            "version_no": 1,
+            "validation_status": "failed",
+            "passed": 24,
+            "failed": 1,
+            "partial": 0,
+            "unverifiable": 0,
+            "checks": 25
+          },
+          {
+            "model_id": "kimi",
+            "version_no": 1,
+            "validation_status": "failed",
+            "passed": 24,
+            "failed": 1,
+            "partial": 0,
+            "unverifiable": 0,
+            "checks": 25
+          }
+        ],
+        "outputs": [
+          {
+            "model_id": "",
+            "answer": "CAPM 回归样本量 120，alpha=0.001（t=0.55, p=0.5865），beta=1.072（t=30.08, p=0.0000），R2=0.885。在 5% 显著性水平下，alpha 不显著异于 0，beta 显著异于 0；beta=1 的检验 t=2.02, p=0.0453。",
+            "metrics": [
+              {
+                "key": "alpha",
+                "raw_key": "alpha",
+                "label": "Alpha（截距/超额收益）",
+                "value": 0.0009,
+                "text": "0.0009",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha",
+                "raw_key": "alpha_se",
+                "label": "Alpha 标准误",
+                "value": 0.0017,
+                "text": "0.0017",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha",
+                "raw_key": "alpha_t",
+                "label": "Alpha 的 t 统计量",
+                "value": 0.55,
+                "text": "0.55",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha",
+                "raw_key": "alpha_p",
+                "label": "Alpha 的 p 值",
+                "value": 0.5865,
+                "text": "0.5865",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "beta",
+                "raw_key": "beta",
+                "label": "Beta（斜率/市场暴露）",
+                "value": 1.0721,
+                "text": "1.0721",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta",
+                "raw_key": "beta_se",
+                "label": "Beta 标准误",
+                "value": 0.0356,
+                "text": "0.0356",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta",
+                "raw_key": "beta_t",
+                "label": "Beta 的 t 统计量",
+                "value": 30.08,
+                "text": "30.08",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta",
+                "raw_key": "beta_p",
+                "label": "Beta 的 p 值",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "r2",
+                "raw_key": "r2",
+                "label": "R²（拟合优度）",
+                "value": 0.8846,
+                "text": "0.8846",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "adj_r2",
+                "raw_key": "adj_r2",
+                "label": "调整 R²",
+                "value": 0.8836,
+                "text": "0.8836",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "f_stat",
+                "raw_key": "f_stat",
+                "label": "F 统计量",
+                "value": 904.66,
+                "text": "904.66",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "sample_size",
+                "raw_key": "sample_size",
+                "label": "样本量",
+                "value": 120.0,
+                "text": "120",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha_robust",
+                "raw_key": "alpha_se_hc1",
+                "label": "Alpha 标准误 · 稳健口径",
+                "value": 0.0018,
+                "text": "0.0018",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha_robust",
+                "raw_key": "alpha_t_hc1",
+                "label": "Alpha 的 t 统计量 · 稳健口径",
+                "value": 0.53,
+                "text": "0.53",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha_robust",
+                "raw_key": "alpha_p_hc1",
+                "label": "Alpha 的 p 值 · 稳健口径",
+                "value": 0.5943,
+                "text": "0.5943",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta_robust",
+                "raw_key": "beta_se_hc1",
+                "label": "Beta 标准误 · 稳健口径",
+                "value": 0.0406,
+                "text": "0.0406",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta_robust",
+                "raw_key": "beta_t_hc1",
+                "label": "Beta 的 t 统计量 · 稳健口径",
+                "value": 26.41,
+                "text": "26.41",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta_robust",
+                "raw_key": "beta_p_hc1",
+                "label": "Beta 的 p 值 · 稳健口径",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "alpha",
+                "raw_key": "alpha",
+                "label": "Alpha（截距/超额收益）",
+                "value": 0.0009,
+                "text": "0.0009",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "beta",
+                "raw_key": "beta",
+                "label": "Beta（斜率/市场暴露）",
+                "value": 1.0721,
+                "text": "1.0721",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha",
+                "raw_key": "se_alpha",
+                "label": "Alpha 标准误",
+                "value": 0.0017,
+                "text": "0.0017",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta",
+                "raw_key": "se_beta",
+                "label": "Beta 标准误",
+                "value": 0.0356,
+                "text": "0.0356",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha",
+                "raw_key": "t_alpha",
+                "label": "Alpha 的 t 统计量",
+                "value": 0.55,
+                "text": "0.55",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta",
+                "raw_key": "t_beta",
+                "label": "Beta 的 t 统计量",
+                "value": 30.08,
+                "text": "30.08",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha",
+                "raw_key": "p_alpha",
+                "label": "Alpha 的 p 值",
+                "value": 0.5865,
+                "text": "0.5865",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta",
+                "raw_key": "p_beta",
+                "label": "Beta 的 p 值",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "r2",
+                "raw_key": "r2",
+                "label": "R²（拟合优度）",
+                "value": 0.8846,
+                "text": "0.8846",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "adj_r2",
+                "raw_key": "adj_r2",
+                "label": "调整 R²",
+                "value": 0.8836,
+                "text": "0.8836",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "f_stat",
+                "raw_key": "f_stat",
+                "label": "F 统计量",
+                "value": 904.66,
+                "text": "904.66",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "sample_size",
+                "raw_key": "sample_size",
+                "label": "样本量",
+                "value": 120.0,
+                "text": "120",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha_robust",
+                "raw_key": "se_alpha_hc1",
+                "label": "Alpha 标准误 · 稳健口径",
+                "value": 0.0018,
+                "text": "0.0018",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta_robust",
+                "raw_key": "se_beta_hc1",
+                "label": "Beta 标准误 · 稳健口径",
+                "value": 0.0406,
+                "text": "0.0406",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha_robust",
+                "raw_key": "t_alpha_hc1",
+                "label": "Alpha 的 t 统计量 · 稳健口径",
+                "value": 0.53,
+                "text": "0.53",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta_robust",
+                "raw_key": "t_beta_hc1",
+                "label": "Beta 的 t 统计量 · 稳健口径",
+                "value": 26.41,
+                "text": "26.41",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              }
+            ],
+            "final_attempt_no": null
+          },
+          {
+            "model_id": "deepseek",
+            "answer": "CAPM 回归样本量 120，alpha=0.001（t=0.55, p=0.5865），beta=1.072（t=30.08, p=0.0000），R2=0.885。在 5% 显著性水平下，alpha 不显著异于 0，beta 显著异于 0；beta=1 的检验 t=2.02, p=0.0453。",
+            "metrics": [
+              {
+                "key": "alpha",
+                "raw_key": "alpha",
+                "label": "Alpha（截距/超额收益）",
+                "value": 0.0009,
+                "text": "0.0009",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha",
+                "raw_key": "alpha_se",
+                "label": "Alpha 标准误",
+                "value": 0.0017,
+                "text": "0.0017",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha",
+                "raw_key": "alpha_t",
+                "label": "Alpha 的 t 统计量",
+                "value": 0.55,
+                "text": "0.55",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha",
+                "raw_key": "alpha_p",
+                "label": "Alpha 的 p 值",
+                "value": 0.5865,
+                "text": "0.5865",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "beta",
+                "raw_key": "beta",
+                "label": "Beta（斜率/市场暴露）",
+                "value": 1.0721,
+                "text": "1.0721",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta",
+                "raw_key": "beta_se",
+                "label": "Beta 标准误",
+                "value": 0.0356,
+                "text": "0.0356",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta",
+                "raw_key": "beta_t",
+                "label": "Beta 的 t 统计量",
+                "value": 30.08,
+                "text": "30.08",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta",
+                "raw_key": "beta_p",
+                "label": "Beta 的 p 值",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "r2",
+                "raw_key": "r2",
+                "label": "R²（拟合优度）",
+                "value": 0.8846,
+                "text": "0.8846",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "adj_r2",
+                "raw_key": "adj_r2",
+                "label": "调整 R²",
+                "value": 0.8836,
+                "text": "0.8836",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "f_stat",
+                "raw_key": "f_stat",
+                "label": "F 统计量",
+                "value": 904.66,
+                "text": "904.66",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "sample_size",
+                "raw_key": "sample_size",
+                "label": "样本量",
+                "value": 120.0,
+                "text": "120",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha_robust",
+                "raw_key": "alpha_se_hc1",
+                "label": "Alpha 标准误 · 稳健口径",
+                "value": 0.0018,
+                "text": "0.0018",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha_robust",
+                "raw_key": "alpha_t_hc1",
+                "label": "Alpha 的 t 统计量 · 稳健口径",
+                "value": 0.53,
+                "text": "0.53",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha_robust",
+                "raw_key": "alpha_p_hc1",
+                "label": "Alpha 的 p 值 · 稳健口径",
+                "value": 0.5943,
+                "text": "0.5943",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta_robust",
+                "raw_key": "beta_se_hc1",
+                "label": "Beta 标准误 · 稳健口径",
+                "value": 0.0406,
+                "text": "0.0406",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta_robust",
+                "raw_key": "beta_t_hc1",
+                "label": "Beta 的 t 统计量 · 稳健口径",
+                "value": 26.41,
+                "text": "26.41",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta_robust",
+                "raw_key": "beta_p_hc1",
+                "label": "Beta 的 p 值 · 稳健口径",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              }
+            ],
+            "final_attempt_no": 1
+          },
+          {
+            "model_id": "kimi",
+            "answer": "样本期2010-01 至 2019-12（N=120）的 CAPM 回归：alpha=0.001（p = 0.5865），beta=1.072（p < 0.0001），R2=0.8846。在5%显著性水平下，beta显著不为0，个股系统性风险高于市场组合（beta高于1）；alpha与0无显著差异，未发现显著超额收益。市场超额收益可解释个股超额收益约88.5%的波动。",
+            "metrics": [
+              {
+                "key": "alpha",
+                "raw_key": "alpha",
+                "label": "Alpha（截距/超额收益）",
+                "value": 0.0009,
+                "text": "0.0009",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "beta",
+                "raw_key": "beta",
+                "label": "Beta（斜率/市场暴露）",
+                "value": 1.0721,
+                "text": "1.0721",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha",
+                "raw_key": "se_alpha",
+                "label": "Alpha 标准误",
+                "value": 0.0017,
+                "text": "0.0017",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta",
+                "raw_key": "se_beta",
+                "label": "Beta 标准误",
+                "value": 0.0356,
+                "text": "0.0356",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha",
+                "raw_key": "t_alpha",
+                "label": "Alpha 的 t 统计量",
+                "value": 0.55,
+                "text": "0.55",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta",
+                "raw_key": "t_beta",
+                "label": "Beta 的 t 统计量",
+                "value": 30.08,
+                "text": "30.08",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_alpha",
+                "raw_key": "p_alpha",
+                "label": "Alpha 的 p 值",
+                "value": 0.5865,
+                "text": "0.5865",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "p_beta",
+                "raw_key": "p_beta",
+                "label": "Beta 的 p 值",
+                "value": 0.0,
+                "text": "0.0",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "r2",
+                "raw_key": "r2",
+                "label": "R²（拟合优度）",
+                "value": 0.8846,
+                "text": "0.8846",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "adj_r2",
+                "raw_key": "adj_r2",
+                "label": "调整 R²",
+                "value": 0.8836,
+                "text": "0.8836",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "f_stat",
+                "raw_key": "f_stat",
+                "label": "F 统计量",
+                "value": 904.66,
+                "text": "904.66",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "sample_size",
+                "raw_key": "sample_size",
+                "label": "样本量",
+                "value": 120.0,
+                "text": "120",
+                "percent": false,
+                "robust": false,
+                "source": "result_json"
+              },
+              {
+                "key": "se_alpha_robust",
+                "raw_key": "se_alpha_hc1",
+                "label": "Alpha 标准误 · 稳健口径",
+                "value": 0.0018,
+                "text": "0.0018",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "se_beta_robust",
+                "raw_key": "se_beta_hc1",
+                "label": "Beta 标准误 · 稳健口径",
+                "value": 0.0406,
+                "text": "0.0406",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_alpha_robust",
+                "raw_key": "t_alpha_hc1",
+                "label": "Alpha 的 t 统计量 · 稳健口径",
+                "value": 0.53,
+                "text": "0.53",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              },
+              {
+                "key": "t_beta_robust",
+                "raw_key": "t_beta_hc1",
+                "label": "Beta 的 t 统计量 · 稳健口径",
+                "value": 26.41,
+                "text": "26.41",
+                "percent": false,
+                "robust": true,
+                "source": "result_json"
+              }
+            ],
+            "final_attempt_no": 1
+          }
+        ]
+      },
+      "checks": [
+        {
+          "name": "实验基本信息（编号/用户/标题/起止时间/耗时）",
+          "ok": true,
+          "detail": "partial/validation_failed"
+        },
+        {
+          "name": "用户原始题目",
+          "ok": true,
+          "detail": "用这份月度收益数据做 CAPM 回归，报告 alpha、beta、t统计量与 R"
+        },
+        {
+          "name": "记录状态",
+          "ok": true,
+          "detail": "final"
+        },
+        {
+          "name": "数据文件及 SHA-256",
+          "ok": true,
+          "detail": "1 个；99622d3f557d"
+        },
+        {
+          "name": "文件是相对存储引用（不暴露绝对路径）",
+          "ok": true,
+          "detail": "u1/file_b23ae8df.csv"
+        },
+        {
+          "name": "运行环境快照（Python/依赖/执行器）",
+          "ok": true,
+          "detail": "3.13.16/local"
+        },
+        {
+          "name": "提示词版本 + 哈希（A8/A10/A11 中实际用到的）",
+          "ok": true,
+          "detail": "['decide', 'generate_code']"
+        },
+        {
+          "name": "提示词完整文本快照可追溯",
+          "ok": true,
+          "detail": "[('decide', 'decision-v2'), ('fix_code', 'fix-v1'), ('generate_code', 'codegen-v1')]"
+        },
+        {
+          "name": "规则版本（含内容哈希）",
+          "ok": true,
+          "detail": "[('answer', 'v1'), ('calc', 'v1'), ('data', 'v1'), ('verify', 'v1')]"
+        },
+        {
+          "name": "每次执行都有代码 + stdout/stderr/exit_code",
+          "ok": true,
+          "detail": "2 次"
+        },
+        {
+          "name": "初始代码保留（不被最终修复版覆盖）",
+          "ok": true,
+          "detail": "attempt#1 generated_by=model"
+        },
+        {
+          "name": "执行状态如实（success/failed/timeout）",
+          "ok": true,
+          "detail": "['success', 'success']"
+        },
+        {
+          "name": "执行耗时记录",
+          "ok": true,
+          "detail": "[8940, 8865]"
+        },
+        {
+          "name": "A10 决策记录（绑定执行序号）",
+          "ok": true,
+          "detail": "[(1, 'completed'), (1, 'completed')]"
+        },
+        {
+          "name": "A11 状态可查（本次未触发纠错则为空）",
+          "ok": true,
+          "detail": "0 次修复"
+        },
+        {
+          "name": "A12 校验报告（结构化 checks + 四个计数）",
+          "ok": true,
+          "detail": "[('deepseek', 'failed', 25), ('kimi', 'failed', 25)]"
+        },
+        {
+          "name": "校验报告对应最终代码哈希",
+          "ok": true,
+          "detail": "['6b376be8f1', '2758a98e0e']"
+        },
+        {
+          "name": "最终输出（结论 + 指标 + 最终代码 + 日志）",
+          "ok": true,
+          "detail": "[('deepseek', 150, ['alpha', 'se_alpha', 't_alpha', 'p_alpha', 'beta', 'se_beta', 't_beta', 'p_beta', 'r2', 'adj_r2', 'f_stat', 'sample_size', 'se_alpha_robust', 't_alpha_robust', 'p_alpha_robust', 'se_beta_robust', 't_beta_robust', 'p_beta_robust']), ('kimi', 185, ['alpha', 'beta', 'se_alpha', 'se_"
+        },
+        {
+          "name": "多模型各自独立记录",
+          "ok": true,
+          "detail": "2/2"
+        }
+      ],
+      "all_ok": true,
+      "screenshot": "E-record.png",
+      "screenshot_slices": [
+        "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\docs\\evidence\\a14_screens\\E-record-1.png",
+        "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\docs\\evidence\\a14_screens\\E-record-2.png"
+      ]
+    }
+  },
+  "real_run": true,
+  "history_page": {
+    "screenshot": "history-list.png",
+    "rows_text": ""
+  },
+  "export": {
+    "experiment_id": "EXP20261221-0001",
+    "bytes": 85377,
+    "schema": "a14-record-1",
+    "secret_hits": [],
+    "secrets_included": false,
+    "file": "export-sample.json"
+  },
+  "restart": {
+    "consistent": {
+      "A": true,
+      "C": true,
+      "E": true
+    },
+    "list_total": 3,
+    "verify": {
+      "checked": 1,
+      "mismatch": 0,
+      "missing": 0
+    },
+    "screenshot": "history-after-restart.png",
+    "note": "重启一致性来自首轮 A/C/E 同库运行（同一 SQLite 文件先停后端再启动）；C 场景后续为重跑记录，见 scenarios.C.rerun_note。"
+  },
+  "shot_dir": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\docs\\evidence\\a14_screens",
+  "reruns": [
+    {
+      "scenario": "C",
+      "at": "2026-12-21T17:04:05",
+      "checks": true,
+      "shot_dir": "data\\_a14_shot_tmp"
+    }
+  ]
+}

@@ -1,0 +1,1092 @@
+{
+  "experiment_id": "EXP20261224-0180",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：统计推断与假设检验\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、指数代码、行业名称、收盘价\n方法：独立双样本 t 检验；等方差与 Welch 不等方差；双侧；显著性水平5%\n完整题目：检验银行与电子行业指数日收益率均值是否存在显著差异，报告等方差与不等方差两种设定。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 两个行业收益率均值\n2. 均值差\n3. 等方差 t 值与 p 值\n4. 不等方差 t 值与 p 值\n5. 结论\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_325d36d1",
+      "name": "Q055_银行与电子行业指数日收盘价.csv",
+      "format": "csv",
+      "size": 194711,
+      "rows": 5742,
+      "cols": 4,
+      "columns": [
+        "日期",
+        "指数代码",
+        "行业名称",
+        "收盘价"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T19:01:00+08:00",
+          "ended_at": "2026-12-24T19:01:00+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q055_银行与电子行业指数日收盘价.csv：5742 行 × 4 列",
+          "started_at": "2026-12-24T19:01:00+08:00",
+          "ended_at": "2026-12-24T19:01:00+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T5 描述统计与检验｜路径：完整规划（7 步）｜方法：统计基础与描述统计｜默认参数 6 项｜数据质量：Q055_银行与电子行业指数日收盘价.csv：5742×4，问题 自动0/需声明1/需停止0",
+          "started_at": "2026-12-24T19:01:00+08:00",
+          "ended_at": "2026-12-24T19:01:00+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：122 行，耗时 5805 ms，7414 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T19:01:00+08:00",
+          "ended_at": "2026-12-24T19:01:06+08:00",
+          "duration_ms": 5810
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，2441 ms，输出 43 行",
+          "started_at": "2026-12-24T19:01:06+08:00",
+          "ended_at": "2026-12-24T19:01:08+08:00",
+          "duration_ms": 2441
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，五个评分点均有对应数值与结论输出",
+          "started_at": "2026-12-24T19:01:08+08:00",
+          "ended_at": "2026-12-24T19:01:10+08:00",
+          "duration_ms": 1108
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:01:10+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：22 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:01:10+08:00",
+          "ended_at": "2026-12-24T19:01:10+08:00",
+          "duration_ms": 30
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（727 字，指标 9 项）；A14 运行记录已保存（EXP20261224-0180，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:01:10+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ---------- 1. 读取数据（容错编码） ----------\nfname = \"Q055_银行与电子行业指数日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        df = None\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\ndf[\"行业名称\"] = df[\"行业名称\"].astype(str).str.strip()\n\nn_missing_before = int(df.isna().sum().sum())\nprint(\"缺失值总数(清洗前):\", n_missing_before)\nprint(\"缺失比例:\\n\", df.isna().mean())\n\ndup_cnt = int(df.duplicated(subset=[\"日期\", \"指数代码\"]).sum())\nprint(\"重复(日期+指数代码)条数:\", dup_cnt)\ndf = df.drop_duplicates(subset=[\"日期\", \"指数代码\"], keep=\"first\").copy()\n\ndf = df.dropna(subset=[\"日期\", \"收盘价\", \"行业名称\"])\ndf = df.sort_values([\"行业名称\", \"日期\"]).reset_index(drop=True)\n\nprint(\"行业列表:\", df[\"行业名称\"].unique().tolist())\nprint(\"样本期:\", df[\"日期\"].min(), \"至\", df[\"日期\"].max())\n\n# 交易日缺口检查（按行业）\nfor ind, g in df.groupby(\"行业名称\"):\n    g = g.sort_values(\"日期\")\n    gaps = g[\"日期\"].diff().dt.days.dropna()\n    print(f\"{ind}: 观测数={len(g)}, 最大日间隔={gaps.max() if len(gaps) else 'NA'}\")\n\n# ---------- 3. 构造对数收益率 ----------\ndf[\"logp\"] = np.log(df[\"收盘价\"])\ndf[\"ret\"] = df.groupby(\"行业名称\")[\"logp\"].diff()\nn_before_ret = len(df)\ndf = df.dropna(subset=[\"ret\"]).reset_index(drop=True)\nprint(\"构造收益率后剔除首行观测数:\", n_before_ret - len(df))\n\n# 极端值说明（不剔除，仅统计）\nfor ind, g in df.groupby(\"行业名称\"):\n    mu, sd = g[\"ret\"].mean(), g[\"ret\"].std(ddof=1)\n    out = int(((g[\"ret\"] - mu).abs() > 3 * sd).sum())\n    print(f\"{ind}: 收益率均值={mu:.6f}, 标准差(ddof=1)={sd:.6f}, 超3σ观测数={out}\")\n\n# ---------- 4. 描述统计 ----------\ndesc_rows = []\nfor ind, g in df.groupby(\"行业名称\"):\n    r = g[\"ret\"]\n    desc_rows.append({\n        \"行业\": ind, \"n\": int(r.count()), \"mean\": r.mean(), \"median\": r.median(),\n        \"std_ddof1\": r.std(ddof=1), \"min\": r.min(), \"max\": r.max(),\n        \"skew\": r.skew(), \"kurt\": r.kurt(),\n    })\ndesc = pd.DataFrame(desc_rows)\nprint(\"\\n描述统计(对数日收益率, 小数口径, 标准差ddof=1):\")\nprint(desc.to_string(index=False))\n\n# ---------- 5. 独立双样本 t 检验 ----------\nbank = df.loc[df[\"行业名称\"] == \"银行\", \"ret\"].dropna()\nelec = df.loc[df[\"行业名称\"] == \"电子\", \"ret\"].dropna()\nprint(\"\\n银行样本量:\", len(bank), \" 电子样本量:\", len(elec))\n\nmean_bank = float(bank.mean())\nmean_elec = float(elec.mean())\ndiff = mean_bank - mean_elec\n\nt_eq, p_eq = stats.ttest_ind(bank, elec, equal_var=True)\nt_welch, p_welch = stats.ttest_ind(bank, elec, equal_var=False)\n\n# 自由度（Welch）\nv1, v2 = bank.var(ddof=1), elec.var(ddof=1)\nn1, n2 = len(bank), len(elec)\ndf_welch = (v1 / n1 + v2 / n2) ** 2 / ((v1 / n1) ** 2 / (n1 - 1) + (v2 / n2) ** 2 / (n2 - 1))\ndf_eq = n1 + n2 - 2\n\nprint(f\"银行均值={mean_bank:.6f}, 电子均值={mean_elec:.6f}, 均值差(银行-电子)={diff:.6f}\")\nprint(f\"等方差 t={t_eq:.4f}, df={df_eq}, p={p_eq:.6f}\")\nprint(f\"Welch  t={t_welch:.4f}, df={df_welch:.2f}, p={p_welch:.6f}\")\n\nalpha = 0.05\nsig_eq = \"显著\" if p_eq < alpha else \"不显著\"\nsig_welch = \"显著\" if p_welch < alpha else \"不显著\"\n\n# ---------- 6. 结果输出 ----------\nmetrics = {\n    \"mean_bank\": mean_bank,\n    \"mean_elec\": mean_elec,\n    \"mean_diff_bank_minus_elec\": diff,\n    \"std_bank\": float(bank.std(ddof=1)),\n    \"std_elec\": float(elec.std(ddof=1)),\n    \"median_bank\": float(bank.median()),\n    \"median_elec\": float(elec.median()),\n    \"n_bank\": int(n1),\n    \"n_elec\": int(n2),\n    \"t_equal_var\": float(t_eq),\n    \"p_equal_var\": float(p_eq),\n    \"df_equal_var\": float(df_eq),\n    \"t_welch\": float(t_welch),\n    \"p_welch\": float(p_welch),\n    \"df_welch\": float(df_welch),\n    \"alpha\": alpha,\n}\n\nconclusion = (\n    f\"1. 两个行业收益率均值：银行={mean_bank:.6f}（日对数收益率，小数口径，n={n1}），\"\n    f\"电子={mean_elec:.6f}（n={n2}）。\\n\"\n    f\"2. 均值差（银行-电子）={diff:.6f}。\\n\"\n    f\"3. 等方差 t 检验：t={t_eq:.2f}，df={df_eq}，p={p_eq:.4f}，在5%水平下{sig_eq}。\\n\"\n    f\"4. 不等方差 Welch t 检验：t={t_welch:.2f}，df={df_welch:.2f}，p={p_welch:.4f}，在5%水平下{sig_welch}。\\n\"\n    f\"5. 结论：H0 为两行业日收益率均值相等，H1 为不等（双侧，α=0.05）。\"\n    f\"等方差设定下 p={p_eq:.4f}、Welch 设定下 p={p_welch:.4f}，\"\n    f\"两种设定均{'拒绝' if (p_eq < alpha and p_welch < alpha) else '不能一致拒绝'}原假设，\"\n    f\"即银行与电子行业指数日收益率均值差异在5%水平下{sig_eq if p_eq < alpha else '不显著'}（等方差）/ {sig_welch}（Welch）。\"\n    f\"数据处理：按日期+指数代码去重保留首条，剔除收益率首行缺失，未剔除3σ极端值（仅统计），\"\n    f\"标准差口径为样本标准差 ddof=1。\"\n)\n\nresult = {\n    \"task\": \"对银行与电子行业指数日对数收益率做独立双样本t检验（等方差与Welch），双侧5%显著性水平\",\n    \"sample_size\": int(n1 + n2),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，采用默认5%；未指定收益率口径，按规范采用对数收益率（小数）。\",\n}\n\nprint(\"\\n\" + conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "shape: (5742, 4)\r\ncolumns: ['日期', '指数代码', '行业名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n指数代码      int64\r\n行业名称        str\r\n收盘价     float64\r\ndtype: object\r\n           日期    指数代码 行业名称      收盘价\r\n0  2015-01-05  801080   电子  2050.59\r\n1  2015-01-06  801080   电子  2101.89\r\n2  2015-01-07  801080   电子  2085.99\r\n3  2015-01-08  801080   电子  2089.58\r\n4  2015-01-09  801080   电子  2086.54\r\n缺失值总数(清洗前): 0\r\n缺失比例:\r\n 日期      0.0\r\n指数代码    0.0\r\n行业名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n重复(日期+指数代码)条数: 0\r\n行业列表: ['电子', '银行']\r\n样本期: 2015-01-05 00:00:00 至 2026-11-30 00:00:00\r\n电子: 观测数=2871, 最大日间隔=11.0\r\n银行: 观测数=2871, 最大日间隔=11.0\r\n构造收益率后剔除首行观测数: 2\r\n电子: 收益率均值=0.000420, 标准差(ddof=1)=0.021608, 超3σ观测数=37\r\n银行: 收益率均值=0.000085, 标准差(ddof=1)=0.013111, 超3σ观测数=46\r\n\r\n描述统计(对数日收益率, 小数口径, 标准差ddof=1):\r\n行业    n     mean    median  std_ddof1       min      max      skew     kurt\r\n电子 2870 0.000420  0.000730   0.021608 -0.117026 0.123914 -0.277555 3.109100\r\n银行 2870 0.000085 -0.000468   0.013111 -0.105057 0.087311 -0.136365 6.848778\r\n\r\n银行样本量: 2870  电子样本量: 2870\r\n银行均值=0.000085, 电子均值=0.000420, 均值差(银行-电子)=-0.000336\r\n等方差 t=-0.7118, df=5738, p=0.476619\r\nWelch  t=-0.7118, df=4729.42, p=0.476625\r\n\r\n1. 两个行业收益率均值：银行=0.000085（日对数收益率，小数口径，n=2870），电子=0.000420（n=2870）。\r\n2. 均值差（银行-电子）=-0.000336。\r\n3. 等方差 t 检验：t=-0.71，df=5738，p=0.4766，在5%水平下不显著。\r\n4. 不等方差 Welch t 检验：t=-0.71，df=4729.42，p=0.4766，在5%水平下不显著。\r\n5. 结论：H0 为两行业日收益率均值相等，H1 为不等（双侧，α=0.05）。等方差设定下 p=0.4766、Welch 设定下 p=0.4766，两种设定均不能一致拒绝原假设，即银行与电子行业指数日收益率均值差异在5%水平下不显著（等方差）/ 不显著（Welch）。数据处理：按日期+指数代码去重保留首条，剔除收益率首行缺失，未剔除3σ极端值（仅统计），标准差口径为样本标准差 ddof=1。\r\nRESULT_JSON: {\"task\": \"对银行与电子行业指数日对数收益率做独立双样本t检验（等方差与Welch），双侧5%显著性水平\", \"sample_size\": 5740, \"metrics\": {\"mean_bank\": 8.457410937844136e-05, \"mean_elec\": 0.00042038602165713325, \"mean_diff_bank_minus_elec\": -0.0003358119122786919, \"std_bank\": 0.013111066153289302, \"std_elec\": 0.021607715290653407, \"median_bank\": -0.0004679240956253494, \"median_elec\": 0.0007299688088320266, \"n_bank\": 2870, \"n_elec\": 2870, \"t_equal_var\": -0.7117981102442246, \"p_equal_var\": 0.4766187403286152, \"df_equal_var\": 5738.0, \"t_welch\": -0.7117981102442246, \"p_welch\": 0.4766249111481778, \"df_welch\": 4729.418110816914, \"alpha\": 0.05}, \"conclusion\": \"1. 两个行业收益率均值：银行=0.000085（日对数收益率，小数口径，n=2870），电子=0.000420（n=2870）。\\n2. 均值差（银行-电子）=-0.000336。\\n3. 等方差 t 检验：t=-0.71，df=5738，p=0.4766，在5%水平下不显著。\\n4. 不等方差 Welch t 检验：t=-0.71，df=4729.42，p=0.4766，在5%水平下不显著。\\n5. 结论：H0 为两行业日收益率均值相等，H1 为不等（双侧，α=0.05）。等方差设定下 p=0.4766、Welch 设定下 p=0.4766，两种设定均不能一致拒绝原假设，即银行与电子行业指数日收益率均值差异在5%水平下不显著（等方差）/ 不显著（Welch）。数据处理：按日期+指数代码去重保留首条，剔除收益率首行缺失，未剔除3σ极端值（仅统计），标准差口径为样本标准差 ddof=1。\", \"missing\": \"题目未指定显著性水平，采用默认5%；未指定收益率口径，按规范采用对数收益率（小数）。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 5805,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:01:06+08:00",
+          "stdout_bytes": 4086,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q055_银行与电子行业指数日收盘价.csv"
+          ],
+          "generate_duration_ms": 5805,
+          "exec_duration_ms": 2441,
+          "total_duration_ms": 9354,
+          "executed_at": "2026-12-24T19:01:08+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas、scipy",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "33 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 33 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，五个评分点均有对应数值与结论输出",
+            "evidence": [
+              "退出码0，stderr为空，执行状态success",
+              "输出银行均值0.000085、电子均值0.000420、均值差-0.000336",
+              "输出等方差t=-0.71、p=0.4766，Welch t=-0.71、p=0.4766",
+              "结论段给出H0/H1、α=0.05及不显著的判断",
+              "RESULT_JSON含全部关键统计量且无NaN"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1108,
+            "usage": {
+              "prompt_tokens": 5920,
+              "completion_tokens": 132,
+              "total_tokens": 6052
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:01:08+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 2441,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，五个评分点均有对应数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，执行状态success\",\"输出银行均值0.000085、电子均值0.000420、均值差-0.000336\",\"输出等方差t=-0.71、p=0.4766，Welch t=-0.71、p=0.4766\",\"结论段给出H0/H1、α=0.05及不显著的判断\",\"RESULT_JSON含全部关键统计量且无NaN\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，五个评分点均有对应数值与结论输出",
+          "decide_duration_ms": 1108,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:01:10+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：22 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:01:10+08:00",
+            "attempt_index": 1,
+            "passed_count": 22,
+            "failed_count": 0,
+            "partial_count": 0,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：22 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（310 字）",
+            "evidence": "所属模块：统计推断与假设检验\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、指数代码、行业名称、收盘价\n方法：独立双样本 t 检验；等方差与 Welch 不等方差；双侧；显著性水平5%\n完整题目：检验银行…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 395 字",
+            "evidence": "1. 两个行业收益率均值：银行=0.000085（日对数收益率，小数口径，n=2870），电子=0.000420（n=2870）。\n2. 均值差（银行-电子）=-0.000336。\n3. 等方差 t 检验：t=-0.71，df=5738，p=0.4766，在5%水平下不显著。\n4. 不等方差 Welch t 检验：t=",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q055_银行与电子行业指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5742/5742 个非空，5661 个不同值，范围 [1956, 12209.6]",
+            "evidence": "文件 Q055_银行与电子行业指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5742/5742 个非空，2871 个不同值",
+            "evidence": "文件 Q055_银行与电子行业指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：行业名称",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5742/5742 个非空，2 个不同值",
+            "evidence": "文件 Q055_银行与电子行业指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "mean_bank = 8.457410937844136e-05",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=-0.7118、df=5738 得 p≈0.4766",
+            "actual": "上报 p=0.4766，绝对差 0",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q055_银行与电子行业指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 5742",
+            "actual": "上报样本量 5740（数据 5742 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、scipy",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "33 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 33 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 17 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "已报告检验统计量/p 值",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 22,
+        "failed_count": 0,
+        "partial_count": 0,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:01:10+08:00",
+        "duration_ms": 30,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q055_银行与电子行业指数日收盘价.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 9354,
+      "retries": 0,
+      "started_at": "2026-12-24T19:01:00+08:00",
+      "finished_at": "2026-12-24T19:01:08+08:00",
+      "final_answer": "1. 两个行业收益率均值：银行=0.000085（日对数收益率，小数口径，n=2870），电子=0.000420（n=2870）。\n2. 均值差（银行-电子）=-0.000336。\n3. 等方差 t 检验：t=-0.71，df=5738，p=0.4766，在5%水平下不显著。\n4. 不等方差 Welch t 检验：t=-0.71，df=4729.42，p=0.4766，在5%水平下不显著。\n5. 结论：H0 为两行业日收益率均值相等，H1 为不等（双侧，α=0.05）。等方差设定下 p=0.4766、Welch 设定下 p=0.4766，两种设定均不能一致拒绝原假设，即银行与电子行业指数日收益率均值差异在5%水平下不显著（等方差）/ 不显著（Welch）。数据处理：按日期+指数代码去重保留首条，剔除收益率首行缺失，未剔除3σ极端值（仅统计），标准差口径为样本标准差 ddof=1。\n\n关键指标（结构化结果）：\nmean_bank：8.45741e-05\nmean_elec：0.000420386\nmean_diff_bank_minus_elec：-0.000335812\nstd_bank：0.0131111\nstd_elec：0.0216077\nmedian_bank：-0.000467924\nmedian_elec：0.000729969\nn_bank：2870\nn_elec：2870\nt_equal_var：-0.711798\np_equal_var：0.476619\ndf_equal_var：5738\nt_welch：-0.711798\np_welch：0.476625\ndf_welch：4729.42\nalpha：0.05",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "mean",
+          "raw_key": "mean_bank",
+          "label": "均值",
+          "value": 8.457410937844136e-05,
+          "text": "8.457410937844136e-05",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std_bank",
+          "label": "标准差",
+          "value": 0.013111066153289302,
+          "text": "0.013111066153289302",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median_bank",
+          "label": "中位数",
+          "value": -0.0004679240956253494,
+          "text": "-0.0004679240956253494",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "t_beta",
+          "raw_key": "t_equal_var",
+          "label": "Beta 的 t 统计量",
+          "value": -0.7117981102442246,
+          "text": "-0.7117981102442246",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "p_beta",
+          "raw_key": "p_equal_var",
+          "label": "Beta 的 p 值",
+          "value": 0.4766187403286152,
+          "text": "0.4766187403286152",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "alpha",
+          "raw_key": "alpha",
+          "label": "Alpha（截距/超额收益）",
+          "value": 0.05,
+          "text": "0.05",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 5740.0,
+          "text": "5740",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "min",
+          "raw_key": "min",
+          "label": "最小值",
+          "value": -0.117026,
+          "text": "-0.117026",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        },
+        {
+          "key": "max",
+          "raw_key": "max",
+          "label": "最大值",
+          "value": 0.123914,
+          "text": "0.123914",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定显著性水平，采用默认5%；未指定收益率口径，按规范采用对数收益率（小数）。",
+      "sample_size": 5740.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，五个评分点均有对应数值与结论输出",
+        "evidence": [
+          "退出码0，stderr为空，执行状态success",
+          "输出银行均值0.000085、电子均值0.000420、均值差-0.000336",
+          "输出等方差t=-0.71、p=0.4766，Welch t=-0.71、p=0.4766",
+          "结论段给出H0/H1、α=0.05及不显著的判断",
+          "RESULT_JSON含全部关键统计量且无NaN"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1108,
+        "usage": {
+          "prompt_tokens": 5920,
+          "completion_tokens": 132,
+          "total_tokens": 6052
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:01:08+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 2441,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，五个评分点均有对应数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，执行状态success\",\"输出银行均值0.000085、电子均值0.000420、均值差-0.000336\",\"输出等方差t=-0.71、p=0.4766，Welch t=-0.71、p=0.4766\",\"结论段给出H0/H1、α=0.05及不显著的判断\",\"RESULT_JSON含全部关键统计量且无NaN\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:01:10+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:01:10+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q055_银行与电子行业指数日收盘价.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：22 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（310 字）",
+            "evidence": "所属模块：统计推断与假设检验\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、指数代码、行业名称、收盘价\n方法：独立双样本 t 检验；等方差与 Welch 不等方差；双侧；显著性水平5%\n完整题目：检验银行…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 395 字",
+            "evidence": "1. 两个行业收益率均值：银行=0.000085（日对数收益率，小数口径，n=2870），电子=0.000420（n=2870）。\n2. 均值差（银行-电子）=-0.000336。\n3. 等方差 t 检验：t=-0.71，df=5738，p=0.4766，在5%水平下不显著。\n4. 不等方差 Welch t 检验：t=",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q055_银行与电子行业指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5742/5742 个非空，5661 个不同值，范围 [1956, 12209.6]",
+            "evidence": "文件 Q055_银行与电子行业指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5742/5742 个非空，2871 个不同值",
+            "evidence": "文件 Q055_银行与电子行业指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：行业名称",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "5742/5742 个非空，2 个不同值",
+            "evidence": "文件 Q055_银行与电子行业指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：均值",
+            "status": "passed",
+            "expected": "实际输出 均值 的数值",
+            "actual": "mean_bank = 8.457410937844136e-05",
+            "evidence": "来源 result_json",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "calculation",
+            "name": "一致性：p 值与 t 统计量、样本量",
+            "status": "passed",
+            "expected": "由 t=-0.7118、df=5738 得 p≈0.4766",
+            "actual": "上报 p=0.4766，绝对差 0",
+            "evidence": "",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q055_银行与电子行业指数日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 5742",
+            "actual": "上报样本量 5740（数据 5742 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas、scipy",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "33 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 33 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 17 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：描述统计表",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：描述统计表",
+            "actual": "已输出描述统计",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：检验统计量与 p 值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：检验统计量与 p 值",
+            "actual": "已报告检验统计量/p 值",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：结论",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：结论",
+            "actual": "结论已给出",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          }
+        ],
+        "passed_count": 22,
+        "failed_count": 0,
+        "partial_count": 0,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:01:10+08:00",
+        "duration_ms": 30,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q055_银行与电子行业指数日收盘价.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 310,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 13466,
+        "avg_latency_ms": 3456
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 13466,
+          "latency_ms": 6913,
+          "max_latency_ms": 5805,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 3456,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 13466 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 2441
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:01:10"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 22 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T19:01:00+08:00",
+  "started_at": "2026-12-24T19:01:00+08:00",
+  "finished_at": "2026-12-24T19:01:10+08:00",
+  "duration_ms": 10000,
+  "_id": "EXP20261224-0180"
+}

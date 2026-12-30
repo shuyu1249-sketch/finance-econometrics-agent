@@ -1,0 +1,186 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport warnings\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nfrom arch import arch_model\nfrom statsmodels.tsa.stattools import adfuller\nfrom statsmodels.stats.diagnostic import acorr_ljungbox\n\nwarnings.filterwarnings(\"ignore\")\n\nANNUAL_FACTOR = 242  # 题目指定年化因子 √242\n\n# ---------- 1. 读取数据（容错编码） ----------\nfname = \"Q079_中证500指数日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf = df.dropna(subset=[\"日期\", \"收盘价\"]).copy()\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\nn_dup = int(df[\"日期\"].duplicated().sum())\nif n_dup > 0:\n    df = df.drop_duplicates(subset=[\"日期\"], keep=\"last\").reset_index(drop=True)\nprint(f\"重复日期条数：{n_dup}（按键 日期 去重，保留最后一条）\")\n\n# 交易日缺口检查\ngaps = df[\"日期\"].diff().dt.days\nn_gap = int((gaps > 10).sum())\nprint(f\"间隔>10天的缺口数：{n_gap}（不补齐，按实际交易日序列处理）\")\n\n# 收盘价 3σ 异常（不剔除，仅报告）\nmu_p, sd_p = df[\"收盘价\"].mean(), df[\"收盘价\"].std()\nn_out = int(((df[\"收盘价\"] - mu_p).abs() > 3 * sd_p).sum())\nprint(f\"收盘价超出均值±3σ的观测数：{n_out}（不剔除、不缩尾）\")\n\n# ---------- 3. 收益率构造 ----------\ndf[\"logp\"] = np.log(df[\"收盘价\"])\ndf[\"ret\"] = df[\"logp\"].diff()\ndf = df.dropna(subset=[\"ret\"]).reset_index(drop=True)\nprint(\"收益率描述统计：\")\nprint(df[\"ret\"].describe())\n\n# ---------- 4. 平稳性检验（ADF，含常数不含趋势） ----------\nadf_stat, adf_p, *_ = adfuller(df[\"ret\"].values, regression=\"c\", autolag=\"AIC\")\nprint(f\"ADF(收益率): stat={adf_stat:.4f}, p={adf_p:.4f}\")\n\n# ---------- 5. GARCH(1,1) 估计 ----------\n# 均值方程：常数；分布：正态（默认）；阶数：GARCH(1,1)（题目指定）\nam = arch_model(df[\"ret\"] * 100.0, mean=\"Constant\", vol=\"Garch\", p=1, q=1, dist=\"normal\")\nres = am.fit(disp=\"off\")\nprint(res.summary())\n\nomega = float(res.params[\"omega\"])\nalpha1 = float(res.params[\"alpha[1]\"])\nbeta1 = float(res.params[\"beta[1]\"])\npersist = alpha1 + beta1\nprint(f\"omega={omega:.6f}, alpha={alpha1:.6f}, beta={beta1:.6f}, alpha+beta={persist:.6f}\")\n\n# 参数约束检查\nconstraint_ok = (omega > 0) and (alpha1 >= 0) and (beta1 >= 0) and (persist < 1)\nprint(\"参数约束满足(ω>0, α≥0, β≥0, α+β<1):\", constraint_ok)\n\n# ---------- 6. 残差诊断 ----------\nstd_resid = res.std_resid\nlb5 = acorr_ljungbox(std_resid, lags=[5], return_df=True)\nlb10 = acorr_ljungbox(std_resid, lags=[10], return_df=True)\nlb5_p = float(lb5[\"lb_pvalue\"].iloc[0])\nlb10_p = float(lb10[\"lb_pvalue\"].iloc[0])\nprint(f\"标准化残差 Ljung-Box(5) p={lb5_p:.4f}, (10) p={lb10_p:.4f}\")\n\n# ARCH-LM 检验（对标准化残差平方，滞后5与10）\nsq = pd.Series(std_resid ** 2)\nlm5 = acorr_ljungbox(sq, lags=[5], return_df=True)\nlm10 = acorr_ljungbox(sq, lags=[10], return_df=True)\narch_lm5_p = float(lm5[\"lb_pvalue\"].iloc[0])\narch_lm10_p = float(lm10[\"lb_pvalue\"].iloc[0])\nprint(f\"ARCH-LM(5) p={arch_lm5_p:.4f}, ARCH-LM(10) p={arch_lm10_p:.4f}\")\n\n# ---------- 7. 多步波动率预测 ----------\nH = 66\nfc = res.forecast(horizon=H, reindex=False)\nvar_fc = fc.variance.values[-1]  # 单位：(%^2)，即 (100*ret)^2 的方差\n# 转为日波动率（小数口径）：sqrt(var)/100\ndaily_vol = np.sqrt(var_fc) / 100.0\n# 年化：日波动率 * sqrt(242)\nann_vol = daily_vol * np.sqrt(ANNUAL_FACTOR)\n\n# 各步长预测（第 h 步的日波动率年化）\nvol_1 = float(ann_vol[0])\nvol_5 = float(ann_vol[4])\nvol_22 = float(ann_vol[21])\nvol_66 = float(ann_vol[65])\n\n# 平均波动率口径（h 步平均方差 -> 年化）\ndef avg_ann_vol(h):\n    v = float(np.mean(var_fc[:h]))\n    return float(np.sqrt(v) / 100.0 * np.sqrt(ANNUAL_FACTOR))\n\navg_vol_5 = avg_ann_vol(5)\navg_vol_22 = avg_ann_vol(22)\navg_vol_66 = avg_ann_vol(66)\n\n# 无条件（长期）波动率\nuncond_var = omega / (1.0 - persist) if persist < 1 else np.nan\nuncond_ann_vol = float(np.sqrt(uncond_var) / 100.0 * np.sqrt(ANNUAL_FACTOR))\n\nprint(f\"1日预测年化波动率: {vol_1:.4f}\")\nprint(f\"5日预测年化波动率(第5步): {vol_5:.4f}；5日平均口径: {avg_vol_5:.4f}\")\nprint(f\"22日预测年化波动率(第22步): {vol_22:.4f}；22日平均口径: {avg_vol_22:.4f}\")\nprint(f\"66日预测年化波动率(第66步): {vol_66:.4f}；66日平均口径: {avg_vol_66:.4f}\")\nprint(f\"长期无条件年化波动率: {uncond_ann_vol:.4f}\")\n\n# 收敛特征\nconverge_ratio = vol_66 / uncond_ann_vol if uncond_ann_vol > 0 else np.nan\nprint(f\"66日预测/无条件波动率 = {converge_ratio:.4f}\")\n\n# ---------- 8. 汇总输出 ----------\nmetrics = {\n    \"annual_factor\": ANNUAL_FACTOR,\n    \"sample_size\": int(len(df)),\n    \"sample_start\": str(df[\"日期\"].min().date()),\n    \"sample_end\": str(df[\"日期\"].max().date()),\n    \"adf_stat\": float(adf_stat),\n    \"adf_p\": float(adf_p),\n    \"omega\": omega,\n    \"alpha1\": alpha1,\n    \"beta1\": beta1,\n    \"alpha_plus_beta\": persist,\n    \"constraint_ok\": bool(constraint_ok),\n    \"lb5_p\": lb5_p,\n    \"lb10_p\": lb10_p,\n    \"arch_lm5_p\": arch_lm5_p,\n    \"arch_lm10_p\": arch_lm10_p,\n    \"vol_1d_ann\": vol_1,\n    \"vol_5d_ann\": vol_5,\n    \"vol_22d_ann\": vol_22,\n    \"vol_66d_ann\": vol_66,\n    \"avg_vol_5d_ann\": avg_vol_5,\n    \"avg_vol_22d_ann\": avg_vol_22,\n    \"avg_vol_66d_ann\": avg_vol_66,\n    \"uncond_ann_vol\": uncond_ann_vol,\n    \"converge_ratio_66\": float(converge_ratio),\n}\n\nconclusion = (\n    f\"模型设定：对中证500指数日对数收益率 r_t=ln(P_t)-ln(P_t-1) 估计 GARCH(1,1)，均值方程为常数，\"\n    f\"分布假设为正态，样本期 {df['日期'].min().date()} 至 {df['日期'].max().date()}，有效样本量 {len(df)}，\"\n    f\"年化因子 √{ANNUAL_FACTOR}。\\n\"\n    f\"估计结果：ω={omega:.3f}，α1={alpha1:.3f}，β1={beta1:.3f}，α+β={persist:.3f}（<1，满足平稳性），\"\n    f\"参数约束(ω>0, α≥0, β≥0, α+β<1)满足：{constraint_ok}。\\n\"\n    f\"检验过程：ADF 检验 H0=收益率存在单位根，stat={adf_stat:.2f}，p={adf_p:.4f}；\"\n    f\"标准化残差 Ljung-Box(5) p={lb5_p:.4f}、Ljung-Box(10) p={lb10_p:.4f}；\"\n    f\"ARCH-LM(5) p={arch_lm5_p:.4f}、ARCH-LM(10) p={arch_lm10_p:.4f}。\\n\"\n    f\"1日预测年化波动率：{vol_1:.4f}（即 {vol_1*100:.2f}%）。\\n\"\n    f\"5日预测年化波动率：第5步 {vol_5:.4f}（{vol_5*100:.2f}%），5日平均口径 {avg_vol_5:.4f}（{avg_vol_5*100:.2f}%）。\\n\"\n    f\"22日预测年化波动率：第22步 {vol_22:.4f}（{vol_22*100:.2f}%），22日平均口径 {avg_vol_22:.4f}（{avg_vol_22*100:.2f}%）。\\n\"\n    f\"66日预测年化波动率：第66步 {vol_66:.4f}（{vol_66*100:.2f}%），66日平均口径 {avg_vol_66:.4f}（{avg_vol_66*100:.2f}%）。\\n\"\n    f\"预测收敛特征：长期无条件年化波动率 {uncond_ann_vol:.4f}（{uncond_ann_vol*100:.2f}%），\"\n    f\"66日预测/无条件波动率比值 {converge_ratio:.4f}；由于 α+β={persist:.3f} 接近1，波动率预测向长期均值收敛较慢，\"\n    f\"预测值随步长逐步向无条件波动率靠拢。\"\n)\n\nresult = {\n    \"task\": \"估计中证500指数日收益率GARCH(1,1)并做1/5/22/66步波动率预测（年化因子√242）\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定分布假设与VaR置信水平，本题采用正态分布、未做VaR回测；未指定缩尾，收盘价3σ异常观测未剔除。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (2893, 4)\r\ncolumns: ['日期', '指数代码', '指数名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 日期      0.0\r\n指数代码    0.0\r\n指数名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n           日期       指数代码   指数名称       收盘价\r\n0  2015-01-05  000905.SH  中证500  5417.017\r\n1  2015-01-06  000905.SH  中证500  5479.864\r\n2  2015-01-07  000905.SH  中证500  5488.242\r\n3  2015-01-08  000905.SH  中证500  5444.037\r\n4  2015-01-09  000905.SH  中证500  5409.058\r\n重复日期条数：0（按键 日期 去重，保留最后一条）\r\n间隔>10天的缺口数：4（不补齐，按实际交易日序列处理）\r\n收盘价超出均值±3σ的观测数：25（不剔除、不缩尾）\r\n收益率描述统计：\r\ncount    2892.000000\r\nmean        0.000067\r\nstd         0.016332\r\nmin        -0.100416\r\n25%        -0.007059\r\n50%         0.000665\r\n75%         0.008365\r\nmax         0.099041\r\nName: ret, dtype: float64\r\nADF(收益率): stat=-14.4065, p=0.0000\r\n                     Constant Mean - GARCH Model Results                      \r\n==============================================================================\r\nDep. Variable:                    ret   R-squared:                       0.000\r\nMean Model:             Constant Mean   Adj. R-squared:                  0.000\r\nVol Model:                      GARCH   Log-Likelihood:               -5116.95\r\nDistribution:                  Normal   AIC:                           10241.9\r\nMethod:            Maximum Likelihood   BIC:                           10265.8\r\n                                        No. Observations:                 2892\r\nDate:                Thu, Dec 24 2026   Df Residuals:                     2891\r\nTime:                        19:06:27   Df Model:                            1\r\n                                  Mean Model                                 \r\n=============================================================================\r\n                 coef    std err          t      P>|t|       95.0% Conf. Int.\r\n-----------------------------------------------------------------------------\r\nmu             0.0135  2.411e-02      0.558      0.577 [-3.380e-02,6.071e-02]\r\n                              Volatility Model                              \r\n============================================================================\r\n                 coef    std err          t      P>|t|      95.0% Conf. Int.\r\n----------------------------------------------------------------------------\r\nomega          0.0476  2.366e-02      2.014  4.405e-02 [1.268e-03,9.401e-02]\r\nalpha[1]       0.0804  2.420e-02      3.323  8.914e-04   [3.297e-02,  0.128]\r\nbeta[1]        0.9028  2.964e-02     30.456 9.947e-204     [  0.845,  0.961]\r\n============================================================================\r\n\r\nCovariance estimator: robust\r\nomega=0.047640, alpha=0.080396, beta=0.902840, alpha+beta=0.983236\r\n参数约束满足(ω>0, α≥0, β≥0, α+β<1): True\r\n标准化残差 Ljung-Box(5) p=0.1881, (10) p=0.1956\r\nARCH-LM(5) p=0.8330, ARCH-LM(10) p=0.8485\r\n1日预测年化波动率: 0.4616\r\n5日预测年化波动率(第5步): 0.4512；5日平均口径: 0.4564\r\n22日预测年化波动率(第22步): 0.4122；22日平均口径: 0.4362\r\n66日预测年化波动率(第66步): 0.3418；66日平均口径: 0.3955\r\n长期无条件年化波动率: 0.2622\r\n66日预测/无条件波动率 = 1.3035\r\nRESULT_JSON: {\"task\": \"估计中证500指数日收益率GARCH(1,1)并做1/5/22/66步波动率预测（年化因子√242）\", \"sample_size\": 2892, \"metrics\": {\"annual_factor\": 242, \"sample_size\": 2892, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"adf_stat\": -14.406544583451218, \"adf_p\": 8.3391749399504e-27, \"omega\": 0.04764005135583081, \"alpha1\": 0.08039600892399971, \"beta1\": 0.9028403334995765, \"alpha_plus_beta\": 0.9832363424235762, \"constraint_ok\": true, \"lb5_p\": 0.18810872604056617, \"lb10_p\": 0.19563759340022294, \"arch_lm5_p\": 0.8329748783679769, \"arch_lm10_p\": 0.8484893546140236, \"vol_1d_ann\": 0.46158501987462114, \"vol_5d_ann\": 0.45124955168467923, \"vol_22d_ann\": 0.4122397944914504, \"vol_66d_ann\": 0.34184265372580314, \"avg_vol_5d_ann\": 0.4564028624057003, \"avg_vol_22d_ann\": 0.4362210506740425, \"avg_vol_66d_ann\": 0.39554283370733523, \"uncond_ann_vol\": 0.2622463201795007, \"converge_ratio_66\": 1.303517446848523}, \"conclusion\": \"模型设定：对中证500指数日对数收益率 r_t=ln(P_t)-ln(P_t-1) 估计 GARCH(1,1)，均值方程为常数，分布假设为正态，样本期 2015-01-06 至 2026-11-30，有效样本量 2892，年化因子 √242。\\n估计结果：ω=0.048，α1=0.080，β1=0.903，α+β=0.983（<1，满足平稳性），参数约束(ω>0, α≥0, β≥0, α+β<1)满足：True。\\n检验过程：ADF 检验 H0=收益率存在单位根，stat=-14.41，p=0.0000；标准化残差 Ljung-Box(5) p=0.1881、Ljung-Box(10) p=0.1956；ARCH-LM(5) p=0.8330、ARCH-LM(10) p=0.8485。\\n1日预测年化波动率：0.4616（即 46.16%）。\\n5日预测年化波动率：第5步 0.4512（45.12%），5日平均口径 0.4564（45.64%）。\\n22日预测年化波动率：第22步 0.4122（41.22%），22日平均口径 0.4362（43.62%）。\\n66日预测年化波动率：第66步 0.3418（34.18%），66日平均口径 0.3955（39.55%）。\\n预测收敛特征：长期无条件年化波动率 0.2622（26.22%），66日预测/无条件波动率比值 1.3035；由于 α+β=0.983 接近1，波动率预测向长期均值收敛较慢，预测值随步长逐步向无条件波动率靠拢。\", \"missing\": \"题目未指定分布假设与VaR置信水平，本题采用正态分布、未做VaR回测；未指定缩尾，收盘价3σ异常观测未剔除。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7704,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:06:21+08:00",
+    "stdout_bytes": 5809,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q079_中证500指数日收盘价.csv"
+    ],
+    "generate_duration_ms": 7704,
+    "exec_duration_ms": 6557,
+    "total_duration_ms": 15327,
+    "executed_at": "2026-12-24T19:06:27+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "arch、json、numpy、pandas、scipy、statsmodels、warnings",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "42 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 42 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "garch_stationary",
+        "name": "GARCH 平稳性与非负约束（8.3）",
+        "status": "unverifiable",
+        "expected": "α+β<1",
+        "actual": "未上报 garch_alpha/garch_beta",
+        "message": "",
+        "rule": "8.3",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 1
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 1,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，GARCH(1,1)估计与1/5/22/66步年化波动率预测及收敛特征均已输出",
+      "evidence": [
+        "退出码0，stderr为空，无异常",
+        "输出GARCH参数omega=0.0476、alpha=0.0804、beta=0.9028，alpha+beta=0.9832<1",
+        "输出1日0.4616、5日0.4512、22日0.4122、66日0.3418年化波动率",
+        "输出长期无条件年化波动率0.2622及66日/无条件比值1.3035，说明收敛特征",
+        "RESULT_JSON含样本量2892、样本期2015-01-06至2026-11-30及ADF、Ljung-Box、ARCH-LM诊断结果"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1066,
+      "usage": {
+        "prompt_tokens": 7635,
+        "completion_tokens": 199,
+        "total_tokens": 7834
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:06:27+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 6557,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，GARCH(1,1)估计与1/5/22/66步年化波动率预测及收敛特征均已输出\",\"evidence\":[\"退出码0，stderr为空，无异常\",\"输出GARCH参数omega=0.0476、alpha=0.0804、beta=0.9028，alpha+beta=0.9832<1\",\"输出1日0.4616、5日0.4512、22日0.4122、66日0.3418年化波动率\",\"输出长期无条件年化波动率0.2622及66日/无条件比值1.3035，说明收敛特征\",\"RESULT_JSON含样本量2892、样本期2015-01-06至2026-11-30及ADF、Ljung-Box、ARCH-LM诊断结果\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，GARCH(1,1)估计与1/5/22/66步年化波动率预测及收敛特征均已输出",
+    "decide_duration_ms": 1066,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:06:29+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": 242,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [
+          "garch"
+        ],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:06:29+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：30 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:06:29+08:00",
+      "attempt_index": 1,
+      "passed_count": 30,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 1
+    }
+  }
+]

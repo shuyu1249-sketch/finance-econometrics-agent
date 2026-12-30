@@ -1,0 +1,153 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ---------- 1. 读取数据（容错编码） ----------\npath = \"Q094_豆粕主力连续日行情.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\nn_raw = len(df)\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\ndup_cnt = df.duplicated(subset=[\"日期\", \"合约代码\"]).sum()\ndf = df.drop_duplicates(subset=[\"日期\", \"合约代码\"], keep=\"last\").reset_index(drop=True)\n\nna_report = df.isna().mean()\nprint(\"缺失比例:\\n\", na_report)\nprint(\"重复(日期+合约代码)条数:\", int(dup_cnt))\n\n# 交易日缺口检查\ngap = df[\"日期\"].diff().dt.days\nbig_gap = int((gap > 10).sum())\nprint(\"间隔>10天的缺口数:\", big_gap)\n\n# 异常值（均值±3σ）统计，不自动剔除\nfor col in [\"收盘价\", \"成交量_手\", \"持仓量_手\"]:\n    mu, sd = df[col].mean(), df[col].std(ddof=1)\n    cnt = int(((df[col] - mu).abs() > 3 * sd).sum())\n    print(f\"{col} 超出均值±3σ 的观测数: {cnt}\")\n\n# 缺失处理：整行删除（关键变量缺失）\nkey_cols = [\"日期\", \"收盘价\", \"成交量_手\", \"持仓量_手\"]\nbefore = len(df)\ndf = df.dropna(subset=key_cols).reset_index(drop=True)\nprint(\"整行删除缺失观测数:\", before - len(df))\n\n# ---------- 3. 变量构造 ----------\n# 成交持仓比 = 成交量 / 持仓量\ndf[\"成交持仓比\"] = df[\"成交量_手\"] / df[\"持仓量_手\"]\n\n# 对数收益率 r_t = ln(P_t) - ln(P_{t-1})\ndf[\"log_price\"] = np.log(df[\"收盘价\"])\ndf[\"收益率\"] = df[\"log_price\"].diff()\ndf[\"绝对收益率\"] = df[\"收益率\"].abs()\n\n# 次期绝对收益率\ndf[\"次期绝对收益率\"] = df[\"绝对收益率\"].shift(-1)\n\n# 首行缺失剔除\ndf = df.dropna(subset=[\"收益率\", \"绝对收益率\", \"次期绝对收益率\"]).reset_index(drop=True)\n\n# 缩尾：对连续变量上下 1%（声明用）\ndef winsorize(s, lo=0.01, hi=0.99):\n    a, b = s.quantile(lo), s.quantile(hi)\n    return s.clip(a, b)\n\nw_cols = [\"收盘价\", \"成交量_手\", \"持仓量_手\"]\nw_affected = {}\nfor c in w_cols:\n    orig = df[c].copy()\n    df[c + \"_w\"] = winsorize(df[c])\n    w_affected[c] = int((orig != df[c + \"_w\"]).sum())\nprint(\"缩尾影响观测数:\", w_affected)\n\n# 用缩尾后的量重算成交持仓比（主口径仍用原始，缩尾版做稳健性）\ndf[\"成交持仓比_w\"] = df[\"成交量_手_w\"] / df[\"持仓量_手_w\"]\n\n# ---------- 4. 描述统计 ----------\ndesc_cols = [\"成交持仓比\", \"收益率\", \"绝对收益率\", \"次期绝对收益率\"]\ndesc = pd.DataFrame({\n    \"mean\": df[desc_cols].mean(),\n    \"median\": df[desc_cols].median(),\n    \"std\": df[desc_cols].std(ddof=1),\n    \"min\": df[desc_cols].min(),\n    \"max\": df[desc_cols].max(),\n    \"skew\": df[desc_cols].skew(),\n    \"kurt\": df[desc_cols].kurt(),\n})\nprint(\"描述统计（标准差 ddof=1）:\\n\", desc.round(4))\n\n# ---------- 5. 分组（33%/67% 分位） ----------\nq33 = df[\"成交持仓比\"].quantile(1/3)\nq67 = df[\"成交持仓比\"].quantile(2/3)\ndf[\"分组\"] = np.where(df[\"成交持仓比\"] <= q33, \"低\",\n              np.where(df[\"成交持仓比\"] <= q67, \"中\", \"高\"))\nprint(f\"分位阈值: q33={q33:.4f}, q67={q67:.4f}\")\nprint(df[\"分组\"].value_counts())\n\ngrp_abs = df.groupby(\"分组\")[\"绝对收益率\"].agg([\"mean\", \"std\", \"count\"])\ngrp_next = df.groupby(\"分组\")[\"次期绝对收益率\"].agg([\"mean\", \"std\", \"count\"])\nprint(\"分组同期绝对收益率:\\n\", grp_abs.round(4))\nprint(\"分组次期绝对收益率:\\n\", grp_next.round(4))\n\n# 组间差异检验（高 vs 低，Welch t 检验）\nhi = df.loc[df[\"分组\"] == \"高\", \"绝对收益率\"]\nlo = df.loc[df[\"分组\"] == \"低\", \"绝对收益率\"]\nt_grp, p_grp = stats.ttest_ind(hi, lo, equal_var=False)\nhi_n = df.loc[df[\"分组\"] == \"高\", \"次期绝对收益率\"]\nlo_n = df.loc[df[\"分组\"] == \"低\", \"次期绝对收益率\"]\nt_grp_n, p_grp_n = stats.ttest_ind(hi_n, lo_n, equal_var=False)\nprint(f\"高-低 同期绝对收益率 Welch t={t_grp:.2f}, p={p_grp:.4f}\")\nprint(f\"高-低 次期绝对收益率 Welch t={t_grp_n:.2f}, p={p_grp_n:.4f}\")\n\n# ---------- 6. Pearson 相关 ----------\nr_same, p_same = stats.pearsonr(df[\"成交持仓比\"], df[\"绝对收益率\"])\nr_next, p_next = stats.pearsonr(df[\"成交持仓比\"], df[\"次期绝对收益率\"])\nprint(f\"同期 Pearson r={r_same:.4f}, p={p_same:.4f}\")\nprint(f\"次期 Pearson r={r_next:.4f}, p={p_next:.4f}\")\n\n# 稳健性：缩尾版成交持仓比\nr_same_w, p_same_w = stats.pearsonr(df[\"成交持仓比_w\"], df[\"绝对收益率\"])\nr_next_w, p_next_w = stats.pearsonr(df[\"成交持仓比_w\"], df[\"次期绝对收益率\"])\nprint(f\"[缩尾] 同期 r={r_same_w:.4f}, p={p_same_w:.4f}\")\nprint(f\"[缩尾] 次期 r={r_next_w:.4f}, p={p_next_w:.4f}\")\n\n# ---------- 7. 汇总 ----------\nmean_ratio = float(df[\"成交持仓比\"].mean())\nsample_size = int(len(df))\nsample_start = str(df[\"日期\"].min().date())\nsample_end = str(df[\"日期\"].max().date())\n\nsig_same = \"显著\" if p_same < 0.05 else \"不显著\"\nsig_next = \"显著\" if p_next < 0.05 else \"不显著\"\nsig_grp = \"显著\" if p_grp < 0.05 else \"不显著\"\nsig_grp_n = \"显著\" if p_grp_n < 0.05 else \"不显著\"\n\nconclusion = (\n    f\"1. 成交持仓比均值：{mean_ratio:.4f}（样本量 {sample_size}，样本期 {sample_start} 至 {sample_end}，\"\n    f\"成交持仓比=成交量_手/持仓量_手，单位：倍）。\\n\"\n    f\"2. 与同期绝对收益率相关系数：Pearson r={r_same:.4f}，p={p_same:.4f}，5%水平下{sig_same}\"\n    f\"（H0: ρ=0；H1: ρ≠0）。\\n\"\n    f\"3. 与次期绝对收益率相关系数：Pearson r={r_next:.4f}，p={p_next:.4f}，5%水平下{sig_next}\"\n    f\"（H0: ρ=0；H1: ρ≠0）。\\n\"\n    f\"4. 分组收益差异：按成交持仓比 33%/67% 分位（阈值 {q33:.4f}/{q67:.4f}）分为低/中/高三组，\"\n    f\"同期绝对收益率均值 低={grp_abs.loc['低','mean']:.4f}、中={grp_abs.loc['中','mean']:.4f}、\"\n    f\"高={grp_abs.loc['高','mean']:.4f}；高-低 Welch t={t_grp:.2f}，p={p_grp:.4f}，{sig_grp}。\"\n    f\"次期绝对收益率均值 低={grp_next.loc['低','mean']:.4f}、中={grp_next.loc['中','mean']:.4f}、\"\n    f\"高={grp_next.loc['高','mean']:.4f}；高-低 Welch t={t_grp_n:.2f}，p={p_grp_n:.4f}，{sig_grp_n}。\\n\"\n    f\"稳健性（成交持仓比上下1%缩尾）：同期 r={r_same_w:.4f}（p={p_same_w:.4f}），\"\n    f\"次期 r={r_next_w:.4f}（p={p_next_w:.4f}）。\\n\"\n    f\"数据处理说明：按日期升序排序，按(日期,合约代码)去重 {int(dup_cnt)} 条；关键变量缺失整行删除；\"\n    f\"收益率取对数差分；标准差口径 ddof=1；极端值未剔除，另做上下1%缩尾稳健性检验\"\n    f\"（收盘价/成交量/持仓量缩尾影响观测数 {w_affected}）；时间列存在 {big_gap} 处>10天间隔，未补齐。\"\n)\n\nresult = {\n    \"task\": \"计算豆粕期货成交持仓比，检验其与同期及次期绝对收益率的Pearson相关性，并按33%/67%分位分组比较收益差异\",\n    \"sample_size\": sample_size,\n    \"sample_start\": sample_start,\n    \"sample_end\": sample_end,\n    \"metrics\": {\n        \"mean_ratio\": round(mean_ratio, 4),\n        \"median_ratio\": round(float(df[\"成交持仓比\"].median()), 4),\n        \"std_ratio\": round(float(df[\"成交持仓比\"].std(ddof=1)), 4),\n        \"corr_same\": round(float(r_same), 4),\n        \"p_same\": round(float(p_same), 4),\n        \"corr_next\": round(float(r_next), 4),\n        \"p_next\": round(float(p_next), 4),\n        \"corr_same_winsor\": round(float(r_same_w), 4),\n        \"p_same_winsor\": round(float(p_same_w), 4),\n        \"corr_next_winsor\": round(float(r_next_w), 4),\n        \"p_next_winsor\": round(float(p_next_w), 4),\n        \"q33_ratio\": round(float(q33), 4),\n        \"q67_ratio\": round(float(q67), 4),\n        \"mean_abs_ret_low\": round(float(grp_abs.loc[\"低\", \"mean\"]), 4),\n        \"mean_abs_ret_mid\": round(float(grp_abs.loc[\"中\", \"mean\"]), 4),\n        \"mean_abs_ret_high\": round(float(grp_abs.loc[\"高\", \"mean\"]), 4),\n        \"mean_next_abs_ret_low\": round(float(grp_next.loc[\"低\", \"mean\"]), 4),\n        \"mean_next_abs_ret_mid\": round(float(grp_next.loc[\"中\", \"mean\"]), 4),\n        \"mean_next_abs_ret_high\": round(float(grp_next.loc[\"高\", \"mean\"]), 4),\n        \"t_high_low_same\": round(float(t_grp), 2),\n        \"p_high_low_same\": round(float(p_grp), 4),\n        \"t_high_low_next\": round(float(t_grp_n), 2),\n        \"p_high_low_next\": round(float(p_grp_n), 4),\n        \"n_low\": int((df[\"分组\"] == \"低\").sum()),\n        \"n_mid\": int((df[\"分组\"] == \"中\").sum()),\n        \"n_high\": int((df[\"分组\"] == \"高\").sum()),\n        \"dup_removed\": int(dup_cnt),\n        \"big_gap_count\": big_gap,\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，采用默认5%；未提供无风险利率等字段，本题不涉及。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (2895, 6)\r\ncolumns: ['日期', '合约代码', '品种名称', '收盘价', '成交量_手', '持仓量_手']\r\ndtypes:\r\n 日期           str\r\n合约代码         str\r\n品种名称         str\r\n收盘价      float64\r\n成交量_手      int64\r\n持仓量_手      int64\r\ndtype: object\r\n           日期 合约代码 品种名称     收盘价    成交量_手    持仓量_手\r\n0  2015-01-05   M0   豆粕  2805.0  1133224  2128376\r\n1  2015-01-06   M0   豆粕  2849.0  1638688  1857150\r\n2  2015-01-07   M0   豆粕  2858.0  1282780  1842564\r\n3  2015-01-08   M0   豆粕  2864.0   931688  1879400\r\n4  2015-01-09   M0   豆粕  2831.0  1413136  1994680\r\n缺失比例:\r\n 日期       0.0\r\n合约代码     0.0\r\n品种名称     0.0\r\n收盘价      0.0\r\n成交量_手    0.0\r\n持仓量_手    0.0\r\ndtype: float64\r\n重复(日期+合约代码)条数: 0\r\n间隔>10天的缺口数: 4\r\n收盘价 超出均值±3σ 的观测数: 2\r\n成交量_手 超出均值±3σ 的观测数: 63\r\n持仓量_手 超出均值±3σ 的观测数: 51\r\n整行删除缺失观测数: 0\r\n缩尾影响观测数: {'收盘价': 57, '成交量_手': 58, '持仓量_手': 58}\r\n描述统计（标准差 ddof=1）:\r\n            mean  median     std     min     max    skew     kurt\r\n成交持仓比    0.7571  0.6793  0.3882  0.0000  4.0680  2.6075  11.6648\r\n收益率      0.0000  0.0003  0.0134 -0.1517  0.0736 -1.8026  21.1743\r\n绝对收益率    0.0090  0.0063  0.0100  0.0000  0.1517  5.0357  51.8780\r\n次期绝对收益率  0.0090  0.0063  0.0100  0.0000  0.1517  5.0373  51.8944\r\n分位阈值: q33=0.5688, q67=0.8061\r\n分组\r\n低    965\r\n高    964\r\n中    964\r\nName: count, dtype: int64\r\n分组同期绝对收益率:\r\n       mean     std  count\r\n分组                       \r\n中   0.0085  0.0102    964\r\n低   0.0057  0.0066    965\r\n高   0.0127  0.0113    964\r\n分组次期绝对收益率:\r\n       mean     std  count\r\n分组                       \r\n中   0.0086  0.0092    964\r\n低   0.0075  0.0075    965\r\n高   0.0108  0.0125    964\r\n高-低 同期绝对收益率 Welch t=16.64, p=0.0000\r\n高-低 次期绝对收益率 Welch t=6.93, p=0.0000\r\n同期 Pearson r=0.3198, p=0.0000\r\n次期 Pearson r=0.1735, p=0.0000\r\n[缩尾] 同期 r=0.3250, p=0.0000\r\n[缩尾] 次期 r=0.1656, p=0.0000\r\nRESULT_JSON: {\"task\": \"计算豆粕期货成交持仓比，检验其与同期及次期绝对收益率的Pearson相关性，并按33%/67%分位分组比较收益差异\", \"sample_size\": 2893, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-27\", \"metrics\": {\"mean_ratio\": 0.7571, \"median_ratio\": 0.6793, \"std_ratio\": 0.3882, \"corr_same\": 0.3198, \"p_same\": 0.0, \"corr_next\": 0.1735, \"p_next\": 0.0, \"corr_same_winsor\": 0.325, \"p_same_winsor\": 0.0, \"corr_next_winsor\": 0.1656, \"p_next_winsor\": 0.0, \"q33_ratio\": 0.5688, \"q67_ratio\": 0.8061, \"mean_abs_ret_low\": 0.0057, \"mean_abs_ret_mid\": 0.0085, \"mean_abs_ret_high\": 0.0127, \"mean_next_abs_ret_low\": 0.0075, \"mean_next_abs_ret_mid\": 0.0086, \"mean_next_abs_ret_high\": 0.0108, \"t_high_low_same\": 16.64, \"p_high_low_same\": 0.0, \"t_high_low_next\": 6.93, \"p_high_low_next\": 0.0, \"n_low\": 965, \"n_mid\": 964, \"n_high\": 964, \"dup_removed\": 0, \"big_gap_count\": 4}, \"conclusion\": \"1. 成交持仓比均值：0.7571（样本量 2893，样本期 2015-01-06 至 2026-11-27，成交持仓比=成交量_手/持仓量_手，单位：倍）。\\n2. 与同期绝对收益率相关系数：Pearson r=0.3198，p=0.0000，5%水平下显著（H0: ρ=0；H1: ρ≠0）。\\n3. 与次期绝对收益率相关系数：Pearson r=0.1735，p=0.0000，5%水平下显著（H0: ρ=0；H1: ρ≠0）。\\n4. 分组收益差异：按成交持仓比 33%/67% 分位（阈值 0.5688/0.8061）分为低/中/高三组，同期绝对收益率均值 低=0.0057、中=0.0085、高=0.0127；高-低 Welch t=16.64，p=0.0000，显著。次期绝对收益率均值 低=0.0075、中=0.0086、高=0.0108；高-低 Welch t=6.93，p=0.0000，显著。\\n稳健性（成交持仓比上下1%缩尾）：同期 r=0.3250（p=0.0000），次期 r=0.1656（p=0.0000）。\\n数据处理说明：按日期升序排序，按(日期,合约代码)去重 0 条；关键变量缺失整行删除；收益率取对数差分；标准差口径 ddof=1；极端值未剔除，另做上下1%缩尾稳健性检验（收盘价/成交量/持仓量缩尾影响观测数 {'收盘价': 57, '成交量_手': 58, '持仓量_手': 58}）；时间列存在 4 处>10天间隔，未补齐。\", \"missing\": \"题目未指定显著性水平，采用默认5%；未提供无风险利率等字段，本题不涉及。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7625,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:08:48+08:00",
+    "stdout_bytes": 4547,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q094_豆粕主力连续日行情.csv"
+    ],
+    "generate_duration_ms": 7625,
+    "exec_duration_ms": 2771,
+    "total_duration_ms": 11434,
+    "executed_at": "2026-12-24T19:08:51+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "57 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 57 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，stderr为空，stdout完整输出描述统计与RESULT_JSON",
+        "输出成交持仓比均值0.7571（样本量2893）",
+        "输出同期Pearson r=0.3198、p=0.0000与次期r=0.1735、p=0.0000",
+        "输出33%/67%分位分组均值及高-低Welch t=16.64/6.93、p=0.0000的差异结论"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1038,
+      "usage": {
+        "prompt_tokens": 7745,
+        "completion_tokens": 140,
+        "total_tokens": 7885
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:08:51+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2771,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，stdout完整输出描述统计与RESULT_JSON\",\"输出成交持仓比均值0.7571（样本量2893）\",\"输出同期Pearson r=0.3198、p=0.0000与次期r=0.1735、p=0.0000\",\"输出33%/67%分位分组均值及高-低Welch t=16.64/6.93、p=0.0000的差异结论\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 1038,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:08:52+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：29 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:08:52+08:00",
+      "attempt_index": 1,
+      "passed_count": 29,
+      "failed_count": 0,
+      "partial_count": 2,
+      "unverifiable_count": 1
+    }
+  }
+]

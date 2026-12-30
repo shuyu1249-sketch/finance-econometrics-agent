@@ -1,0 +1,1022 @@
+{
+  "experiment_id": "EXP20261224-0171",
+  "status": "succeeded",
+  "outcome": {
+    "code": "completed",
+    "label": "任务成功完成",
+    "tone": "ok",
+    "detail": "全部模型执行成功，A10 判断完成，A12 独立校验通过（DeepSeek passed）"
+  },
+  "question": {
+    "text": "所属模块：收益率与风险度量\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、基金代码、基金简称、收盘价\n方法：等权组合；样本协方差；波动率口径风险贡献；分散化比率\n完整题目：用四只ETF构建等权组合，计算组合年化波动率、各资产风险贡献与分散化效应。\n本题评分点（最终回答必须逐项给出，评分点优先于题面其他描述）：\n1. 组合年化波动率\n2. 四只资产各自的风险贡献\n3. 分散化比率\n4. 最大风险来源\n输出要求：全部结果以纯文本逐行给出，每条一行“项目：数值或结论”；不要求图表、表格或附件。最终回答必须覆盖上述全部评分点。",
+    "file": null
+  },
+  "data_files": [
+    {
+      "file_id": "file_a1e41fdd",
+      "name": "Q046_四只ETF日收盘价.csv",
+      "format": "csv",
+      "size": 461472,
+      "rows": 11570,
+      "cols": 4,
+      "columns": [
+        "日期",
+        "基金代码",
+        "基金简称",
+        "收盘价"
+      ],
+      "missing": 0
+    }
+  ],
+  "models": [
+    {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "version": "DeepSeek-V3",
+      "provider": "深度求索",
+      "status": "succeeded",
+      "steps": [
+        {
+          "key": "accept",
+          "label": "接收用户任务",
+          "status": "done",
+          "message": "已接收任务，共 1 个数据文件",
+          "started_at": "2026-12-24T18:59:57+08:00",
+          "ended_at": "2026-12-24T18:59:57+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "read_data",
+          "label": "读取上传数据",
+          "status": "done",
+          "message": "Q046_四只ETF日收盘价.csv：11570 行 × 4 列",
+          "started_at": "2026-12-24T18:59:57+08:00",
+          "ended_at": "2026-12-24T18:59:57+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "load_rules",
+          "label": "加载后台规则",
+          "status": "done",
+          "message": "已加载：答题规则 v1、数据处理规范 v1、计算要求 v1、答案验证标准 v11｜V2.0 规则 2.0（d4d1ba47）｜识别：T3 统计计算、T8 风险指标｜路径：完整规划（7 步）｜方法：统计基础与描述统计｜默认参数 6 项｜数据质量：Q046_四只ETF日收盘价.csv：11570×4，问题 自动0/需声明0/需停止0",
+          "started_at": "2026-12-24T18:59:58+08:00",
+          "ended_at": "2026-12-24T18:59:58+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "generate_code",
+          "label": "大模型生成 Python 代码",
+          "status": "done",
+          "message": "已生成 Python 代码：138 行，耗时 7060 ms，7735 tokens（api_model=deepseek-chat）",
+          "started_at": "2026-12-24T18:59:58+08:00",
+          "ended_at": "2026-12-24T19:00:05+08:00",
+          "duration_ms": 7065
+        },
+        {
+          "key": "execute_code",
+          "label": "Python 代码执行",
+          "status": "done",
+          "message": "DeepSeek：第 1 次执行成功：exit_code=0，1225 ms，输出 65 行",
+          "started_at": "2026-12-24T19:00:05+08:00",
+          "ended_at": "2026-12-24T19:00:06+08:00",
+          "duration_ms": 1225
+        },
+        {
+          "key": "inspect",
+          "label": "检查运行结果",
+          "status": "done",
+          "message": "DeepSeek：模型判断任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+          "started_at": "2026-12-24T19:00:06+08:00",
+          "ended_at": "2026-12-24T19:00:07+08:00",
+          "duration_ms": 1302
+        },
+        {
+          "key": "fix_code",
+          "label": "大模型修正代码",
+          "status": "done",
+          "message": "DeepSeek：未进入/停止自动纠错｜A10 判断任务已完成，不需要修正",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:00:07+08:00",
+          "duration_ms": null
+        },
+        {
+          "key": "validate",
+          "label": "结果校验",
+          "status": "done",
+          "message": "DeepSeek：校验通过｜独立校验通过：19 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+          "started_at": "2026-12-24T19:00:07+08:00",
+          "ended_at": "2026-12-24T19:00:07+08:00",
+          "duration_ms": 32
+        },
+        {
+          "key": "finalize",
+          "label": "输出最终答案",
+          "status": "done",
+          "message": "DeepSeek：已输出最终答案（1511 字，指标 6 项）；A14 运行记录已保存（EXP20261224-0171，record_state=final）",
+          "started_at": "",
+          "ended_at": "2026-12-24T19:00:07+08:00",
+          "duration_ms": null
+        }
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取与结构摘要（容错读取） ============\nfname = \"Q046_四只ETF日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ============ 2. 数据质量检查 ============\nprint(\"\\n缺失值比例:\\n\", df.isna().mean())\nprint(\"重复行数:\", df.duplicated().sum())\n\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\nprint(\"日期解析失败数:\", df[\"日期\"].isna().sum())\ndf = df.dropna(subset=[\"日期\", \"基金代码\", \"收盘价\"])\n\n# 按键去重（基金代码+日期），保留最后一条并留痕\nbefore = len(df)\ndf = df.sort_values([\"基金代码\", \"日期\"]).drop_duplicates(subset=[\"基金代码\", \"日期\"], keep=\"last\")\nprint(f\"按键去重: {before} -> {len(df)}，删除 {before - len(df)} 条\")\n\n# 时间连续性检查（交易日缺口，仅报告）\nall_dates = np.sort(df[\"日期\"].unique())\nprint(\"日期范围:\", pd.Timestamp(all_dates[0]).date(), \"至\", pd.Timestamp(all_dates[-1]).date())\nprint(\"唯一交易日数:\", len(all_dates))\n\n# 极端值检查（3倍标准差，不自动剔除，仅报告）\nfor c in [\"收盘价\"]:\n    s = df[c].astype(float)\n    mu, sd = s.mean(), s.std(ddof=1)\n    n_out = int(((s - mu).abs() > 3 * sd).sum())\n    print(f\"{c} 3倍标准差外观测数: {n_out}（不剔除，仅报告）\")\n\n# ============ 3. 预处理与变量构造 ============\n# 收盘价缩尾（上下1%），声明影响观测数\ns = df[\"收盘价\"].astype(float)\nlo, hi = s.quantile(0.01), s.quantile(0.99)\nn_win = int(((s < lo) | (s > hi)).sum())\ndf[\"收盘价_w\"] = s.clip(lo, hi)\nprint(f\"收盘价缩尾(上下1%): 影响观测 {n_win} 条，下界={lo:.4f}，上界={hi:.4f}\")\n\n# 宽表：日期 x 基金代码\npivot = df.pivot(index=\"日期\", columns=\"基金代码\", values=\"收盘价_w\").sort_index()\npivot = pivot.dropna()  # 对齐四只ETF共同交易日\nprint(\"对齐后交易日数:\", pivot.shape[0], \"资产数:\", pivot.shape[1])\n\n# 对数收益率\nlogret = np.log(pivot).diff().dropna()\nprint(\"收益率样本量:\", logret.shape[0])\nprint(\"收益率前5行:\\n\", logret.head(5))\n\n# ============ 4. 描述统计 ============\ndesc = pd.DataFrame({\n    \"mean\": logret.mean(),\n    \"median\": logret.median(),\n    \"std_ddof1\": logret.std(ddof=1),\n    \"min\": logret.min(),\n    \"max\": logret.max(),\n    \"skew\": logret.skew(),\n    \"kurt\": logret.kurt(),\n})\nprint(\"\\n描述统计（日对数收益率，标准差口径 ddof=1）:\\n\", desc.round(6))\ncorr = logret.corr(method=\"pearson\")\nprint(\"\\nPearson 相关矩阵:\\n\", corr.round(4))\n\n# ============ 5. 方法估计：等权组合、年化波动率、风险贡献、分散化比率 ============\nannual_factor = 252  # 日频年化因子\nn = logret.shape[1]\nw = np.ones(n) / n\n\ncov_daily = logret.cov(ddof=1).values  # 样本协方差（日频）\ncov_annual = cov_daily * annual_factor\n\nport_var_daily = float(w @ cov_daily @ w)\nport_vol_daily = np.sqrt(port_var_daily)\nport_vol_annual = np.sqrt(port_var_daily * annual_factor)\n\n# 波动率口径风险贡献：RC_i = w_i * (Sigma w)_i / sigma_p\nmarginal = cov_daily @ w\nrc_abs_daily = w * marginal\nrc_share = rc_abs_daily / port_var_daily\nrc_abs_annual = rc_abs_daily * annual_factor\n\nassets = list(logret.columns)\nrc_share_dict = {a: float(rc_share[i]) for i, a in enumerate(assets)}\nrc_abs_annual_dict = {a: float(rc_abs_annual[i]) for i, a in enumerate(assets)}\n\n# 分散化比率 DR = sum(w_i * sigma_i) / sigma_p\nasset_vol_daily = np.sqrt(np.diag(cov_daily))\nweighted_avg_vol = float(np.sum(w * asset_vol_daily))\ndiversification_ratio = weighted_avg_vol / port_vol_daily\n\n# 最大风险来源\nmax_rc_asset = max(rc_share_dict, key=rc_share_dict.get)\nmax_rc_share = rc_share_dict[max_rc_asset]\n\n# 各资产年化波动率\nasset_vol_annual = {a: float(asset_vol_daily[i] * np.sqrt(annual_factor)) for i, a in enumerate(assets)}\n\nprint(\"\\n等权组合年化波动率: %.6f\" % port_vol_annual)\nprint(\"各资产风险贡献占比:\", {k: round(v, 6) for k, v in rc_share_dict.items()})\nprint(\"各资产年化风险贡献:\", {k: round(v, 6) for k, v in rc_abs_annual_dict.items()})\nprint(\"分散化比率: %.6f\" % diversification_ratio)\nprint(\"最大风险来源:\", max_rc_asset, \"占比 %.6f\" % max_rc_share)\n\n# ============ 6. 结果输出 ============\nmetrics = {\n    \"sample_size\": int(logret.shape[0]),\n    \"n_assets\": int(n),\n    \"annual_factor\": int(annual_factor),\n    \"sample_start\": str(pivot.index[0].date()),\n    \"sample_end\": str(pivot.index[-1].date()),\n    \"port_vol_daily\": float(port_vol_daily),\n    \"port_vol_annual\": float(port_vol_annual),\n    \"diversification_ratio\": float(diversification_ratio),\n    \"weighted_avg_asset_vol_daily\": float(weighted_avg_vol),\n    \"max_risk_source\": max_rc_asset,\n    \"max_risk_share\": float(max_rc_share),\n    \"winsorized_obs\": int(n_win),\n    \"duplicates_removed\": int(before - len(df)),\n}\nfor a in assets:\n    metrics[f\"rc_share_{a}\"] = rc_share_dict[a]\n    metrics[f\"rc_abs_annual_{a}\"] = rc_abs_annual_dict[a]\n    metrics[f\"vol_annual_{a}\"] = asset_vol_annual[a]\n    metrics[f\"mean_ret_{a}\"] = float(logret[a].mean())\n    metrics[f\"std_ret_{a}\"] = float(logret[a].std(ddof=1))\n\nconclusion_lines = [\n    f\"样本与口径：四只ETF（{', '.join(assets)}）日收盘价，样本期 {pivot.index[0].date()} 至 {pivot.index[-1].date()}，共同交易日 {logret.shape[0]} 个；对数收益率 r_t=ln(P_t)-ln(P_t-1)，等权权重各 1/4，年化因子 252，样本协方差 ddof=1；收盘价上下1%缩尾影响 {n_win} 条观测，按键去重删除 {before - len(df)} 条。\",\n    f\"组合年化波动率：{port_vol_annual:.4f}（日波动率 {port_vol_daily:.6f}，年化因子 252）。\",\n    \"四只资产风险贡献（波动率口径 RC_i=w_i(Sigma w)_i/sigma_p，占比）：\" + \"；\".join([f\"{a} {rc_share_dict[a]*100:.2f}%（年化风险贡献 {rc_abs_annual_dict[a]:.4f}）\" for a in assets]) + \"。\",\n    f\"分散化比率：{diversification_ratio:.4f}（=加权平均资产波动率 {weighted_avg_vol:.6f} / 组合波动率 {port_vol_daily:.6f}，>1 表示存在分散化效应）。\",\n    f\"最大风险来源：{max_rc_asset}，风险贡献占比 {max_rc_share*100:.2f}%。\",\n    \"各资产年化波动率：\" + \"；\".join([f\"{a} {asset_vol_annual[a]:.4f}\" for a in assets]) + \"。\",\n]\nconclusion = \"\\n\".join(conclusion_lines)\nprint(\"\\n\" + conclusion)\n\nresult = {\n    \"task\": \"用四只ETF构建等权组合，计算组合年化波动率、各资产波动率口径风险贡献与分散化比率\",\n    \"sample_size\": int(logret.shape[0]),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定年化因子与缩尾口径，采用日频252年化、收盘价上下1%缩尾（已声明影响观测数）；无风险利率字段未提供，本题不涉及。\",\n}\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+          "stdout": "读取成功，编码=utf-8\r\nshape: (11570, 4)\r\ncolumns: ['日期', '基金代码', '基金简称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n基金代码        str\r\n基金简称        str\r\n收盘价     float64\r\ndtype: object\r\n           日期       基金代码      基金简称    收盘价\r\n0  2015-01-05  510300.SH  沪深300ETF  3.688\r\n1  2015-01-06  510300.SH  沪深300ETF  3.663\r\n2  2015-01-07  510300.SH  沪深300ETF  3.662\r\n3  2015-01-08  510300.SH  沪深300ETF  3.582\r\n4  2015-01-09  510300.SH  沪深300ETF  3.556\r\n\r\n缺失值比例:\r\n 日期      0.0\r\n基金代码    0.0\r\n基金简称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n重复行数: 0\r\n日期解析失败数: 0\r\n按键去重: 11570 -> 11570，删除 0 条\r\n日期范围: 2015-01-05 至 2026-11-30\r\n唯一交易日数: 2893\r\n收盘价 3倍标准差外观测数: 0（不剔除，仅报告）\r\n收盘价缩尾(上下1%): 影响观测 232 条，下界=2.2497，上界=141.2796\r\n对齐后交易日数: 2891 资产数: 4\r\n收益率样本量: 2890\r\n收益率前5行:\r\n 基金代码        510300.SH  510500.SH  511010.SH  518880.SH\r\n日期                                                    \r\n2015-01-06  -0.006802        0.0   0.000639   0.008662\r\n2015-01-07  -0.000273        0.0   0.001257   0.004098\r\n2015-01-08  -0.022088        0.0   0.000251  -0.005742\r\n2015-01-09  -0.007285        0.0   0.001901   0.003285\r\n2015-01-12  -0.003098        0.0   0.002648   0.007760\r\n\r\n描述统计（日对数收益率，标准差口径 ddof=1）:\r\n                mean    median  std_ddof1  ...       max       skew         kurt\r\n基金代码                                      ...                                  \r\n510300.SH  0.000044  0.000094   0.014197  ...  0.095231  -0.683974    10.313089\r\n510500.SH  0.000372  0.000162   0.028861  ...  1.245636  27.633678  1200.568259\r\n511010.SH  0.000108  0.000098   0.001445  ...  0.014775  -0.645315    15.628082\r\n518880.SH  0.000390  0.000364   0.009783  ...  0.054241  -1.012183    14.160027\r\n\r\n[4 rows x 7 columns]\r\n\r\nPearson 相关矩阵:\r\n 基金代码       510300.SH  510500.SH  511010.SH  518880.SH\r\n基金代码                                                 \r\n510300.SH     1.0000     0.5004    -0.1409     0.0675\r\n510500.SH     0.5004     1.0000    -0.0498     0.0464\r\n511010.SH    -0.1409    -0.0498     1.0000     0.1006\r\n518880.SH     0.0675     0.0464     0.1006     1.0000\r\n\r\n等权组合年化波动率: 0.157763\r\n各资产风险贡献占比: {'510300.SH': 0.261398, '510500.SH': 0.663836, '511010.SH': -0.000922, '518880.SH': 0.075687}\r\n各资产年化风险贡献: {'510300.SH': 0.006506, '510500.SH': 0.016522, '511010.SH': -2.3e-05, '518880.SH': 0.001884}\r\n分散化比率: 1.365597\r\n最大风险来源: 510500.SH 占比 0.663836\r\n\r\n样本与口径：四只ETF（510300.SH, 510500.SH, 511010.SH, 518880.SH）日收盘价，样本期 2015-01-05 至 2026-11-30，共同交易日 2890 个；对数收益率 r_t=ln(P_t)-ln(P_t-1)，等权权重各 1/4，年化因子 252，样本协方差 ddof=1；收盘价上下1%缩尾影响 232 条观测，按键去重删除 0 条。\r\n组合年化波动率：0.1578（日波动率 0.009938，年化因子 252）。\r\n四只资产风险贡献（波动率口径 RC_i=w_i(Sigma w)_i/sigma_p，占比）：510300.SH 26.14%（年化风险贡献 0.0065）；510500.SH 66.38%（年化风险贡献 0.0165）；511010.SH -0.09%（年化风险贡献 -0.0000）；518880.SH 7.57%（年化风险贡献 0.0019）。\r\n分散化比率：1.3656（=加权平均资产波动率 0.013571 / 组合波动率 0.009938，>1 表示存在分散化效应）。\r\n最大风险来源：510500.SH，风险贡献占比 66.38%。\r\n各资产年化波动率：510300.SH 0.2254；510500.SH 0.4582；511010.SH 0.0229；518880.SH 0.1553。\r\nRESULT_JSON: {\"task\": \"用四只ETF构建等权组合，计算组合年化波动率、各资产波动率口径风险贡献与分散化比率\", \"sample_size\": 2890, \"metrics\": {\"sample_size\": 2890, \"n_assets\": 4, \"annual_factor\": 252, \"sample_start\": \"2015-01-05\", \"sample_end\": \"2026-11-30\", \"port_vol_daily\": 0.009938144682270514, \"port_vol_annual\": 0.15776315593600082, \"diversification_ratio\": 1.3655965733497752, \"weighted_avg_asset_vol_daily\": 0.013571496323562905, \"max_risk_source\": \"510500.SH\", \"max_risk_share\": 0.6638364734690905, \"winsorized_obs\": 232, \"duplicates_removed\": 0, \"rc_share_510300.SH\": 0.2613984891550883, \"rc_abs_annual_510300.SH\": 0.006506002771408461, \"vol_annual_510300.SH\": 0.2253758698290474, \"mean_ret_510300.SH\": 4.357937258329195e-05, \"std_ret_510300.SH\": 0.014197345311488684, \"rc_share_510500.SH\": 0.6638364734690905, \"rc_abs_annual_510500.SH\": 0.016522367631549302, \"vol_annual_510500.SH\": 0.45816204370790453, \"mean_ret_510500.SH\": 0.00037215202672074627, \"std_ret_510500.SH\": 0.028861495900481437, \"rc_share_511010.SH\": -0.0009217229299203234, \"rc_abs_annual_511010.SH\": -2.2940958671625967e-05, \"vol_annual_511010.SH\": 0.0229314196461929, \"mean_ret_511010.SH\": 0.00010835376953300311, \"std_ret_511010.SH\": 0.0014445436569877896, \"rc_share_518880.SH\": 0.07568676030574131, \"rc_abs_annual_518880.SH\": 0.0018837839266007692, \"vol_annual_518880.SH\": 0.155293967405051, \"mean_ret_518880.SH\": 0.0003895690336502045, \"std_ret_518880.SH\": 0.009782600425293704}, \"conclusion\": \"样本与口径：四只ETF（510300.SH, 510500.SH, 511010.SH, 518880.SH）日收盘价，样本期 2015-01-05 至 2026-11-30，共同交易日 2890 个；对数收益率 r_t=ln(P_t)-ln(P_t-1)，等权权重各 1/4，年化因子 252，样本协方差 ddof=1；收盘价上下1%缩尾影响 232 条观测，按键去重删除 0 条。\\n组合年化波动率：0.1578（日波动率 0.009938，年化因子 252）。\\n四只资产风险贡献（波动率口径 RC_i=w_i(Sigma w)_i/sigma_p，占比）：510300.SH 26.14%（年化风险贡献 0.0065）；510500.SH 66.38%（年化风险贡献 0.0165）；511010.SH -0.09%（年化风险贡献 -0.0000）；518880.SH 7.57%（年化风险贡献 0.0019）。\\n分散化比率：1.3656（=加权平均资产波动率 0.013571 / 组合波动率 0.009938，>1 表示存在分散化效应）。\\n最大风险来源：510500.SH，风险贡献占比 66.38%。\\n各资产年化波动率：510300.SH 0.2254；510500.SH 0.4582；511010.SH 0.0229；518880.SH 0.1553。\", \"missing\": \"题目未指定年化因子与缩尾口径，采用日频252年化、收盘价上下1%缩尾（已声明影响观测数）；无风险利率字段未提供，本题不涉及。\"}\r\n",
+          "stderr": "",
+          "error": "",
+          "error_type": "",
+          "exit_code": 0,
+          "status": "success",
+          "duration_ms": 7060,
+          "fix_note": "已由 A9 执行器真实运行",
+          "created_at": "2026-12-24T19:00:05+08:00",
+          "stdout_bytes": 6480,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "exec_mode": "local",
+          "exec_files": [
+            "Q046_四只ETF日收盘价.csv"
+          ],
+          "generate_duration_ms": 7060,
+          "exec_duration_ms": 1225,
+          "total_duration_ms": 9587,
+          "executed_at": "2026-12-24T19:00:06+08:00",
+          "rule_checks": [
+            {
+              "id": "code_libs",
+              "name": "库白名单（表7-1）",
+              "status": "passed",
+              "expected": "只用课程允许的库",
+              "actual": "json、numpy、pandas",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "code_hardcoded",
+              "name": "禁止硬编码结果",
+              "status": "passed",
+              "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+              "actual": "未发现字面量结果",
+              "message": "",
+              "rule": "7.1",
+              "severity": "soft"
+            },
+            {
+              "id": "code_files",
+              "name": "只读取本次提供的文件",
+              "status": "passed",
+              "expected": "文件名必须与本次提供的一致",
+              "actual": "一致",
+              "message": "",
+              "rule": "7.2",
+              "severity": "soft"
+            },
+            {
+              "id": "result_nan",
+              "name": "结果非 NaN/Inf",
+              "status": "passed",
+              "expected": "结果均为有限数值",
+              "actual": "60 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            },
+            {
+              "id": "result_domain",
+              "name": "量域核对（7.5）",
+              "status": "passed",
+              "expected": "量域约束成立",
+              "actual": "检查 60 个数值",
+              "message": "",
+              "rule": "7.5",
+              "severity": "soft"
+            }
+          ],
+          "rule_check_summary": {
+            "counts": {
+              "passed": 5,
+              "failed": 0,
+              "partial": 0,
+              "unverifiable": 0
+            },
+            "hard_failed": [],
+            "passed": 5,
+            "failed": 0,
+            "partial": 0,
+            "unverifiable": 0,
+            "ok": true
+          },
+          "decision": {
+            "model_id": "deepseek",
+            "model_name": "DeepSeek",
+            "api_model": "deepseek-chat",
+            "ok": true,
+            "decision": "completed",
+            "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+            "evidence": [
+              "退出码0，stderr为空，无异常",
+              "输出组合年化波动率0.1578",
+              "输出四只ETF风险贡献占比26.14%/66.38%/-0.09%/7.57%",
+              "输出分散化比率1.3656",
+              "输出最大风险来源510500.SH占比66.38%"
+            ],
+            "missing_requirements": [],
+            "confidence": "high",
+            "call_status": "ok",
+            "parse_status": "ok",
+            "error_code": "",
+            "error": "",
+            "latency_ms": 1302,
+            "usage": {
+              "prompt_tokens": 7297,
+              "completion_tokens": 105,
+              "total_tokens": 7402
+            },
+            "prompt_version": "decision-v3",
+            "decided_at": "2026-12-24T19:00:06+08:00",
+            "warnings": [],
+            "exec": {
+              "attempt_index": 1,
+              "exec_status": "success",
+              "exit_code": 0,
+              "exec_duration_ms": 1225,
+              "exec_mode": "local"
+            },
+            "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，无异常\",\"输出组合年化波动率0.1578\",\"输出四只ETF风险贡献占比26.14%/66.38%/-0.09%/7.57%\",\"输出分散化比率1.3656\",\"输出最大风险来源510500.SH占比66.38%\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+          },
+          "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+          "decide_duration_ms": 1302,
+          "correction": {
+            "initial_attempt": 1,
+            "retry_count": 0,
+            "max_retries": 3,
+            "attempt_no": 1,
+            "status": "not_needed",
+            "reason": "A10 判断任务已完成，不需要修正",
+            "fix_calls": 0,
+            "run_status": "succeeded",
+            "finished_at": "2026-12-24T19:00:07+08:00"
+          },
+          "validation": {
+            "status": "passed",
+            "summary": "独立校验通过：19 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+            "version": "v2",
+            "checked_at": "2026-12-24T19:00:07+08:00",
+            "attempt_index": 1,
+            "passed_count": 19,
+            "failed_count": 0,
+            "partial_count": 1,
+            "unverifiable_count": 1
+          }
+        }
+      ],
+      "answer": "",
+      "metrics": [],
+      "validation": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：19 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（280 字）",
+            "evidence": "所属模块：收益率与风险度量\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、基金代码、基金简称、收盘价\n方法：等权组合；样本协方差；波动率口径风险贡献；分散化比率\n完整题目：用四只ETF构建等权组合，计算组…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 583 字",
+            "evidence": "样本与口径：四只ETF（510300.SH, 510500.SH, 511010.SH, 518880.SH）日收盘价，样本期 2015-01-05 至 2026-11-30，共同交易日 2890 个；对数收益率 r_t=ln(P_t)-ln(P_t-1)，等权权重各 1/4，年化因子 252，样本协方差 ddof=1",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q046_四只ETF日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "11570/11570 个非空，7139 个不同值，范围 [1.48, 141.789]",
+            "evidence": "文件 Q046_四只ETF日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "11570/11570 个非空，2893 个不同值",
+            "evidence": "文件 Q046_四只ETF日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：年化波动率",
+            "status": "passed",
+            "expected": "实际输出 年化波动率 的数值",
+            "actual": "年化波动率：0.1578 = 0.1578",
+            "evidence": "来源 conclusion",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q046_四只ETF日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 11570",
+            "actual": "上报样本量 2890（数据 11570 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "60 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 60 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 30 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "上报指标 30 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "未给合理性说明",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          }
+        ],
+        "passed_count": 19,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "规则核对：输出要素：回测或合理性说明：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:00:07+08:00",
+        "duration_ms": 32,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q046_四只ETF日收盘价.csv"
+        ],
+        "question_sources": "文本"
+      },
+      "error": "",
+      "duration_ms": 9587,
+      "retries": 0,
+      "started_at": "2026-12-24T18:59:58+08:00",
+      "finished_at": "2026-12-24T19:00:06+08:00",
+      "final_answer": "样本与口径：四只ETF（510300.SH, 510500.SH, 511010.SH, 518880.SH）日收盘价，样本期 2015-01-05 至 2026-11-30，共同交易日 2890 个；对数收益率 r_t=ln(P_t)-ln(P_t-1)，等权权重各 1/4，年化因子 252，样本协方差 ddof=1；收盘价上下1%缩尾影响 232 条观测，按键去重删除 0 条。\n组合年化波动率：0.1578（日波动率 0.009938，年化因子 252）。\n四只资产风险贡献（波动率口径 RC_i=w_i(Sigma w)_i/sigma_p，占比）：510300.SH 26.14%（年化风险贡献 0.0065）；510500.SH 66.38%（年化风险贡献 0.0165）；511010.SH -0.09%（年化风险贡献 -0.0000）；518880.SH 7.57%（年化风险贡献 0.0019）。\n分散化比率：1.3656（=加权平均资产波动率 0.013571 / 组合波动率 0.009938，>1 表示存在分散化效应）。\n最大风险来源：510500.SH，风险贡献占比 66.38%。\n各资产年化波动率：510300.SH 0.2254；510500.SH 0.4582；511010.SH 0.0229；518880.SH 0.1553。\n\n关键指标（结构化结果）：\nsample_size：2890\nn_assets：4\nannual_factor：252\nsample_start：2015-01-05\nsample_end：2026-11-30\nport_vol_daily：0.00993814\nport_vol_annual：0.157763\ndiversification_ratio：1.3656\nweighted_avg_asset_vol_daily：0.0135715\nmax_risk_source：510500.SH\nmax_risk_share：0.663836\nwinsorized_obs：232\nduplicates_removed：0\nrc_share_510300.SH：0.261398\nrc_abs_annual_510300.SH：0.006506\nvol_annual_510300.SH：0.225376\nmean_ret_510300.SH：4.35794e-05\nstd_ret_510300.SH：0.0141973\nrc_share_510500.SH：0.663836\nrc_abs_annual_510500.SH：0.0165224\nvol_annual_510500.SH：0.458162\nmean_ret_510500.SH：0.000372152\nstd_ret_510500.SH：0.0288615\nrc_share_511010.SH：-0.000921723\nrc_abs_annual_511010.SH：-2.2941e-05\nvol_annual_511010.SH：0.0229314\nmean_ret_511010.SH：0.000108354\nstd_ret_511010.SH：0.00144454\nrc_share_518880.SH：0.0756868\nrc_abs_annual_518880.SH：0.00188378\nvol_annual_518880.SH：0.155294\nmean_ret_518880.SH：0.000389569\nstd_ret_518880.SH：0.0097826",
+      "final_answer_source": "result_json",
+      "result_metrics": [
+        {
+          "key": "sample_size",
+          "raw_key": "sample_size",
+          "label": "样本量",
+          "value": 2890.0,
+          "text": "2890",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "max",
+          "raw_key": "max_risk_source",
+          "label": "最大值",
+          "value": "510500.SH",
+          "text": "510500.SH",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "mean",
+          "raw_key": "mean_ret_510300.SH",
+          "label": "均值",
+          "value": 4.357937258329195e-05,
+          "text": "4.357937258329195e-05",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "std",
+          "raw_key": "std_ret_510300.SH",
+          "label": "标准差",
+          "value": 0.014197345311488684,
+          "text": "0.014197345311488684",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "result_json"
+        },
+        {
+          "key": "median",
+          "raw_key": "median",
+          "label": "中位数",
+          "value": 4.4e-05,
+          "text": "0.000044",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "stdout"
+        },
+        {
+          "key": "annual_vol",
+          "raw_key": "年化波动率：0.1578",
+          "label": "年化波动率",
+          "value": 0.1578,
+          "text": "0.1578",
+          "percent": false,
+          "robust": false,
+          "ddof": null,
+          "source": "conclusion"
+        }
+      ],
+      "result_json_ok": true,
+      "result_json_error": "",
+      "result_attempt_index": 1,
+      "result_missing_note": "题目未指定年化因子与缩尾口径，采用日频252年化、收盘价上下1%缩尾（已声明影响观测数）；无风险利率字段未提供，本题不涉及。",
+      "sample_size": 2890.0,
+      "decision": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "api_model": "deepseek-chat",
+        "ok": true,
+        "decision": "completed",
+        "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+        "evidence": [
+          "退出码0，stderr为空，无异常",
+          "输出组合年化波动率0.1578",
+          "输出四只ETF风险贡献占比26.14%/66.38%/-0.09%/7.57%",
+          "输出分散化比率1.3656",
+          "输出最大风险来源510500.SH占比66.38%"
+        ],
+        "missing_requirements": [],
+        "confidence": "high",
+        "call_status": "ok",
+        "parse_status": "ok",
+        "error_code": "",
+        "error": "",
+        "latency_ms": 1302,
+        "usage": {
+          "prompt_tokens": 7297,
+          "completion_tokens": 105,
+          "total_tokens": 7402
+        },
+        "prompt_version": "decision-v3",
+        "decided_at": "2026-12-24T19:00:06+08:00",
+        "warnings": [],
+        "exec": {
+          "attempt_index": 1,
+          "exec_status": "success",
+          "exit_code": 0,
+          "exec_duration_ms": 1225,
+          "exec_mode": "local"
+        },
+        "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，无异常\",\"输出组合年化波动率0.1578\",\"输出四只ETF风险贡献占比26.14%/66.38%/-0.09%/7.57%\",\"输出分散化比率1.3656\",\"输出最大风险来源510500.SH占比66.38%\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+      },
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-24T19:00:07+08:00"
+      }
+    }
+  ],
+  "steps": [],
+  "comparison": null,
+  "validation": {
+    "version": "v2",
+    "checked_at": "2026-12-24T19:00:07+08:00",
+    "enabled": true,
+    "question_sources": "文本题目",
+    "data_files": [
+      "Q046_四只ETF日收盘价.csv"
+    ],
+    "models": {
+      "deepseek": {
+        "model_id": "deepseek",
+        "model_name": "DeepSeek",
+        "attempt_index": 1,
+        "validation_status": "passed",
+        "summary": "独立校验通过：19 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+        "overall_score": null,
+        "checks": [
+          {
+            "category": "requirement",
+            "name": "题目可用",
+            "status": "passed",
+            "expected": "有文本题目或题目文件正文",
+            "actual": "题目来源：文本（280 字）",
+            "evidence": "所属模块：收益率与风险度量\n数据时间范围：2015-01-05至2026-11-30（日频）\n所需字段：日期、基金代码、基金简称、收盘价\n方法：等权组合；样本协方差；波动率口径风险贡献；分散化比率\n完整题目：用四只ETF构建等权组合，计算组…",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "方法识别",
+            "status": "unverifiable",
+            "expected": "题目里写明模型/方法（如 CAPM、Fama-French、面板、GARCH）",
+            "actual": "题目没有点明具体方法，A12 不擅自假定",
+            "evidence": "",
+            "message": "方法要求无法确认，只能检查数据与指标",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "结论说明",
+            "status": "passed",
+            "expected": "对回归结果给出文字说明",
+            "actual": "RESULT_JSON.conclusion 有 583 字",
+            "evidence": "样本与口径：四只ETF（510300.SH, 510500.SH, 511010.SH, 518880.SH）日收盘价，样本期 2015-01-05 至 2026-11-30，共同交易日 2890 个；对数收益率 r_t=ln(P_t)-ln(P_t-1)，等权权重各 1/4，年化因子 252，样本协方差 ddof=1",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量角色：time（时间）",
+            "status": "passed",
+            "expected": "数据里能找到与「时间」对应的列",
+            "actual": "匹配到列 日期（str）",
+            "evidence": "文件 Q046_四只ETF日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：收盘价",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "11570/11570 个非空，7139 个不同值，范围 [1.48, 141.789]",
+            "evidence": "文件 Q046_四只ETF日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "variable",
+            "name": "变量有效：日期",
+            "status": "passed",
+            "expected": "列存在且有有效观测",
+            "actual": "11570/11570 个非空，2893 个不同值",
+            "evidence": "文件 Q046_四只ETF日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "metric",
+            "name": "指标存在：年化波动率",
+            "status": "passed",
+            "expected": "实际输出 年化波动率 的数值",
+            "actual": "年化波动率：0.1578 = 0.1578",
+            "evidence": "来源 conclusion",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "最终执行成功",
+            "status": "passed",
+            "expected": "最终一次执行 exit_code=0",
+            "actual": "status=success，exit_code=0",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "使用本次任务数据",
+            "status": "passed",
+            "expected": "代码按文件名读取本次数据并用到真实列",
+            "actual": "读取调用 `read_csv`，并引用了真实列名",
+            "evidence": "执行文件清单：Q046_四只ETF日收盘价.csv",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "data",
+            "name": "样本量不超真实观测",
+            "status": "passed",
+            "expected": "样本量 ≤ 数据行数 11570",
+            "actual": "上报样本量 2890（数据 11570 行）",
+            "evidence": "",
+            "message": "",
+            "fatal": true
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：库白名单（表7-1）",
+            "status": "passed",
+            "expected": "只用课程允许的库",
+            "actual": "json、numpy、pandas",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：禁止硬编码结果",
+            "status": "passed",
+            "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+            "actual": "未发现字面量结果",
+            "evidence": "规则 7.1",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：只读取本次提供的文件",
+            "status": "passed",
+            "expected": "文件名必须与本次提供的一致",
+            "actual": "一致",
+            "evidence": "规则 7.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：结果非 NaN/Inf",
+            "status": "passed",
+            "expected": "结果均为有限数值",
+            "actual": "60 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：量域核对（7.5）",
+            "status": "passed",
+            "expected": "量域约束成立",
+            "actual": "检查 60 个数值",
+            "evidence": "规则 7.5",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：数值结果",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：数值结果",
+            "actual": "上报指标 30 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：所用公式与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：所用公式与参数",
+            "actual": "已出现公式/推导",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：样本量",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：样本量",
+            "actual": "已报告样本量",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：指标数值",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：指标数值",
+            "actual": "上报指标 30 个",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：口径与参数",
+            "status": "passed",
+            "expected": "按表9-1 必须输出：口径与参数",
+            "actual": "已说明口径/参数",
+            "evidence": "规则 9.2",
+            "message": "",
+            "fatal": false
+          },
+          {
+            "category": "requirement",
+            "name": "规则核对：输出要素：回测或合理性说明",
+            "status": "partial",
+            "expected": "按表9-1 必须输出：回测或合理性说明",
+            "actual": "未给合理性说明",
+            "evidence": "规则 9.2",
+            "message": "必需要素未完整给出，按第九章不得宣布完成",
+            "fatal": false
+          }
+        ],
+        "passed_count": 19,
+        "failed_count": 0,
+        "partial_count": 1,
+        "unverifiable_count": 1,
+        "issues": [],
+        "warnings": [
+          "方法识别：方法要求无法确认，只能检查数据与指标",
+          "规则核对：输出要素：回测或合理性说明：必需要素未完整给出，按第九章不得宣布完成"
+        ],
+        "version": "v2",
+        "checked_at": "2026-12-24T19:00:07+08:00",
+        "duration_ms": 32,
+        "exec_status": "success",
+        "exit_code": 0,
+        "correction_status": "not_needed",
+        "retry_count": 0,
+        "max_retries": 3,
+        "decision": "completed",
+        "decision_ok": true,
+        "data_files": [
+          "Q046_四只ETF日收盘价.csv"
+        ],
+        "question_sources": "文本"
+      }
+    }
+  },
+  "rules": {
+    "answer": {
+      "key": "answer",
+      "name": "答题规则",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "data": {
+      "key": "data",
+      "name": "数据处理规范",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "calc": {
+      "key": "calc",
+      "name": "计算要求",
+      "version": "v1",
+      "updated": "2026-12-19T16:39:40+08:00"
+    },
+    "verify": {
+      "key": "verify",
+      "name": "答案验证标准",
+      "version": "v11",
+      "updated": "2026-12-20T20:55:57+08:00"
+    }
+  },
+  "agent": {
+    "awaiting_input": false,
+    "clarify": {
+      "status": "checked",
+      "level": "defaults",
+      "label": "可按默认值执行",
+      "questions": [],
+      "asked_questions": [],
+      "defaults": [
+        "显著性水平：未指定，按规则表 3-3 默认 0.05（结果中标注 ***/**/*）",
+        "缺失值：按规则第五章分级处理（关键变量缺失需声明，不得静默丢行）",
+        "极端值：连续变量按上下各 1% 缩尾并声明影响观测数（规则表 3-3）",
+        "标准误：题目未要求稳健/聚类标准误，按所选方法的规则默认口径并在结论中说明"
+      ],
+      "reasons": [
+        "信息足够执行，但有几项采用了规则默认值"
+      ],
+      "rounds": 0,
+      "history": []
+    },
+    "context": {
+      "enabled": false,
+      "total_chars": 280,
+      "chunk_count": 0,
+      "chunk_chars": 1200,
+      "threshold": null,
+      "summary": {},
+      "uncertain": [],
+      "trace_note": ""
+    },
+    "replan": {
+      "count": 0,
+      "max": 0,
+      "events": []
+    },
+    "runtime": {
+      "totals": {
+        "calls": 2,
+        "errors": 0,
+        "tokens": 15137,
+        "avg_latency_ms": 4181
+      },
+      "models": [
+        {
+          "model_id": "deepseek",
+          "calls": 2,
+          "ok": 2,
+          "errors": 0,
+          "tokens": 15137,
+          "latency_ms": 8362,
+          "max_latency_ms": 7060,
+          "last_status": "ok",
+          "last_error": "",
+          "avg_latency_ms": 4181,
+          "success_rate": 1.0
+        }
+      ],
+      "strategies": [
+        {
+          "code": "token_high",
+          "level": "warn",
+          "message": "本次已使用约 15137 tokens，超过提示阈值 12000",
+          "action": "优先使用长上下文检索片段、减少无谓重试；不降低计算与校验标准"
+        }
+      ],
+      "executor": {
+        "enabled": true,
+        "mode": "local",
+        "infra_attempts": 0,
+        "exec_ms": 1225
+      },
+      "queue": {
+        "queued": 0,
+        "running": 1,
+        "awaiting_input": 1
+      },
+      "generated_at": "2026-12-24T19:00:07"
+    }
+  },
+  "error": "DeepSeek：执行成功：A10 判断任务已完成，不需要修正｜独立校验：通过（通过 19 / 失败 0 / 无法验证 1）",
+  "options": {
+    "max_retries": 3,
+    "language": "python"
+  },
+  "created_at": "2026-12-24T18:59:57+08:00",
+  "started_at": "2026-12-24T18:59:57+08:00",
+  "finished_at": "2026-12-24T19:00:07+08:00",
+  "duration_ms": 10000,
+  "_id": "EXP20261224-0171"
+}

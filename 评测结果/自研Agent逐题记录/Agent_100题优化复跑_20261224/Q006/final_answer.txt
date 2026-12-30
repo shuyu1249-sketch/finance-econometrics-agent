@@ -1,0 +1,14 @@
+等权组合几何年化收益=0.1533，年化波动=0.2452；市值加权组合几何年化收益=0.0705，年化波动=0.1967。最小市值组在等权组合中的平均权重=0.1994，在市值加权组合中的平均权重=0.0169。等权组合超额收益主要来自小市值股票的高权重暴露，对应流动性风险。固定样本为存活上市公司，真实退市公司未进入样本，存在存活偏差，结论限定为给定存活样本内的比较。年化因子采用√12。
+
+关键指标（结构化结果）：
+annual_return_ew：0.153345
+annual_vol_ew：0.245199
+annual_return_vw：0.0705208
+annual_vol_vw：0.196742
+min_group_weight_ew：0.199432
+min_group_weight_vw：0.0168979
+n_months：191
+miss_ret_count：1786
+miss_mv_count：0
+dup_dropped_panel：0
+delist_event_count：208

@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ---------- 1. 读取数据（容错编码） ----------\nfname = \"Q057_贵州茅台与京东方A日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nprint(\"缺失值比例:\\n\", df.isna().mean())\nprint(\"重复(code+date)条数:\", df.duplicated(subset=[\"股票代码\", \"日期\"]).sum())\n\n# 按键去重并留痕\nbefore = len(df)\ndf = df.drop_duplicates(subset=[\"股票代码\", \"日期\"], keep=\"first\")\nprint(f\"去重: {before} -> {len(df)}\")\n\n# 缺失处理：整行删除（价格缺失无法构造收益率）\nbefore = len(df)\ndf = df.dropna(subset=[\"日期\", \"收盘价\", \"股票名称\"])\nprint(f\"缺失整行删除: {before} -> {len(df)}\")\n\n# 排序\ndf = df.sort_values([\"股票名称\", \"日期\"]).reset_index(drop=True)\n\n# 时间连续性检查（按股票）\nfor name, g in df.groupby(\"股票名称\"):\n    d = g[\"日期\"].sort_values()\n    gaps = d.diff().dt.days.dropna()\n    n_gap = int((gaps > 10).sum())\n    print(f\"{name}: 交易日数={len(g)}, 间隔>10天处数={n_gap}（停牌/长假，不补齐）\")\n\n# ---------- 3. 构造对数收益率 ----------\ndf[\"logp\"] = np.log(df[\"收盘价\"])\ndf[\"ret\"] = df.groupby(\"股票名称\")[\"logp\"].diff()\nbefore = len(df)\ndf = df.dropna(subset=[\"ret\"])\nprint(f\"首行收益率缺失剔除: {before} -> {len(df)}\")\n\n# 极端值：不自动剔除，仅报告 3 倍标准差外观测数\nfor name, g in df.groupby(\"股票名称\"):\n    m, s = g[\"ret\"].mean(), g[\"ret\"].std(ddof=1)\n    n_out = int(((g[\"ret\"] - m).abs() > 3 * s).sum())\n    print(f\"{name}: 3倍标准差外观测数={n_out}（不剔除、不缩尾）\")\n\n# ---------- 4. 描述统计 ----------\ndesc_rows = []\nfor name, g in df.groupby(\"股票名称\"):\n    r = g[\"ret\"]\n    desc_rows.append({\n        \"股票名称\": name,\n        \"n\": int(r.count()),\n        \"mean\": r.mean(),\n        \"median\": r.median(),\n        \"std_ddof1\": r.std(ddof=1),\n        \"min\": r.min(),\n        \"max\": r.max(),\n        \"skew\": r.skew(),\n        \"kurt\": r.kurt(),\n    })\ndesc = pd.DataFrame(desc_rows)\nprint(desc.to_string(index=False))\n\n# ---------- 5. 方差检验 ----------\nmt = df.loc[df[\"股票名称\"] == \"贵州茅台\", \"ret\"].values\nboe = df.loc[df[\"股票名称\"] == \"京东方A\", \"ret\"].values\nprint(\"贵州茅台 n=\", len(mt), \" 京东方A n=\", len(boe))\n\nvar_mt = np.var(mt, ddof=1)\nvar_boe = np.var(boe, ddof=1)\nstd_mt = np.std(mt, ddof=1)\nstd_boe = np.std(boe, ddof=1)\n\n# F 检验（双侧）：H0: var_mt = var_boe\nF_stat = var_mt / var_boe\ndf1 = len(mt) - 1\ndf2 = len(boe) - 1\np_F_two = 2 * min(stats.f.cdf(F_stat, df1, df2), 1 - stats.f.cdf(F_stat, df1, df2))\np_F_two = min(p_F_two, 1.0)\n\n# Levene 检验（以中位数为中心）\nlev_stat, lev_p = stats.levene(mt, boe, center=\"median\")\n\nprint(f\"var_mt={var_mt:.6f}, var_boe={var_boe:.6f}\")\nprint(f\"F={F_stat:.4f}, df=({df1},{df2}), p={p_F_two:.4f}\")\nprint(f\"Levene stat={lev_stat:.4f}, p={lev_p:.4f}\")\n\nalpha = 0.05\nrej_F = p_F_two < alpha\nrej_L = lev_p < alpha\n\n# ---------- 6. 结果输出 ----------\nmetrics = {\n    \"sample_size\": int(len(mt) + len(boe)),\n    \"n_moutai\": int(len(mt)),\n    \"n_boe\": int(len(boe)),\n    \"var_moutai\": float(var_mt),\n    \"var_boe\": float(var_boe),\n    \"std_moutai\": float(std_mt),\n    \"std_boe\": float(std_boe),\n    \"mean_moutai\": float(np.mean(mt)),\n    \"mean_boe\": float(np.mean(boe)),\n    \"median_moutai\": float(np.median(mt)),\n    \"median_boe\": float(np.median(boe)),\n    \"f_stat\": float(F_stat),\n    \"f_df1\": int(df1),\n    \"f_df2\": int(df2),\n    \"f_p\": float(p_F_two),\n    \"levene_stat\": float(lev_stat),\n    \"levene_p\": float(lev_p),\n    \"alpha\": alpha,\n}\n\nconclusion = (\n    f\"样本与口径：贵州茅台日对数收益率 n={len(mt)}，京东方A n={len(boe)}，\"\n    f\"样本期 {df['日期'].min().date()} 至 {df['日期'].max().date()}，\"\n    f\"收益率 r_t=ln(P_t)-ln(P_t-1)，标准差口径 ddof=1，显著性水平 5%，双侧检验。\\n\"\n    f\"1. 两只股票的收益率方差：贵州茅台方差={var_mt:.6f}（标准差={std_mt:.6f}），\"\n    f\"京东方A方差={var_boe:.6f}（标准差={std_boe:.6f}）；\"\n    f\"均值分别为 {np.mean(mt):.6f} 与 {np.mean(boe):.6f}，中位数分别为 {np.median(mt):.6f} 与 {np.median(boe):.6f}。\\n\"\n    f\"2. F 检验：H0: σ²_茅台=σ²_京东方A，H1: 两者不等；F={F_stat:.2f}，自由度=({df1},{df2})，\"\n    f\"双侧 p={p_F_two:.4f}，{'拒绝' if rej_F else '不拒绝'}原假设。\\n\"\n    f\"3. Levene 检验（以中位数为中心）：H0: 两组方差相等，H1: 不等；\"\n    f\"统计量={lev_stat:.2f}，p={lev_p:.4f}，{'拒绝' if rej_L else '不拒绝'}原假设。\\n\"\n    f\"4. 风险差异结论：\"\n    + (\n        \"两种检验均拒绝方差相等，贵州茅台日收益率波动显著大于京东方A，风险差异显著。\"\n        if (rej_F and rej_L) else\n        (\"两种检验均不拒绝方差相等，未发现两只股票日收益率方差存在显著差异。\"\n         if (not rej_F and not rej_L) else\n         \"F 检验与 Levene 检验结论不一致：F 检验依赖正态性假设，Levene 检验对非正态与厚尾更稳健，\"\n         \"应以 Levene 检验结论为准。\")\n    )\n)\n\nresult = {\n    \"task\": \"检验贵州茅台与京东方A日对数收益率方差是否相等（F 检验与中位数中心 Levene 检验，双侧，5%）\",\n    \"sample_size\": int(len(mt) + len(boe)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"数据无无风险利率等字段，本题不需要；停牌/长假缺口未补齐（按交易日序列直接计算收益率）。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (5782, 4)\r\ncolumns: ['日期', '股票代码', '股票名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n股票代码        str\r\n股票名称        str\r\n收盘价     float64\r\ndtype: object\r\n           日期       股票代码  股票名称   收盘价\r\n0  2015-01-05  000725.SZ  京东方A  2.96\r\n1  2015-01-06  000725.SZ  京东方A  2.98\r\n2  2015-01-07  000725.SZ  京东方A  2.97\r\n3  2015-01-08  000725.SZ  京东方A  2.91\r\n4  2015-01-09  000725.SZ  京东方A  2.85\r\n缺失值比例:\r\n 日期      0.0\r\n股票代码    0.0\r\n股票名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n重复(code+date)条数: 0\r\n去重: 5782 -> 5782\r\n缺失整行删除: 5782 -> 5782\r\n京东方A: 交易日数=2889, 间隔>10天处数=4（停牌/长假，不补齐）\r\n贵州茅台: 交易日数=2893, 间隔>10天处数=4（停牌/长假，不补齐）\r\n首行收益率缺失剔除: 5782 -> 5780\r\n京东方A: 3倍标准差外观测数=68（不剔除、不缩尾）\r\n贵州茅台: 3倍标准差外观测数=44（不剔除、不缩尾）\r\n股票名称    n     mean    median  std_ddof1       min      max      skew     kurt\r\n京东方A 2888 0.000164  0.000000   0.024152 -0.107849 0.097032 -0.025322 3.760943\r\n贵州茅台 2892 0.000804 -0.000198   0.018545 -0.105376 0.095348  0.247494 3.304613\r\n贵州茅台 n= 2892  京东方A n= 2888\r\nvar_mt=0.000344, var_boe=0.000583\r\nF=0.5896, df=(2891,2887), p=0.0000\r\nLevene stat=64.2339, p=0.0000\r\nRESULT_JSON: {\"task\": \"检验贵州茅台与京东方A日对数收益率方差是否相等（F 检验与中位数中心 Levene 检验，双侧，5%）\", \"sample_size\": 5780, \"metrics\": {\"sample_size\": 5780, \"n_moutai\": 2892, \"n_boe\": 2888, \"var_moutai\": 0.00034392294283120366, \"var_boe\": 0.0005833093939619815, \"std_moutai\": 0.018545159552594948, \"std_boe\": 0.024151798979827187, \"mean_moutai\": 0.0008035632125756832, \"mean_boe\": 0.00016449390578509684, \"median_moutai\": -0.0001980532291026016, \"median_boe\": 0.0, \"f_stat\": 0.5896063845212471, \"f_df1\": 2891, \"f_df2\": 2887, \"f_p\": 3.015527012212471e-45, \"levene_stat\": 64.23386579038768, \"levene_p\": 1.3264171127929373e-15, \"alpha\": 0.05}, \"conclusion\": \"样本与口径：贵州茅台日对数收益率 n=2892，京东方A n=2888，样本期 2015-01-06 至 2026-11-30，收益率 r_t=ln(P_t)-ln(P_t-1)，标准差口径 ddof=1，显著性水平 5%，双侧检验。\\n1. 两只股票的收益率方差：贵州茅台方差=0.000344（标准差=0.018545），京东方A方差=0.000583（标准差=0.024152）；均值分别为 0.000804 与 0.000164，中位数分别为 -0.000198 与 0.000000。\\n2. F 检验：H0: σ²_茅台=σ²_京东方A，H1: 两者不等；F=0.59，自由度=(2891,2887)，双侧 p=0.0000，拒绝原假设。\\n3. Levene 检验（以中位数为中心）：H0: 两组方差相等，H1: 不等；统计量=64.23，p=0.0000，拒绝原假设。\\n4. 风险差异结论：两种检验均拒绝方差相等，贵州茅台日收益率波动显著大于京东方A，风险差异显著。\", \"missing\": \"数据无无风险利率等字段，本题不需要；停牌/长假缺口未补齐（按交易日序列直接计算收益率）。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 5917,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:01:16+08:00",
+    "stdout_bytes": 3143,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q057_贵州茅台与京东方A日收盘价.csv"
+    ],
+    "generate_duration_ms": 5917,
+    "exec_duration_ms": 2436,
+    "total_duration_ms": 9221,
+    "executed_at": "2026-12-24T19:01:19+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "36 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 36 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有对应数值与结论输出",
+      "evidence": [
+        "退出码0，stderr为空，RESULT_JSON正常输出",
+        "输出两只股票方差：茅台0.000344、京东方A0.000583",
+        "输出F=0.59，自由度(2891,2887)，双侧p=0.0000",
+        "输出Levene统计量64.23，p=0.0000（中位数中心）",
+        "结论段给出风险差异判断并说明两种检验结论一致"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 868,
+      "usage": {
+        "prompt_tokens": 5742,
+        "completion_tokens": 126,
+        "total_tokens": 5868
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:01:19+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2436,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有对应数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，RESULT_JSON正常输出\",\"输出两只股票方差：茅台0.000344、京东方A0.000583\",\"输出F=0.59，自由度(2891,2887)，双侧p=0.0000\",\"输出Levene统计量64.23，p=0.0000（中位数中心）\",\"结论段给出风险差异判断并说明两种检验结论一致\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有对应数值与结论输出",
+    "decide_duration_ms": 868,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:01:19+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：23 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:01:20+08:00",
+      "attempt_index": 1,
+      "passed_count": 23,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 1
+    }
+  }
+]

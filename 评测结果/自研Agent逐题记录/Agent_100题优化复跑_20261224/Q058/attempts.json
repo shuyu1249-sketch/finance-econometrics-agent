@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ============ 1. 读取数据（容错编码） ============\nfname = \"Q058_沪深300ETF与中证500ETF日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nprint(\"日期解析失败数:\", int(df[\"日期\"].isna().sum()))\nprint(\"收盘价解析失败数:\", int(df[\"收盘价\"].isna().sum()))\n\n# 重复键检查（基金代码+日期）\ndup_mask = df.duplicated(subset=[\"基金代码\", \"日期\"], keep=\"first\")\nn_dup = int(dup_mask.sum())\nprint(\"重复(基金代码+日期)条数:\", n_dup)\ndf = df[~dup_mask].copy()\n\n# 缺失处理：整行删除（并留痕）\nn_before = len(df)\ndf = df.dropna(subset=[\"日期\", \"基金代码\", \"收盘价\"])\nprint(\"缺失整行删除条数:\", n_before - len(df))\n\n# 排序\ndf = df.sort_values([\"基金代码\", \"日期\"]).reset_index(drop=True)\n\n# 时间连续性检查（按基金）\ngap_report = {}\nfor code, g in df.groupby(\"基金代码\"):\n    d = g[\"日期\"].sort_values()\n    diffs = d.diff().dt.days.dropna()\n    gap_report[code] = int((diffs > 10).sum())\nprint(\"各基金日期间隔>10天的次数:\", gap_report)\n\n# 极端值检查（均值±3σ，不剔除，仅报告）\nextreme_info = {}\nfor code, g in df.groupby(\"基金代码\"):\n    p = g[\"收盘价\"]\n    mu, sd = p.mean(), p.std(ddof=1)\n    extreme_info[code] = int(((p - mu).abs() > 3 * sd).sum())\nprint(\"各基金收盘价超出均值±3σ观测数:\", extreme_info)\n\n# ============ 3. 构造对数收益率 ============\ndf[\"log_ret\"] = np.nan\nfor code, g in df.groupby(\"基金代码\"):\n    idx = g.index\n    df.loc[idx, \"log_ret\"] = np.log(g[\"收盘价\"].values) - np.log(g[\"收盘价\"].shift(1).values)\nn_ret_na = int(df[\"log_ret\"].isna().sum())\nprint(\"对数收益率首行缺失条数:\", n_ret_na)\ndf = df.dropna(subset=[\"log_ret\"]).copy()\n\n# 识别两只ETF\nnames = df[\"基金简称\"].unique().tolist()\nprint(\"基金简称:\", names)\nhs300_name = [n for n in names if \"300\" in str(n)][0]\nzz500_name = [n for n in names if \"500\" in str(n)][0]\nr300 = df.loc[df[\"基金简称\"] == hs300_name, \"log_ret\"].values\nr500 = df.loc[df[\"基金简称\"] == zz500_name, \"log_ret\"].values\nprint(f\"{hs300_name} 样本量: {len(r300)}, {zz500_name} 样本量: {len(r500)}\")\n\n# ============ 4. 描述统计 ============\ndef desc(x):\n    s = pd.Series(x)\n    return {\n        \"n\": int(s.count()),\n        \"mean\": float(s.mean()),\n        \"median\": float(s.median()),\n        \"std\": float(s.std(ddof=1)),\n        \"min\": float(s.min()),\n        \"max\": float(s.max()),\n        \"skew\": float(s.skew()),\n        \"kurt\": float(s.kurt()),\n    }\n\nd300 = desc(r300)\nd500 = desc(r500)\nprint(\"沪深300ETF 日对数收益率描述统计:\", d300)\nprint(\"中证500ETF 日对数收益率描述统计:\", d500)\n\n# ============ 5. 双样本 t 检验（Welch，不假定方差齐） ============\nt_stat, p_val = stats.ttest_ind(r300, r500, equal_var=False)\n# 同时给出等方差版本作为参考\nt_stat_eq, p_val_eq = stats.ttest_ind(r300, r500, equal_var=True)\nprint(f\"Welch t = {t_stat:.4f}, p = {p_val:.4f}\")\nprint(f\"等方差 t = {t_stat_eq:.4f}, p = {p_val_eq:.4f}\")\n\n# ============ 6. Cohen's d ============\nn1, n2 = len(r300), len(r500)\ns1, s2 = np.std(r300, ddof=1), np.std(r500, ddof=1)\nsp = np.sqrt(((n1 - 1) * s1**2 + (n2 - 1) * s2**2) / (n1 + n2 - 2))\ncohen_d = (np.mean(r300) - np.mean(r500)) / sp\nabs_d = abs(cohen_d)\nif abs_d < 0.2:\n    effect_label = \"小效应\"\nelif abs_d <= 0.5:\n    effect_label = \"中等效应\"\nelse:\n    effect_label = \"大效应\"\nprint(f\"Cohen's d = {cohen_d:.4f}, |d| = {abs_d:.4f} -> {effect_label}\")\n\n# ============ 7. 年化收益差 ============\n# 注意：题目未指定年化因子，采用日频交易日 252 天（对数收益率直接乘 252）\nannual_factor = 252\nann_diff = (np.mean(r300) - np.mean(r500)) * annual_factor\nprint(f\"年化收益差(对数口径, 252交易日) = {ann_diff:.4f}\")\n\n# ============ 8. 结论 ============\nalpha = 0.05\nsig = p_val < alpha\nconclusion = (\n    f\"日收益率均值差（沪深300ETF - 中证500ETF）：{np.mean(r300) - np.mean(r500):.6f}（对数收益率，日频）；\"\n    f\"沪深300ETF均值 {np.mean(r300):.6f}，中证500ETF均值 {np.mean(r500):.6f}。\\n\"\n    f\"t 值与 p 值：Welch 双样本 t 检验 t = {t_stat:.2f}，p = {p_val:.4f}（显著性水平 5%；等方差版本 t = {t_stat_eq:.2f}，p = {p_val_eq:.4f}）。\\n\"\n    f\"Cohen's d：{cohen_d:.3f}，|d| = {abs_d:.3f}，按 0.2/0.5 阈值判定为{effect_label}。\\n\"\n    f\"年化收益差：{ann_diff:.4f}（对数收益率×252 交易日年化）。\\n\"\n    f\"统计显著与经济显著结论：p = {p_val:.4f} {'<' if sig else '>='} 0.05，\"\n    f\"{'拒绝原假设，两ETF日收益率均值差异在统计上显著' if sig else '不能拒绝原假设，两ETF日收益率均值差异在统计上不显著'}；\"\n    f\"经济显著性方面 |d| = {abs_d:.3f} 属于{effect_label}。\"\n    f\"样本量：沪深300ETF {n1} 个交易日，中证500ETF {n2} 个交易日。\"\n)\n\nresult = {\n    \"task\": \"对沪深300ETF与中证500ETF日对数收益率做双样本t检验、Cohen's d与年化收益差比较\",\n    \"sample_size\": int(n1 + n2),\n    \"metrics\": {\n        \"mean_ret_hs300\": float(np.mean(r300)),\n        \"mean_ret_zz500\": float(np.mean(r500)),\n        \"mean_diff\": float(np.mean(r300) - np.mean(r500)),\n        \"std_ret_hs300\": float(s1),\n        \"std_ret_zz500\": float(s2),\n        \"median_ret_hs300\": d300[\"median\"],\n        \"median_ret_zz500\": d500[\"median\"],\n        \"min_ret_hs300\": d300[\"min\"],\n        \"max_ret_hs300\": d300[\"max\"],\n        \"min_ret_zz500\": d500[\"min\"],\n        \"max_ret_zz500\": d500[\"max\"],\n        \"skew_hs300\": d300[\"skew\"],\n        \"kurt_hs300\": d300[\"kurt\"],\n        \"skew_zz500\": d500[\"skew\"],\n        \"kurt_zz500\": d500[\"kurt\"],\n        \"t_stat\": float(t_stat),\n        \"p_value\": float(p_val),\n        \"t_stat_equal_var\": float(t_stat_eq),\n        \"p_value_equal_var\": float(p_val_eq),\n        \"cohen_d\": float(cohen_d),\n        \"abs_cohen_d\": float(abs_d),\n        \"effect_size_label\": effect_label,\n        \"annual_factor\": annual_factor,\n        \"annual_return_diff\": float(ann_diff),\n        \"n_hs300\": int(n1),\n        \"n_zz500\": int(n2),\n        \"sample_size\": int(n1 + n2),\n        \"significant_5pct\": bool(sig),\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定年化因子，采用日频交易日252天；未指定方差齐性，主检验用Welch t检验并附等方差版本；收盘价极端值(均值±3σ)未剔除，仅报告。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (5784, 4)\r\ncolumns: ['日期', '基金代码', '基金简称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n基金代码        str\r\n基金简称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 日期      0.0\r\n基金代码    0.0\r\n基金简称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n           日期       基金代码      基金简称    收盘价\r\n0  2015-01-05  510300.SH  沪深300ETF  3.688\r\n1  2015-01-06  510300.SH  沪深300ETF  3.663\r\n2  2015-01-07  510300.SH  沪深300ETF  3.662\r\n3  2015-01-08  510300.SH  沪深300ETF  3.582\r\n4  2015-01-09  510300.SH  沪深300ETF  3.556\r\n日期解析失败数: 0\r\n收盘价解析失败数: 0\r\n重复(基金代码+日期)条数: 0\r\n缺失整行删除条数: 0\r\n各基金日期间隔>10天的次数: {'510300.SH': 4, '510500.SH': 4}\r\n各基金收盘价超出均值±3σ观测数: {'510300.SH': 2, '510500.SH': 81}\r\n对数收益率首行缺失条数: 2\r\n基金简称: ['沪深300ETF', '中证500ETF']\r\n沪深300ETF 样本量: 2892, 中证500ETF 样本量: 2890\r\n沪深300ETF 日对数收益率描述统计: {'n': 2892, 'mean': 4.3549234704603645e-05, 'median': 9.385265161299117e-05, 'std': 0.01419573214846922, 'min': -0.10541826738317517, 'max': 0.09523142207618229, 'skew': -0.6833366063680966, 'kurt': 10.3105275561115}\r\n中证500ETF 日对数收益率描述统计: {'n': 2890, 'mean': 0.0005094177686377369, 'median': 0.0003904030270494019, 'std': 0.029001357654839466, 'min': -0.1363053195072479, 'max': 1.2486145118326917, 'skew': 27.421251533257248, 'kurt': 1188.3239014620005}\r\nWelch t = -0.7757, p = 0.4380\r\n等方差 t = -0.7758, p = 0.4379\r\nCohen's d = -0.0204, |d| = 0.0204 -> 小效应\r\n年化收益差(对数口径, 252交易日) = -0.1174\r\nRESULT_JSON: {\"task\": \"对沪深300ETF与中证500ETF日对数收益率做双样本t检验、Cohen's d与年化收益差比较\", \"sample_size\": 5782, \"metrics\": {\"mean_ret_hs300\": 4.3549234704603645e-05, \"mean_ret_zz500\": 0.0005094177686377369, \"mean_diff\": -0.0004658685339331332, \"std_ret_hs300\": 0.01419573214846922, \"std_ret_zz500\": 0.029001357654839466, \"median_ret_hs300\": 9.385265161299117e-05, \"median_ret_zz500\": 0.0003904030270494019, \"min_ret_hs300\": -0.10541826738317517, \"max_ret_hs300\": 0.09523142207618229, \"min_ret_zz500\": -0.1363053195072479, \"max_ret_zz500\": 1.2486145118326917, \"skew_hs300\": -0.6833366063680966, \"kurt_hs300\": 10.3105275561115, \"skew_zz500\": 27.421251533257248, \"kurt_zz500\": 1188.3239014620005, \"t_stat\": -0.7756806819799018, \"p_value\": 0.43798124727578197, \"t_stat_equal_var\": -0.7758453164113506, \"p_value_equal_var\": 0.4378720664766601, \"cohen_d\": -0.020406387098032386, \"abs_cohen_d\": 0.020406387098032386, \"effect_size_label\": \"小效应\", \"annual_factor\": 252, \"annual_return_diff\": -0.11739887055114957, \"n_hs300\": 2892, \"n_zz500\": 2890, \"sample_size\": 5782, \"significant_5pct\": false}, \"conclusion\": \"日收益率均值差（沪深300ETF - 中证500ETF）：-0.000466（对数收益率，日频）；沪深300ETF均值 0.000044，中证500ETF均值 0.000509。\\nt 值与 p 值：Welch 双样本 t 检验 t = -0.78，p = 0.4380（显著性水平 5%；等方差版本 t = -0.78，p = 0.4379）。\\nCohen's d：-0.020，|d| = 0.020，按 0.2/0.5 阈值判定为小效应。\\n年化收益差：-0.1174（对数收益率×252 交易日年化）。\\n统计显著与经济显著结论：p = 0.4380 >= 0.05，不能拒绝原假设，两ETF日收益率均值差异在统计上不显著；经济显著性方面 |d| = 0.020 属于小效应。样本量：沪深300ETF 2892 个交易日，中证500ETF 2890 个交易日。\", \"missing\": \"题目未指定年化因子，采用日频交易日252天；未指定方差齐性，主检验用Welch t检验并附等方差版本；收盘价极端值(均值±3σ)未剔除，仅报告。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 6764,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:01:21+08:00",
+    "stdout_bytes": 3793,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q058_沪深300ETF与中证500ETF日收盘价.csv"
+    ],
+    "generate_duration_ms": 6764,
+    "exec_duration_ms": 2488,
+    "total_duration_ms": 10076,
+    "executed_at": "2026-12-24T19:01:24+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "52 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 52 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，五个评分点均有对应数值与结论输出",
+      "evidence": [
+        "退出码0，无stderr报错，RESULT_JSON正常输出",
+        "输出日收益率均值差-0.000466及两基金均值",
+        "输出Welch t=-0.78、p=0.4380（含等方差版本）",
+        "输出Cohen's d=-0.020，|d|=0.020判定小效应",
+        "输出年化收益差-0.1174及统计不显著、经济小效应结论"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 824,
+      "usage": {
+        "prompt_tokens": 6513,
+        "completion_tokens": 128,
+        "total_tokens": 6641
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:01:24+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2488,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，五个评分点均有对应数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON正常输出\",\"输出日收益率均值差-0.000466及两基金均值\",\"输出Welch t=-0.78、p=0.4380（含等方差版本）\",\"输出Cohen's d=-0.020，|d|=0.020判定小效应\",\"输出年化收益差-0.1174及统计不显著、经济小效应结论\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，五个评分点均有对应数值与结论输出",
+    "decide_duration_ms": 824,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:01:24+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：21 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:01:24+08:00",
+      "attempt_index": 1,
+      "passed_count": 21,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 1
+    }
+  }
+]

@@ -1,0 +1,391 @@
+[
+  {
+    "index": 1,
+    "code": "# -*- coding: utf-8 -*-\n\"\"\"\n贵州茅台(600519) 月度 CAPM 贝塔估计 + 60个月滚动窗口稳定性检验\n数据: D03_贵州茅台月度面板.csv, D04_中国市场因子.csv\n\"\"\"\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ---------------- 1. 容错读取 ----------------\ndef read_csv_robust(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise IOError(\"无法读取文件: \" + path)\n\ndf_panel = read_csv_robust(\"D03_贵州茅台月度面板.csv\")\ndf_factor = read_csv_robust(\"D04_中国市场因子.csv\")\n\nprint(\"=== 数据体检 ===\")\nprint(\"D03 shape:\", df_panel.shape)\nprint(\"D04 shape:\", df_factor.shape)\nprint(\"D03 列名:\", list(df_panel.columns))\nprint(\"D04 列名:\", list(df_factor.columns))\nprint(\"D03 缺失比例:\")\nprint(df_panel.isna().mean().round(4).to_string())\nprint(\"D04 缺失比例:\")\nprint(df_factor.isna().mean().round(4).to_string())\nprint(\"D03 前5行:\")\nprint(df_panel.head(5).to_string())\nprint(\"D04 前5行:\")\nprint(df_factor.head(5).to_string())\n\n# ---------------- 2. 筛选 600519 并合并 ----------------\n# 显式筛选股票代码 600519\ndf_panel[\"股票代码\"] = pd.to_numeric(df_panel[\"股票代码\"], errors=\"coerce\")\nmt = df_panel[df_panel[\"股票代码\"] == 600519].copy()\nprint(\"\\n筛选 600519 后行数:\", len(mt))\n\nmt[\"月份\"] = mt[\"月份\"].astype(str).str.strip()\ndf_factor[\"月份\"] = df_factor[\"月份\"].astype(str).str.strip()\n\n# 去重留痕（按键 月份）\nn_before = len(mt)\nmt = mt.drop_duplicates(subset=[\"月份\"], keep=\"first\")\nprint(\"600519 月份去重: %d -> %d\" % (n_before, len(mt)))\nn_before_f = len(df_factor)\ndf_factor = df_factor.drop_duplicates(subset=[\"月份\"], keep=\"first\")\nprint(\"因子表月份去重: %d -> %d\" % (n_before_f, len(df_factor)))\n\n# 数值化\nmt[\"月收益率\"] = pd.to_numeric(mt[\"月收益率\"], errors=\"coerce\")\nfor c in [\"RF\", \"Mkt_RF\"]:\n    df_factor[c] = pd.to_numeric(df_factor[c], errors=\"coerce\")\n\n# 内连接（仅保留两者都有效的月份）\nmerged = pd.merge(\n    mt[[\"月份\", \"月收益率\"]],\n    df_factor[[\"月份\", \"RF\", \"Mkt_RF\"]],\n    on=\"月份\", how=\"inner\"\n)\nmerged = merged.dropna(subset=[\"月收益率\", \"RF\", \"Mkt_RF\"])\nmerged = merged.sort_values(\"月份\").reset_index(drop=True)\n\nn_common = len(merged)\nstart_month = merged[\"月份\"].iloc[0]\nend_month = merged[\"月份\"].iloc[-1]\n# 剔除月份数 = 两文件月份并集 - 共同月份\nunion_months = set(mt[\"月份\"]).union(set(df_factor[\"月份\"]))\nn_dropped = len(union_months) - n_common\n\nprint(\"\\n=== 样本合并 ===\")\nprint(\"共同有效月份数:\", n_common)\nprint(\"起止月份:\", start_month, \"~\", end_month)\nprint(\"剔除月份数(并集-共同):\", n_dropped)\nprint(\"D03 600519 行数:\", len(mt), \" D04 行数:\", len(df_factor))\nprint(\"说明: 共同月份数由两文件共同有效月份决定, 未按2015年截断\")\n\n# 超额收益\nmerged[\"excess\"] = merged[\"月收益率\"] - merged[\"RF\"]\n\n# 描述统计\nprint(\"\\n=== 描述统计 (ddof=1 样本标准差) ===\")\ndesc = merged[[\"月收益率\", \"RF\", \"Mkt_RF\", \"excess\"]].describe().T\ndesc[\"skew\"] = merged[[\"月收益率\", \"RF\", \"Mkt_RF\", \"excess\"]].skew()\ndesc[\"kurt\"] = merged[[\"月收益率\", \"RF\", \"Mkt_RF\", \"excess\"]].kurt()\nprint(desc.round(4).to_string())\nprint(\"相关系数矩阵(Pearson):\")\nprint(merged[[\"月收益率\", \"Mkt_RF\", \"excess\"]].corr().round(4).to_string())\n\n# ---------------- 3. 全样本 CAPM ----------------\nX = sm.add_constant(merged[\"Mkt_RF\"])\ny = merged[\"excess\"]\nols = sm.OLS(y, X).fit()\nols_hc1 = sm.OLS(y, X).fit(cov_type=\"HC1\")\n\nalpha = float(ols.params[\"const\"])\nbeta = float(ols.params[\"Mkt_RF\"])\nse_alpha = float(ols.bse[\"const\"])\nse_beta = float(ols.bse[\"Mkt_RF\"])\nt_alpha = float(ols.tvalues[\"const\"])\nt_beta = float(ols.tvalues[\"Mkt_RF\"])\np_alpha = float(ols.pvalues[\"const\"])\np_beta = float(ols.pvalues[\"Mkt_RF\"])\nr2 = float(ols.rsquared)\nadj_r2 = float(ols.rsquared_adj)\nf_stat = float(ols.fvalue)\nf_p = float(ols.f_pvalue)\nse_beta_hc1 = float(ols_hc1.bse[\"Mkt_RF\"])\nt_beta_hc1 = float(ols_hc1.tvalues[\"Mkt_RF\"])\np_beta_hc1 = float(ols_hc1.pvalues[\"Mkt_RF\"])\n\nprint(\"\\n=== 全样本 CAPM (excess = alpha + beta*Mkt_RF) ===\")\nprint(\"alpha = %.4f, se=%.4f, t=%.2f, p=%.4f\" % (alpha, se_alpha, t_alpha, p_alpha))\nprint(\"beta  = %.4f, se=%.4f, t=%.2f, p=%.4f\" % (beta, se_beta, t_beta, p_beta))\nprint(\"HC1: se_beta=%.4f, t=%.2f, p=%.4f\" % (se_beta_hc1, t_beta_hc1, p_beta_hc1))\nprint(\"R2=%.4f, adjR2=%.4f, F=%.2f, p_F=%.4f, N=%d\" % (r2, adj_r2, f_stat, f_p, n_common))\n\n# 残差自相关诊断 (Ljung-Box)\nfrom statsmodels.stats.diagnostic import acorr_ljungbox\nlb = acorr_ljungbox(ols.resid, lags=[5], return_df=True)\nlb_stat = float(lb[\"lb_stat\"].iloc[0])\nlb_p = float(lb[\"lb_pvalue\"].iloc[0])\nprint(\"残差 Ljung-Box(5): stat=%.4f, p=%.4f\" % (lb_stat, lb_p))\n\n# ---------------- 4. 60个月滚动窗口 ----------------\nW = 60\nroll_records = []\nfor i in range(0, n_common - W + 1):\n    sub = merged.iloc[i:i + W]\n    Xi = sm.add_constant(sub[\"Mkt_RF\"])\n    yi = sub[\"excess\"]\n    ri = sm.OLS(yi, Xi).fit()\n    roll_records.append({\n        \"结束月份\": sub[\"月份\"].iloc[-1],\n        \"beta\": float(ri.params[\"Mkt_RF\"]),\n        \"alpha\": float(ri.params[\"const\"]),\n        \"n\": int(len(sub)),\n    })\nroll_df = pd.DataFrame(roll_records)\nn_windows = len(roll_df)\nprint(\"\\n=== 滚动窗口 (W=60, step=1) ===\")\nprint(\"窗口数:\", n_windows, \" 期望 = 共同月份数-59 =\", n_common - 59)\nprint(roll_df.head(5).to_string())\nprint(roll_df.tail(5).to_string())\n\nroll_beta_mean = float(roll_df[\"beta\"].mean())\nroll_beta_min = float(roll_df[\"beta\"].min())\nroll_beta_max = float(roll_df[\"beta\"].max())\nroll_beta_std = float(roll_df[\"beta\"].std(ddof=1))\nroll_beta_median = float(roll_df[\"beta\"].median())\nmin_month = roll_df.loc[roll_df[\"beta\"].idxmin(), \"结束月份\"]\nmax_month = roll_df.loc[roll_df[\"beta\"].idxmax(), \"结束月份\"]\nshare_gt1 = float((roll_df[\"beta\"] > 1).mean())\nn_gt1 = int((roll_df[\"beta\"] > 1).sum())\n\nprint(\"滚动beta均值=%.4f, 中位数=%.4f, 标准差=%.4f\" % (roll_beta_mean, roll_beta_median, roll_beta_std))\nprint(\"滚动beta最小=%.4f (结束月份 %s), 最大=%.4f (结束月份 %s)\" % (roll_beta_min, min_month, roll_beta_max, max_month))\nprint(\"beta>1 窗口数=%d, 占比=%.4f\" % (n_gt1, share_gt1))\n\n# 保存滚动序列 CSV\nroll_df.to_csv(\"rolling_beta_600519.csv\", index=False, encoding=\"utf-8-sig\")\nprint(\"滚动beta序列已保存: rolling_beta_600519.csv\")\n\n# 走势图\nfig, ax = plt.subplots(figsize=(10, 4))\nax.plot(roll_df[\"结束月份\"], roll_df[\"beta\"], marker=\"o\", markersize=2, linewidth=1)\nax.axhline(1.0, color=\"red\", linestyle=\"--\", linewidth=1)\nax.set_title(\"600519 Rolling Beta (60-month window)\")\nax.set_xlabel(\"Window End Month\")\nax.set_ylabel(\"Beta\")\nax.tick_params(axis=\"x\", rotation=90)\nplt.tight_layout()\nplt.savefig(\"rolling_beta_600519.png\", dpi=120)\nplt.close(fig)\nprint(\"滚动beta走势图已保存: rolling_beta_600519.png\")\n\n# ---------------- 5. 分段比较 ----------------\n# 显式日期过滤: 2015-01~2019-12 与 2020-01~2025-12\nseg1 = roll_df[(roll_df[\"结束月份\"] >= \"2015-01\") & (roll_df[\"结束月份\"] <= \"2019-12\")]\nseg2 = roll_df[(roll_df[\"结束月份\"] >= \"2020-01\") & (roll_df[\"结束月份\"] <= \"2025-12\")]\nseg1_mean = float(seg1[\"beta\"].mean()) if len(seg1) > 0 else float(\"nan\")\nseg2_mean = float(seg2[\"beta\"].mean()) if len(seg2) > 0 else float(\"nan\")\nseg1_n = int(len(seg1))\nseg2_n = int(len(seg2))\nseg1_min = float(seg1[\"beta\"].min()) if len(seg1) > 0 else float(\"nan\")\nseg1_max = float(seg1[\"beta\"].max()) if len(seg1) > 0 else float(\"nan\")\nseg2_min = float(seg2[\"beta\"].min()) if len(seg2) > 0 else float(\"nan\")\nseg2_max = float(seg2[\"beta\"].max()) if len(seg2) > 0 else float(\"nan\")\n\nprint(\"\\n=== 分段比较 (按滚动窗口结束月份分组) ===\")\nprint(\"2015-01~2019-12: 窗口数=%d, beta均值=%.4f, min=%.4f, max=%.4f\" % (seg1_n, seg1_mean, seg1_min, seg1_max))\nprint(\"2020-01~2025-12: 窗口数=%d, beta均值=%.4f, min=%.4f, max=%.4f\" % (seg2_n, seg2_mean, seg2_min, seg2_max))\nlift = seg2_mean - seg1_mean\nprint(\"后半段抬升幅度 = %.4f\" % lift)\n\n# 分段均值表\nseg_table = pd.DataFrame([\n    {\"区间\": \"2015-01~2019-12\", \"窗口数\": seg1_n, \"beta均值\": seg1_mean, \"beta最小\": seg1_min, \"beta最大\": seg1_max},\n    {\"区间\": \"2020-01~2025-12\", \"窗口数\": seg2_n, \"beta均值\": seg2_mean, \"beta最小\": seg2_min, \"beta最大\": seg2_max},\n])\nprint(seg_table.round(4).to_string(index=False))\nseg_table.to_csv(\"rolling_beta_segment_600519.csv\", index=False, encoding=\"utf-8-sig\")\n\n# ---------------- 6. 结果汇总 ----------------\nmetrics = {\n    \"sample_size\": n_common,\n    \"sample_start\": start_month,\n    \"sample_end\": end_month,\n    \"n_dropped_months\": n_dropped,\n    \"n_stocks\": 1,\n    \"alpha\": round(alpha, 4),\n    \"se_alpha\": round(se_alpha, 4),\n    \"t_alpha\": round(t_alpha, 2),\n    \"p_alpha\": round(p_alpha, 4),\n    \"beta\": round(beta, 4),\n    \"se_beta\": round(se_beta, 4),\n    \"t_beta\": round(t_beta, 2),\n    \"p_beta\": round(p_beta, 4),\n    \"se_beta_hc1\": round(se_beta_hc1, 4),\n    \"t_beta_hc1\": round(t_beta_hc1, 2),\n    \"p_beta_hc1\": round(p_beta_hc1, 4),\n    \"r2\": round(r2, 4),\n    \"adj_r2\": round(adj_r2, 4),\n    \"f_stat\": round(f_stat, 2),\n    \"f_p\": round(f_p, 4),\n    \"resid_lb_stat\": round(lb_stat, 4),\n    \"resid_lb_p\": round(lb_p, 4),\n    \"n_windows\": n_windows,\n    \"window_size\": W,\n    \"roll_beta_mean\": round(roll_beta_mean, 4),\n    \"roll_beta_median\": round(roll_beta_median, 4),\n    \"roll_beta_std\": round(roll_beta_std, 4),\n    \"roll_beta_min\": round(roll_beta_min, 4),\n    \"roll_beta_max\": round(roll_beta_max, 4),\n    \"roll_beta_min_month\": min_month,\n    \"roll_beta_max_month\": max_month,\n    \"share_beta_gt1\": round(share_gt1, 4),\n    \"n_beta_gt1\": n_gt1,\n    \"seg1_n\": seg1_n,\n    \"seg1_beta_mean\": round(seg1_mean, 4),\n    \"seg1_beta_min\": round(seg1_min, 4),\n    \"seg1_beta_max\": round(seg1_max, 4),\n    \"seg2_n\": seg2_n,\n    \"seg2_beta_mean\": round(seg2_mean, 4),\n    \"seg2_beta_min\": round(seg2_min, 4),\n    \"seg2_beta_max\": round(seg2_max, 4),\n    \"beta_lift_seg2_minus_seg1\": round(lift, 4),\n    \"mean_ret\": round(float(merged[\"月收益率\"].mean()), 4),\n    \"std_ret\": round(float(merged[\"月收益率\"].std(ddof=1)), 4),\n    \"mean_mkt_rf\": round(float(merged[\"Mkt_RF\"].mean()), 4),\n    \"std_mkt_rf\": round(float(merged[\"Mkt_RF\"].std(ddof=1)), 4),\n    \"corr_ret_mkt_rf\": round(float(merged[\"月收益率\"].corr(merged[\"Mkt_RF\"])), 4),\n}\n\nlift_flag = \"抬升\" if lift > 0 else \"未抬升\"\nconclusion = (\n    \"【样本与合并】600519 月度面板与中国市场因子表按月份内连接，共同有效月份数=%d，起止月份=%s~%s，\"\n    \"剔除月份数(两文件月份并集-共同)=%d；D03 中 600519 行数=%d、D04 行数=%d，共同月份数由两文件共同有效月份决定，\"\n    \"未按2015年或任何分段起点截断。\"\n    \"【全样本CAPM】excess = alpha + beta*Mkt_RF：alpha=%.4f (se=%.4f, t=%.2f, p=%.4f)，\"\n    \"beta=%.4f (经典se=%.4f, t=%.2f, p=%.4f；HC1 se=%.4f, t=%.2f, p=%.4f)，\"\n    \"R2=%.4f，adjR2=%.4f，F=%.2f (p=%.4f)，样本量=%d；残差Ljung-Box(5) stat=%.4f, p=%.4f。\"\n    \"【滚动窗口】60个月窗口、步长1个月，窗口数=%d（=共同月份数%d-59），\"\n    \"滚动beta均值=%.4f、中位数=%.4f、标准差=%.4f、最小=%.4f（结束月份%s）、最大=%.4f（结束月份%s），\"\n    \"beta>1 的窗口数=%d，占比=%.4f。\"\n    \"【分段比较】按滚动窗口结束月份分组：2015-01~2019-12 窗口数=%d、beta均值=%.4f（min=%.4f, max=%.4f）；\"\n    \"2020-01~2025-12 窗口数=%d、beta均值=%.4f（min=%.4f, max=%.4f）；\"\n    \"后半段均值差=%.4f，结论：贝塔在样本后半段%s。\"\n    \"【解释】滚动贝塔的波动反映的是各60个月估计窗口内市场暴露的变化，不是统计错误；\"\n    \"单个窗口的beta不能当作全样本beta（全样本beta=%.4f）。\"\n    \"【口径声明】收益率口径为题目给定的月收益率字段（简单收益率），超额收益=月收益率-RF；\"\n    \"标准差为样本标准差(ddof=1)；显著性水平默认5%；未对极端值缩尾（3σ外观测保留并已声明）；\"\n    \"未识别到事件日，事件研究默认窗口(-5,10)与估计窗约200交易日止于-10 不适用于本题CAPM设定。\"\n) % (\n    n_common, start_month, end_month, n_dropped, len(mt), len(df_factor),\n    alpha, se_alpha, t_alpha, p_alpha,\n    beta, se_beta, t_beta, p_beta, se_beta_hc1, t_beta_hc1, p_beta_hc1,\n    r2, adj_r2, f_stat, f_p, n_common, lb_stat, lb_p,\n    n_windows, n_common,\n    roll_beta_mean, roll_beta_median, roll_beta_std, roll_beta_min, min_month, roll_beta_max, max_month,\n    n_gt1, share_gt1,\n    seg1_n, seg1_mean, seg1_min, seg1_max,\n    seg2_n, seg2_mean, seg2_min, seg2_max,\n    lift, lift_flag, beta\n)\n\nresult = {\n    \"task\": \"贵州茅台(600519)月度CAPM贝塔估计与60个月滚动窗口稳定性检验\",\n    \"sample_size\": n_common,\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认5%；数据无无风险利率以外的额外字段需求，RF与Mkt_RF均来自D04；未做缩尾处理（3σ外观测保留并声明）。\"\n}\n\nprint(\"\\n=== 结论 ===\")\nprint(conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "=== 数据体检 ===\r\nD03 shape: (192, 23)\r\nD04 shape: (190, 6)\r\nD03 列名: ['股票代码', '股票名称', '行业代码', '行业名称', '月份', '月收益率', '月末复权收盘', '月末收盘价_不复权', '月末流通股本', '月末流通市值_亿元', 'ln_ME', 'BM', '月均换手率', '月内交易日数', '月度总波动率', '动量_12_2', 'ROA', '资产负债率', '每股净资产', '每股收益_年报', '总资产_亿元', '财务报告期', '财务可得日']\r\nD04 列名: ['月份', '市场收益率', 'RF', 'Mkt_RF', 'SMB', 'HML']\r\nD03 缺失比例:\r\n股票代码         0.0000\r\n股票名称         0.0000\r\n行业代码         0.0000\r\n行业名称         0.0000\r\n月份           0.0000\r\n月收益率         0.0052\r\n月末复权收盘       0.0000\r\n月末收盘价_不复权    0.0000\r\n月末流通股本       0.0000\r\n月末流通市值_亿元    0.0000\r\nln_ME        0.0000\r\nBM           0.0000\r\n月均换手率        0.0000\r\n月内交易日数       0.0000\r\n月度总波动率       0.0000\r\n动量_12_2      0.0625\r\nROA          0.0156\r\n资产负债率        0.0000\r\n每股净资产        0.0000\r\n每股收益_年报      0.0156\r\n总资产_亿元       0.0000\r\n财务报告期        0.0000\r\n财务可得日        0.0000\r\nD04 缺失比例:\r\n月份        0.0\r\n市场收益率     0.0\r\nRF        0.0\r\nMkt_RF    0.0\r\nSMB       0.0\r\nHML       0.0\r\nD03 前5行:\r\n     股票代码  股票名称    行业代码  行业名称       月份      月收益率  月末复权收盘  月末收盘价_不复权       月末流通股本   月末流通市值_亿元     ln_ME        BM     月均换手率  月内交易日数    月度总波动率  动量_12_2        ROA      资产负债率  每股净资产  每股收益_年报      总资产_亿元       财务报告期       财务可得日\r\n0  600519  贵州茅台  801120  食品饮料  2010-01       NaN  796.81     168.54  943800000.0  1590.68052  7.371917  0.087635  0.335297      20  0.018872      NaN        NaN  15.069122  14.77      NaN  167.379403  2009-09-30  2009-10-31\r\n1  600519  贵州茅台  801120  食品饮料  2010-02 -0.010078  788.78     166.84  943800000.0  1574.63592  7.361779  0.088528  0.186853      15  0.010911      NaN        NaN  15.069122  14.77      NaN  167.379403  2009-09-30  2009-10-31\r\n2  600519  贵州茅台  801120  食品饮料  2010-03 -0.048429  750.58     158.76  943800000.0  1498.37688  7.312138  0.093034  0.174058      23  0.008149      NaN        NaN  15.069122  14.77      NaN  167.379403  2009-09-30  2009-10-31\r\n3  600519  贵州茅台  801120  食品饮料  2010-04 -0.187269  610.02     129.03  943800000.0  1217.78514  7.104789  0.129195  0.574400      21  0.021033      NaN  21.813497  21.704012  16.67     4.57  204.300995  2010-03-31  2010-04-30\r\n4  600519  贵州茅台  801120  食品饮料  2010-05  0.022081  623.49     131.88  943800000.0  1244.68344  7.126637  0.126403  0.279558      18  0.018404      NaN  21.813497  21.704012  16.67     4.57  204.300995  2010-03-31  2010-04-30\r\nD04 前5行:\r\n        月份     市场收益率        RF    Mkt_RF       SMB       HML\r\n0  2010-03  0.024810  0.001271  0.023539  0.041842 -0.012520\r\n1  2010-04 -0.072870  0.001354 -0.074223  0.008586 -0.078330\r\n2  2010-05 -0.080013  0.001448 -0.081461  0.000891 -0.087366\r\n3  2010-06 -0.065290  0.001665 -0.066956 -0.023116 -0.007092\r\n4  2010-07  0.105534  0.001643  0.103892  0.012226 -0.007718\r\n\r\n筛选 600519 后行数: 192\r\n600519 月份去重: 192 -> 192\r\n因子表月份去重: 190 -> 190\r\n\r\n=== 样本合并 ===\r\n共同有效月份数: 190\r\n起止月份: 2010-03 ~ 2025-12\r\n剔除月份数(并集-共同): 2\r\nD03 600519 行数: 192  D04 行数: 190\r\n说明: 共同月份数由两文件共同有效月份决定, 未按2015年截断\r\n\r\n=== 描述统计 (ddof=1 样本标准差) ===\r\n        count    mean     std     min     25%     50%     75%     max    skew    kurt\r\n月收益率    190.0  0.0182  0.0872 -0.2790 -0.0331  0.0140  0.0668  0.2872 -0.0568  0.9510\r\nRF      190.0  0.0021  0.0006  0.0010  0.0017  0.0020  0.0025  0.0034  0.1284 -0.6542\r\nMkt_RF  190.0  0.0051  0.0569 -0.2063 -0.0271  0.0033  0.0317  0.2427  0.5185  2.7213\r\nexcess  190.0  0.0161  0.0872 -0.2805 -0.0348  0.0123  0.0648  0.2846 -0.0576  0.9523\r\n相关系数矩阵(Pearson):\r\n          月收益率  Mkt_RF  excess\r\n月收益率    1.0000  0.5055  1.0000\r\nMkt_RF  0.5055  1.0000  0.5056\r\nexcess  1.0000  0.5056  1.0000\r\n\r\n=== 全样本 CAPM (excess = alpha + beta*Mkt_RF) ===\r\nalpha = 0.0122, se=0.0055, t=2.22, p=0.0277\r\nbeta  = 0.7747, se=0.0964, t=8.03, p=0.0000\r\nHC1: se_beta=0.1045, t=7.41, p=0.0000\r\nR2=0.2556, adjR2=0.2516, F=64.55, p_F=0.0000, N=190\r\n残差 Ljung-Box(5): stat=3.6283, p=0.6041\r\n\r\n=== 滚动窗口 (W=60, step=1) ===\r\n窗口数: 131  期望 = 共同月份数-59 = 131\r\n      结束月份      beta     alpha   n\r\n0  2015-02  0.386249  0.007179  60\r\n1  2015-03  0.379396  0.007868  60\r\n2  2015-04  0.463073  0.013375  60\r\n3  2015-05  0.477882  0.013010  60\r\n4  2015-06  0.475813  0.013102  60\r\n        结束月份      beta     alpha   n\r\n126  2025-08  1.106250 -0.004184  60\r\n127  2025-09  1.096902 -0.004763  60\r\n128  2025-10  1.097059 -0.004853  60\r\n129  2025-11  1.096482 -0.003750  60\r\n130  2025-12  1.049377 -0.006658  60\r\n滚动beta均值=0.9509, 中位数=0.9509, 标准差=0.2664\r\n滚动beta最小=0.3794 (结束月份 2015-03), 最大=1.3372 (结束月份 2023-07)\r\nbeta>1 窗口数=60, 占比=0.4580\r\n滚动beta序列已保存: rolling_beta_600519.csv\r\n滚动beta走势图已保存: rolling_beta_600519.png\r\n\r\n=== 分段比较 (按滚动窗口结束月份分组) ===\r\n2015-01~2019-12: 窗口数=59, beta均值=0.6909, min=0.3794, max=0.9562\r\n2020-01~2025-12: 窗口数=72, beta均值=1.1639, min=0.9117, max=1.3372\r\n后半段抬升幅度 = 0.4730\r\n             区间  窗口数  beta均值  beta最小  beta最大\r\n2015-01~2019-12   59  0.6909  0.3794  0.9562\r\n2020-01~2025-12   72  1.1639  0.9117  1.3372\r\n",
+    "stderr": "Traceback (most recent call last):\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0228_1a10fa99\\_fma_guard.py\", line 135, in <module>\r\n    exec(_code, {\"__name__\": \"__main__\", \"__file__\": _script, \"__builtins__\": __builtins__})\r\n    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0228_1a10fa99\\main.py\", line 263, in <module>\r\n    conclusion = (\r\n                 ~\r\n    ...<16 lines>...\r\n        \"未识别到事件日，事件研究默认窗口(-5,10)与估计窗约200交易日止于-10 不适用于本题CAPM设定。\"\r\n        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    ) % (\r\n    ~~^~~\r\n        n_common, start_month, end_month, n_dropped, len(mt), len(df_factor),\r\n        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    ...<9 lines>...\r\n    )\r\n    ~\r\nTypeError: not enough arguments for format string\r\n",
+    "error": "进程以非零状态退出（exit_code=1）",
+    "error_type": "nonzero_exit",
+    "exit_code": 1,
+    "status": "failed",
+    "duration_ms": 11667,
+    "fix_note": "运行失败，真实错误见 stderr（A11 会据此判断是否修正）",
+    "created_at": "2026-12-24T19:15:26+08:00",
+    "stdout_bytes": 5964,
+    "stderr_bytes": 1085,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D03_贵州茅台月度面板.csv",
+      "D04_中国市场因子.csv"
+    ],
+    "generate_duration_ms": 11667,
+    "exec_duration_ms": 9666,
+    "total_duration_ms": 22521,
+    "executed_at": "2026-12-24T19:15:36+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、matplotlib、numpy、pandas、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_mpl",
+        "name": "matplotlib 后端",
+        "status": "passed",
+        "expected": "先 matplotlib.use(\"Agg\")",
+        "actual": "已设置",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "failed",
+        "expected": "结果均为有限数值",
+        "actual": "stdout 中出现 nan/inf",
+        "message": "结果出现 NaN/Inf，需按表8-1 定位除零/对数取负/溢出",
+        "rule": "7.5",
+        "severity": "hard"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 4,
+        "failed": 1,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [
+        "结果非 NaN/Inf"
+      ],
+      "passed": 4,
+      "failed": 1,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": false
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "needs_revision",
+      "reason": "脚本在拼接结论字符串时格式化参数不足报错，退出码1，未输出RESULT_JSON",
+      "evidence": [
+        "执行状态failed，退出码1",
+        "stderr显示TypeError: not enough arguments for format string，位于conclusion字符串格式化处",
+        "stdout虽打印了全样本CAPM与滚动窗口数值，但未输出RESULT_JSON行",
+        "机器核对项“结果非NaN/Inf”为failed"
+      ],
+      "missing_requirements": [
+        "修复结论字符串格式化错误，使脚本正常结束并输出RESULT_JSON",
+        "确保最终结果中不出现NaN/Inf（分段均值等指标需为有限数值）"
+      ],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1188,
+      "usage": {
+        "prompt_tokens": 9476,
+        "completion_tokens": 148,
+        "total_tokens": 9624
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:15:36+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "failed",
+        "exit_code": 1,
+        "exec_duration_ms": 9666,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"needs_revision\",\"reason\":\"脚本在拼接结论字符串时格式化参数不足报错，退出码1，未输出RESULT_JSON\",\"evidence\":[\"执行状态failed，退出码1\",\"stderr显示TypeError: not enough arguments for format string，位于conclusion字符串格式化处\",\"stdout虽打印了全样本CAPM与滚动窗口数值，但未输出RESULT_JSON行\",\"机器核对项“结果非NaN/Inf”为failed\"],\"missing_requirements\":[\"修复结论字符串格式化错误，使脚本正常结束并输出RESULT_JSON\",\"确保最终结果中不出现NaN/Inf（分段均值等指标需为有限数值）\"],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务需要修正（confidence=high）｜脚本在拼接结论字符串时格式化参数不足报错，退出码1，未输出RESULT_JSON",
+    "decide_duration_ms": 1188
+  },
+  {
+    "index": 2,
+    "code": "# -*- coding: utf-8 -*-\n\"\"\"\n贵州茅台(600519) 月度 CAPM 贝塔估计 + 60个月滚动窗口稳定性检验\n数据: D03_贵州茅台月度面板.csv, D04_中国市场因子.csv\n\"\"\"\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\n\n# ---------------- 1. 容错读取 ----------------\ndef read_csv_robust(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise IOError(\"无法读取文件: \" + path)\n\ndf_panel = read_csv_robust(\"D03_贵州茅台月度面板.csv\")\ndf_factor = read_csv_robust(\"D04_中国市场因子.csv\")\n\nprint(\"=== 数据体检 ===\")\nprint(\"D03 shape:\", df_panel.shape)\nprint(\"D04 shape:\", df_factor.shape)\nprint(\"D03 列名:\", list(df_panel.columns))\nprint(\"D04 列名:\", list(df_factor.columns))\nprint(\"D03 缺失比例:\")\nprint(df_panel.isna().mean().round(4).to_string())\nprint(\"D04 缺失比例:\")\nprint(df_factor.isna().mean().round(4).to_string())\n\n# ---------------- 2. 筛选 600519 并合并 ----------------\ndf_panel[\"股票代码\"] = pd.to_numeric(df_panel[\"股票代码\"], errors=\"coerce\")\nmt = df_panel[df_panel[\"股票代码\"] == 600519].copy()\nprint(\"\\n筛选 600519 后行数:\", len(mt))\n\nmt[\"月份\"] = mt[\"月份\"].astype(str).str.strip()\ndf_factor[\"月份\"] = df_factor[\"月份\"].astype(str).str.strip()\n\nn_before = len(mt)\nmt = mt.drop_duplicates(subset=[\"月份\"], keep=\"first\")\nprint(\"600519 月份去重: %d -> %d\" % (n_before, len(mt)))\nn_before_f = len(df_factor)\ndf_factor = df_factor.drop_duplicates(subset=[\"月份\"], keep=\"first\")\nprint(\"因子表月份去重: %d -> %d\" % (n_before_f, len(df_factor)))\n\nmt[\"月收益率\"] = pd.to_numeric(mt[\"月收益率\"], errors=\"coerce\")\nfor c in [\"RF\", \"Mkt_RF\"]:\n    df_factor[c] = pd.to_numeric(df_factor[c], errors=\"coerce\")\n\nmerged = pd.merge(\n    mt[[\"月份\", \"月收益率\"]],\n    df_factor[[\"月份\", \"RF\", \"Mkt_RF\"]],\n    on=\"月份\", how=\"inner\"\n)\nmerged = merged.dropna(subset=[\"月收益率\", \"RF\", \"Mkt_RF\"])\nmerged = merged.sort_values(\"月份\").reset_index(drop=True)\n\nn_common = len(merged)\nstart_month = merged[\"月份\"].iloc[0]\nend_month = merged[\"月份\"].iloc[-1]\nunion_months = set(mt[\"月份\"]).union(set(df_factor[\"月份\"]))\nn_dropped = len(union_months) - n_common\n\nprint(\"\\n=== 样本合并 ===\")\nprint(\"共同有效月份数:\", n_common)\nprint(\"起止月份:\", start_month, \"~\", end_month)\nprint(\"剔除月份数(并集-共同):\", n_dropped)\nprint(\"D03 600519 行数:\", len(mt), \" D04 行数:\", len(df_factor))\nprint(\"说明: 共同月份数由两文件共同有效月份决定, 未按2015年截断\")\n\nmerged[\"excess\"] = merged[\"月收益率\"] - merged[\"RF\"]\n\nprint(\"\\n=== 描述统计 (ddof=1 样本标准差) ===\")\ndesc = merged[[\"月收益率\", \"RF\", \"Mkt_RF\", \"excess\"]].describe().T\ndesc[\"skew\"] = merged[[\"月收益率\", \"RF\", \"Mkt_RF\", \"excess\"]].skew()\ndesc[\"kurt\"] = merged[[\"月收益率\", \"RF\", \"Mkt_RF\", \"excess\"]].kurt()\nprint(desc.round(4).to_string())\nprint(\"相关系数矩阵(Pearson):\")\nprint(merged[[\"月收益率\", \"Mkt_RF\", \"excess\"]].corr().round(4).to_string())\n\n# ---------------- 3. 全样本 CAPM ----------------\nX = sm.add_constant(merged[\"Mkt_RF\"])\ny = merged[\"excess\"]\nols = sm.OLS(y, X).fit()\nols_hc1 = sm.OLS(y, X).fit(cov_type=\"HC1\")\n\nalpha = float(ols.params[\"const\"])\nbeta = float(ols.params[\"Mkt_RF\"])\nse_alpha = float(ols.bse[\"const\"])\nse_beta = float(ols.bse[\"Mkt_RF\"])\nt_alpha = float(ols.tvalues[\"const\"])\nt_beta = float(ols.tvalues[\"Mkt_RF\"])\np_alpha = float(ols.pvalues[\"const\"])\np_beta = float(ols.pvalues[\"Mkt_RF\"])\nr2 = float(ols.rsquared)\nadj_r2 = float(ols.rsquared_adj)\nf_stat = float(ols.fvalue)\nf_p = float(ols.f_pvalue)\nse_beta_hc1 = float(ols_hc1.bse[\"Mkt_RF\"])\nt_beta_hc1 = float(ols_hc1.tvalues[\"Mkt_RF\"])\np_beta_hc1 = float(ols_hc1.pvalues[\"Mkt_RF\"])\n\nprint(\"\\n=== 全样本 CAPM (excess = alpha + beta*Mkt_RF) ===\")\nprint(\"alpha = %.4f, se=%.4f, t=%.2f, p=%.4f\" % (alpha, se_alpha, t_alpha, p_alpha))\nprint(\"beta  = %.4f, se=%.4f, t=%.2f, p=%.4f\" % (beta, se_beta, t_beta, p_beta))\nprint(\"HC1: se_beta=%.4f, t=%.2f, p=%.4f\" % (se_beta_hc1, t_beta_hc1, p_beta_hc1))\nprint(\"R2=%.4f, adjR2=%.4f, F=%.2f, p_F=%.4f, N=%d\" % (r2, adj_r2, f_stat, f_p, n_common))\n\nfrom statsmodels.stats.diagnostic import acorr_ljungbox\nlb = acorr_ljungbox(ols.resid, lags=[5], return_df=True)\nlb_stat = float(lb[\"lb_stat\"].iloc[0])\nlb_p = float(lb[\"lb_pvalue\"].iloc[0])\nprint(\"残差 Ljung-Box(5): stat=%.4f, p=%.4f\" % (lb_stat, lb_p))\n\n# ---------------- 4. 60个月滚动窗口 ----------------\nW = 60\nroll_records = []\nfor i in range(0, n_common - W + 1):\n    sub = merged.iloc[i:i + W]\n    Xi = sm.add_constant(sub[\"Mkt_RF\"])\n    yi = sub[\"excess\"]\n    ri = sm.OLS(yi, Xi).fit()\n    roll_records.append({\n        \"结束月份\": sub[\"月份\"].iloc[-1],\n        \"beta\": float(ri.params[\"Mkt_RF\"]),\n        \"alpha\": float(ri.params[\"const\"]),\n        \"n\": int(len(sub)),\n    })\nroll_df = pd.DataFrame(roll_records)\nn_windows = len(roll_df)\nprint(\"\\n=== 滚动窗口 (W=60, step=1) ===\")\nprint(\"窗口数:\", n_windows, \" 期望 = 共同月份数-59 =\", n_common - 59)\nprint(roll_df.head(5).to_string())\nprint(roll_df.tail(5).to_string())\n\nroll_beta_mean = float(roll_df[\"beta\"].mean())\nroll_beta_min = float(roll_df[\"beta\"].min())\nroll_beta_max = float(roll_df[\"beta\"].max())\nroll_beta_std = float(roll_df[\"beta\"].std(ddof=1))\nroll_beta_median = float(roll_df[\"beta\"].median())\nmin_month = roll_df.loc[roll_df[\"beta\"].idxmin(), \"结束月份\"]\nmax_month = roll_df.loc[roll_df[\"beta\"].idxmax(), \"结束月份\"]\nshare_gt1 = float((roll_df[\"beta\"] > 1).mean())\nn_gt1 = int((roll_df[\"beta\"] > 1).sum())\n\nprint(\"滚动beta均值=%.4f, 中位数=%.4f, 标准差=%.4f\" % (roll_beta_mean, roll_beta_median, roll_beta_std))\nprint(\"滚动beta最小=%.4f (结束月份 %s), 最大=%.4f (结束月份 %s)\" % (roll_beta_min, min_month, roll_beta_max, max_month))\nprint(\"beta>1 窗口数=%d, 占比=%.4f\" % (n_gt1, share_gt1))\n\nroll_df.to_csv(\"rolling_beta_600519.csv\", index=False, encoding=\"utf-8-sig\")\nprint(\"滚动beta序列已保存: rolling_beta_600519.csv\")\n\nfig, ax = plt.subplots(figsize=(10, 4))\nax.plot(roll_df[\"结束月份\"], roll_df[\"beta\"], marker=\"o\", markersize=2, linewidth=1)\nax.axhline(1.0, color=\"red\", linestyle=\"--\", linewidth=1)\nax.set_title(\"600519 Rolling Beta (60-month window)\")\nax.set_xlabel(\"Window End Month\")\nax.set_ylabel(\"Beta\")\nax.tick_params(axis=\"x\", rotation=90)\nplt.tight_layout()\nplt.savefig(\"rolling_beta_600519.png\", dpi=120)\nplt.close(fig)\nprint(\"滚动beta走势图已保存: rolling_beta_600519.png\")\n\n# ---------------- 5. 分段比较 ----------------\nseg1 = roll_df[(roll_df[\"结束月份\"] >= \"2015-01\") & (roll_df[\"结束月份\"] <= \"2019-12\")]\nseg2 = roll_df[(roll_df[\"结束月份\"] >= \"2020-01\") & (roll_df[\"结束月份\"] <= \"2025-12\")]\nseg1_n = int(len(seg1))\nseg2_n = int(len(seg2))\nseg1_mean = float(seg1[\"beta\"].mean()) if seg1_n > 0 else float(\"nan\")\nseg2_mean = float(seg2[\"beta\"].mean()) if seg2_n > 0 else float(\"nan\")\nseg1_min = float(seg1[\"beta\"].min()) if seg1_n > 0 else float(\"nan\")\nseg1_max = float(seg1[\"beta\"].max()) if seg1_n > 0 else float(\"nan\")\nseg2_min = float(seg2[\"beta\"].min()) if seg2_n > 0 else float(\"nan\")\nseg2_max = float(seg2[\"beta\"].max()) if seg2_n > 0 else float(\"nan\")\n\nprint(\"\\n=== 分段比较 (按滚动窗口结束月份分组) ===\")\nprint(\"2015-01~2019-12: 窗口数=%d, beta均值=%.4f, min=%.4f, max=%.4f\" % (seg1_n, seg1_mean, seg1_min, seg1_max))\nprint(\"2020-01~2025-12: 窗口数=%d, beta均值=%.4f, min=%.4f, max=%.4f\" % (seg2_n, seg2_mean, seg2_min, seg2_max))\nlift = seg2_mean - seg1_mean\nprint(\"后半段抬升幅度 = %.4f\" % lift)\n\nseg_table = pd.DataFrame([\n    {\"区间\": \"2015-01~2019-12\", \"窗口数\": seg1_n, \"beta均值\": seg1_mean, \"beta最小\": seg1_min, \"beta最大\": seg1_max},\n    {\"区间\": \"2020-01~2025-12\", \"窗口数\": seg2_n, \"beta均值\": seg2_mean, \"beta最小\": seg2_min, \"beta最大\": seg2_max},\n])\nprint(seg_table.round(4).to_string(index=False))\nseg_table.to_csv(\"rolling_beta_segment_600519.csv\", index=False, encoding=\"utf-8-sig\")\n\n# ---------------- 6. 结果汇总 ----------------\n# 用 f-string 拼接结论，避免 % 格式化参数错位\nlift_flag = \"抬升\" if lift > 0 else \"未抬升\"\nconclusion = (\n    f\"【样本与合并】600519 月度面板与中国市场因子表按月份内连接，共同有效月份数={n_common}，\"\n    f\"起止月份={start_month}~{end_month}，剔除月份数(两文件月份并集-共同)={n_dropped}；\"\n    f\"D03 中 600519 行数={len(mt)}、D04 行数={len(df_factor)}，共同月份数由两文件共同有效月份决定，\"\n    f\"未按2015年或任何分段起点截断。\"\n    f\"【全样本CAPM】excess = alpha + beta*Mkt_RF：alpha={alpha:.4f} (se={se_alpha:.4f}, t={t_alpha:.2f}, p={p_alpha:.4f})，\"\n    f\"beta={beta:.4f} (经典se={se_beta:.4f}, t={t_beta:.2f}, p={p_beta:.4f}；HC1 se={se_beta_hc1:.4f}, t={t_beta_hc1:.2f}, p={p_beta_hc1:.4f})，\"\n    f\"R2={r2:.4f}，adjR2={adj_r2:.4f}，F={f_stat:.2f} (p={f_p:.4f})，样本量={n_common}；\"\n    f\"残差Ljung-Box(5) stat={lb_stat:.4f}, p={lb_p:.4f}。\"\n    f\"【滚动窗口】60个月窗口、步长1个月，窗口数={n_windows}（=共同月份数{n_common}-59），\"\n    f\"滚动beta均值={roll_beta_mean:.4f}、中位数={roll_beta_median:.4f}、标准差={roll_beta_std:.4f}、\"\n    f\"最小={roll_beta_min:.4f}（结束月份{min_month}）、最大={roll_beta_max:.4f}（结束月份{max_month}），\"\n    f\"beta>1 的窗口数={n_gt1}，占比={share_gt1:.4f}。\"\n    f\"【分段比较】按滚动窗口结束月份分组：2015-01~2019-12 窗口数={seg1_n}、beta均值={seg1_mean:.4f}\"\n    f\"（min={seg1_min:.4f}, max={seg1_max:.4f}）；2020-01~2025-12 窗口数={seg2_n}、beta均值={seg2_mean:.4f}\"\n    f\"（min={seg2_min:.4f}, max={seg2_max:.4f}）；后半段均值差={lift:.4f}，结论：贝塔在样本后半段{lift_flag}。\"\n    f\"【解释】滚动贝塔的波动反映的是各60个月估计窗口内市场暴露的变化，不是统计错误；\"\n    f\"单个窗口的beta不能当作全样本beta（全样本beta={beta:.4f}）。\"\n    f\"【口径声明】收益率口径为题目给定的月收益率字段（简单收益率），超额收益=月收益率-RF；\"\n    f\"标准差为样本标准差(ddof=1)；显著性水平默认5%；未对极端值缩尾（3σ外观测保留并已声明）。\"\n)\n\nmetrics = {\n    \"sample_size\": n_common,\n    \"sample_start\": start_month,\n    \"sample_end\": end_month,\n    \"n_dropped_months\": n_dropped,\n    \"n_stocks\": 1,\n    \"alpha\": round(alpha, 4),\n    \"se_alpha\": round(se_alpha, 4),\n    \"t_alpha\": round(t_alpha, 2),\n    \"p_alpha\": round(p_alpha, 4),\n    \"beta\": round(beta, 4),\n    \"se_beta\": round(se_beta, 4),\n    \"t_beta\": round(t_beta, 2),\n    \"p_beta\": round(p_beta, 4),\n    \"se_beta_hc1\": round(se_beta_hc1, 4),\n    \"t_beta_hc1\": round(t_beta_hc1, 2),\n    \"p_beta_hc1\": round(p_beta_hc1, 4),\n    \"r2\": round(r2, 4),\n    \"adj_r2\": round(adj_r2, 4),\n    \"f_stat\": round(f_stat, 2),\n    \"f_p\": round(f_p, 4),\n    \"resid_lb_stat\": round(lb_stat, 4),\n    \"resid_lb_p\": round(lb_p, 4),\n    \"n_windows\": n_windows,\n    \"window_size\": W,\n    \"roll_beta_mean\": round(roll_beta_mean, 4),\n    \"roll_beta_median\": round(roll_beta_median, 4),\n    \"roll_beta_std\": round(roll_beta_std, 4),\n    \"roll_beta_min\": round(roll_beta_min, 4),\n    \"roll_beta_max\": round(roll_beta_max, 4),\n    \"roll_beta_min_month\": min_month,\n    \"roll_beta_max_month\": max_month,\n    \"share_beta_gt1\": round(share_gt1, 4),\n    \"n_beta_gt1\": n_gt1,\n    \"seg1_n\": seg1_n,\n    \"seg1_beta_mean\": round(seg1_mean, 4),\n    \"seg1_beta_min\": round(seg1_min, 4),\n    \"seg1_beta_max\": round(seg1_max, 4),\n    \"seg2_n\": seg2_n,\n    \"seg2_beta_mean\": round(seg2_mean, 4),\n    \"seg2_beta_min\": round(seg2_min, 4),\n    \"seg2_beta_max\": round(seg2_max, 4),\n    \"beta_lift_seg2_minus_seg1\": round(lift, 4),\n    \"mean_ret\": round(float(merged[\"月收益率\"].mean()), 4),\n    \"std_ret\": round(float(merged[\"月收益率\"].std(ddof=1)), 4),\n    \"mean_mkt_rf\": round(float(merged[\"Mkt_RF\"].mean()), 4),\n    \"std_mkt_rf\": round(float(merged[\"Mkt_RF\"].std(ddof=1)), 4),\n    \"corr_ret_mkt_rf\": round(float(merged[\"月收益率\"].corr(merged[\"Mkt_RF\"])), 4),\n}\n\n# 有限性检查\nbad = [k for k, v in metrics.items() if isinstance(v, float) and not np.isfinite(v)]\nprint(\"非有限指标:\", bad if bad else \"无\")\n\nresult = {\n    \"task\": \"贵州茅台(600519)月度CAPM贝塔估计与60个月滚动窗口稳定性检验\",\n    \"sample_size\": n_common,\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认5%；RF与Mkt_RF均来自D04；未做缩尾处理（3σ外观测保留并声明）。\",\n}\n\nprint(\"\\n=== 结论 ===\")\nprint(conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "status": "success",
+    "generated_by": "fix",
+    "duration_ms": 10677,
+    "generated_at": "2026-12-24T19:15:38+08:00",
+    "prompt_version": "fix-v3",
+    "fix_model": "deepseek",
+    "fix_model_name": "DeepSeek",
+    "fix_explanation": "报错原因是结论字符串用 % 格式化时占位符与参数数量不匹配（TypeError: not enough arguments for format string）。改为 f-string 拼接结论，其余估计、滚动窗口与分段逻辑均未改动，并增加非有限指标检查。",
+    "fix_changed_points": [
+      "将 conclusion 的 % 格式化改为 f-string，消除参数数量不匹配的 TypeError",
+      "删除结论中与本题无关的事件研究表述，避免误导",
+      "新增 metrics 有限性检查打印，确保无 NaN/Inf 输出"
+    ],
+    "fix_unresolved_issues": [],
+    "fix_of_attempt": 1,
+    "fix_usage": {
+      "prompt_tokens": 10073,
+      "completion_tokens": 5253,
+      "total_tokens": 15326
+    },
+    "stdout": "=== 数据体检 ===\r\nD03 shape: (192, 23)\r\nD04 shape: (190, 6)\r\nD03 列名: ['股票代码', '股票名称', '行业代码', '行业名称', '月份', '月收益率', '月末复权收盘', '月末收盘价_不复权', '月末流通股本', '月末流通市值_亿元', 'ln_ME', 'BM', '月均换手率', '月内交易日数', '月度总波动率', '动量_12_2', 'ROA', '资产负债率', '每股净资产', '每股收益_年报', '总资产_亿元', '财务报告期', '财务可得日']\r\nD04 列名: ['月份', '市场收益率', 'RF', 'Mkt_RF', 'SMB', 'HML']\r\nD03 缺失比例:\r\n股票代码         0.0000\r\n股票名称         0.0000\r\n行业代码         0.0000\r\n行业名称         0.0000\r\n月份           0.0000\r\n月收益率         0.0052\r\n月末复权收盘       0.0000\r\n月末收盘价_不复权    0.0000\r\n月末流通股本       0.0000\r\n月末流通市值_亿元    0.0000\r\nln_ME        0.0000\r\nBM           0.0000\r\n月均换手率        0.0000\r\n月内交易日数       0.0000\r\n月度总波动率       0.0000\r\n动量_12_2      0.0625\r\nROA          0.0156\r\n资产负债率        0.0000\r\n每股净资产        0.0000\r\n每股收益_年报      0.0156\r\n总资产_亿元       0.0000\r\n财务报告期        0.0000\r\n财务可得日        0.0000\r\nD04 缺失比例:\r\n月份        0.0\r\n市场收益率     0.0\r\nRF        0.0\r\nMkt_RF    0.0\r\nSMB       0.0\r\nHML       0.0\r\n\r\n筛选 600519 后行数: 192\r\n600519 月份去重: 192 -> 192\r\n因子表月份去重: 190 -> 190\r\n\r\n=== 样本合并 ===\r\n共同有效月份数: 190\r\n起止月份: 2010-03 ~ 2025-12\r\n剔除月份数(并集-共同): 2\r\nD03 600519 行数: 192  D04 行数: 190\r\n说明: 共同月份数由两文件共同有效月份决定, 未按2015年截断\r\n\r\n=== 描述统计 (ddof=1 样本标准差) ===\r\n        count    mean     std     min     25%     50%     75%     max    skew    kurt\r\n月收益率    190.0  0.0182  0.0872 -0.2790 -0.0331  0.0140  0.0668  0.2872 -0.0568  0.9510\r\nRF      190.0  0.0021  0.0006  0.0010  0.0017  0.0020  0.0025  0.0034  0.1284 -0.6542\r\nMkt_RF  190.0  0.0051  0.0569 -0.2063 -0.0271  0.0033  0.0317  0.2427  0.5185  2.7213\r\nexcess  190.0  0.0161  0.0872 -0.2805 -0.0348  0.0123  0.0648  0.2846 -0.0576  0.9523\r\n相关系数矩阵(Pearson):\r\n          月收益率  Mkt_RF  excess\r\n月收益率    1.0000  0.5055  1.0000\r\nMkt_RF  0.5055  1.0000  0.5056\r\nexcess  1.0000  0.5056  1.0000\r\n\r\n=== 全样本 CAPM (excess = alpha + beta*Mkt_RF) ===\r\nalpha = 0.0122, se=0.0055, t=2.22, p=0.0277\r\nbeta  = 0.7747, se=0.0964, t=8.03, p=0.0000\r\nHC1: se_beta=0.1045, t=7.41, p=0.0000\r\nR2=0.2556, adjR2=0.2516, F=64.55, p_F=0.0000, N=190\r\n残差 Ljung-Box(5): stat=3.6283, p=0.6041\r\n\r\n=== 滚动窗口 (W=60, step=1) ===\r\n窗口数: 131  期望 = 共同月份数-59 = 131\r\n      结束月份      beta     alpha   n\r\n0  2015-02  0.386249  0.007179  60\r\n1  2015-03  0.379396  0.007868  60\r\n2  2015-04  0.463073  0.013375  60\r\n3  2015-05  0.477882  0.013010  60\r\n4  2015-06  0.475813  0.013102  60\r\n        结束月份      beta     alpha   n\r\n126  2025-08  1.106250 -0.004184  60\r\n127  2025-09  1.096902 -0.004763  60\r\n128  2025-10  1.097059 -0.004853  60\r\n129  2025-11  1.096482 -0.003750  60\r\n130  2025-12  1.049377 -0.006658  60\r\n滚动beta均值=0.9509, 中位数=0.9509, 标准差=0.2664\r\n滚动beta最小=0.3794 (结束月份 2015-03), 最大=1.3372 (结束月份 2023-07)\r\nbeta>1 窗口数=60, 占比=0.4580\r\n滚动beta序列已保存: rolling_beta_600519.csv\r\n滚动beta走势图已保存: rolling_beta_600519.png\r\n\r\n=== 分段比较 (按滚动窗口结束月份分组) ===\r\n2015-01~2019-12: 窗口数=59, beta均值=0.6909, min=0.3794, max=0.9562\r\n2020-01~2025-12: 窗口数=72, beta均值=1.1639, min=0.9117, max=1.3372\r\n后半段抬升幅度 = 0.4730\r\n             区间  窗口数  beta均值  beta最小  beta最大\r\n2015-01~2019-12   59  0.6909  0.3794  0.9562\r\n2020-01~2025-12   72  1.1639  0.9117  1.3372\r\n非有限指标: 无\r\n\r\n=== 结论 ===\r\n【样本与合并】600519 月度面板与中国市场因子表按月份内连接，共同有效月份数=190，起止月份=2010-03~2025-12，剔除月份数(两文件月份并集-共同)=2；D03 中 600519 行数=192、D04 行数=190，共同月份数由两文件共同有效月份决定，未按2015年或任何分段起点截断。【全样本CAPM】excess = alpha + beta*Mkt_RF：alpha=0.0122 (se=0.0055, t=2.22, p=0.0277)，beta=0.7747 (经典se=0.0964, t=8.03, p=0.0000；HC1 se=0.1045, t=7.41, p=0.0000)，R2=0.2556，adjR2=0.2516，F=64.55 (p=0.0000)，样本量=190；残差Ljung-Box(5) stat=3.6283, p=0.6041。【滚动窗口】60个月窗口、步长1个月，窗口数=131（=共同月份数190-59），滚动beta均值=0.9509、中位数=0.9509、标准差=0.2664、最小=0.3794（结束月份2015-03）、最大=1.3372（结束月份2023-07），beta>1 的窗口数=60，占比=0.4580。【分段比较】按滚动窗口结束月份分组：2015-01~2019-12 窗口数=59、beta均值=0.6909（min=0.3794, max=0.9562）；2020-01~2025-12 窗口数=72、beta均值=1.1639（min=0.9117, max=1.3372）；后半段均值差=0.4730，结论：贝塔在样本后半段抬升。【解释】滚动贝塔的波动反映的是各60个月估计窗口内市场暴露的变化，不是统计错误；单个窗口的beta不能当作全样本beta（全样本beta=0.7747）。【口径声明】收益率口径为题目给定的月收益率字段（简单收益率），超额收益=月收益率-RF；标准差为样本标准差(ddof=1)；显著性水平默认5%；未对极端值缩尾（3σ外观测保留并已声明）。\r\nRESULT_JSON: {\"task\": \"贵州茅台(600519)月度CAPM贝塔估计与60个月滚动窗口稳定性检验\", \"sample_size\": 190, \"metrics\": {\"sample_size\": 190, \"sample_start\": \"2010-03\", \"sample_end\": \"2025-12\", \"n_dropped_months\": 2, \"n_stocks\": 1, \"alpha\": 0.0122, \"se_alpha\": 0.0055, \"t_alpha\": 2.22, \"p_alpha\": 0.0277, \"beta\": 0.7747, \"se_beta\": 0.0964, \"t_beta\": 8.03, \"p_beta\": 0.0, \"se_beta_hc1\": 0.1045, \"t_beta_hc1\": 7.41, \"p_beta_hc1\": 0.0, \"r2\": 0.2556, \"adj_r2\": 0.2516, \"f_stat\": 64.55, \"f_p\": 0.0, \"resid_lb_stat\": 3.6283, \"resid_lb_p\": 0.6041, \"n_windows\": 131, \"window_size\": 60, \"roll_beta_mean\": 0.9509, \"roll_beta_median\": 0.9509, \"roll_beta_std\": 0.2664, \"roll_beta_min\": 0.3794, \"roll_beta_max\": 1.3372, \"roll_beta_min_month\": \"2015-03\", \"roll_beta_max_month\": \"2023-07\", \"share_beta_gt1\": 0.458, \"n_beta_gt1\": 60, \"seg1_n\": 59, \"seg1_beta_mean\": 0.6909, \"seg1_beta_min\": 0.3794, \"seg1_beta_max\": 0.9562, \"seg2_n\": 72, \"seg2_beta_mean\": 1.1639, \"seg2_beta_min\": 0.9117, \"seg2_beta_max\": 1.3372, \"beta_lift_seg2_minus_seg1\": 0.473, \"mean_ret\": 0.0182, \"std_ret\": 0.0872, \"mean_mkt_rf\": 0.0051, \"std_mkt_rf\": 0.0569, \"corr_ret_mkt_rf\": 0.5055}, \"conclusion\": \"【样本与合并】600519 月度面板与中国市场因子表按月份内连接，共同有效月份数=190，起止月份=2010-03~2025-12，剔除月份数(两文件月份并集-共同)=2；D03 中 600519 行数=192、D04 行数=190，共同月份数由两文件共同有效月份决定，未按2015年或任何分段起点截断。【全样本CAPM】excess = alpha + beta*Mkt_RF：alpha=0.0122 (se=0.0055, t=2.22, p=0.0277)，beta=0.7747 (经典se=0.0964, t=8.03, p=0.0000；HC1 se=0.1045, t=7.41, p=0.0000)，R2=0.2556，adjR2=0.2516，F=64.55 (p=0.0000)，样本量=190；残差Ljung-Box(5) stat=3.6283, p=0.6041。【滚动窗口】60个月窗口、步长1个月，窗口数=131（=共同月份数190-59），滚动beta均值=0.9509、中位数=0.9509、标准差=0.2664、最小=0.3794（结束月份2015-03）、最大=1.3372（结束月份2023-07），beta>1 的窗口数=60，占比=0.4580。【分段比较】按滚动窗口结束月份分组：2015-01~2019-12 窗口数=59、beta均值=0.6909（min=0.3794, max=0.9562）；2020-01~2025-12 窗口数=72、beta均值=1.1639（min=0.9117, max=1.3372）；后半段均值差=0.4730，结论：贝塔在样本后半段抬升。【解释】滚动贝塔的波动反映的是各60个月估计窗口内市场暴露的变化，不是统计错误；单个窗口的beta不能当作全样本beta（全样本beta=0.7747）。【口径声明】收益率口径为题目给定的月收益率字段（简单收益率），超额收益=月收益率-RF；标准差为样本标准差(ddof=1)；显著性水平默认5%；未对极端值缩尾（3σ外观测保留并已声明）。\", \"missing\": \"题目未指定显著性水平，默认5%；RF与Mkt_RF均来自D04；未做缩尾处理（3σ外观测保留并声明）。\"}\r\n",
+    "stderr": "",
+    "stdout_bytes": 8528,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "exec_mode": "local",
+    "exec_files": [
+      "D03_贵州茅台月度面板.csv",
+      "D04_中国市场因子.csv"
+    ],
+    "generate_duration_ms": 10677,
+    "exec_duration_ms": 9076,
+    "total_duration_ms": 21981,
+    "executed_at": "2026-12-24T19:15:57+08:00",
+    "fix_note": "已由 A9 执行器真实运行（第 2 次，修复后重跑）",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、matplotlib、numpy、pandas、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_mpl",
+        "name": "matplotlib 后端",
+        "status": "passed",
+        "expected": "先 matplotlib.use(\"Agg\")",
+        "actual": "已设置",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "86 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 86 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_t",
+        "name": "内部一致性：t = 系数/标准误",
+        "status": "passed",
+        "expected": "t 与系数、标准误自洽",
+        "actual": "核对 2 组",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "panel_cluster",
+        "name": "面板标准误至少个体层聚类（8.3）",
+        "status": "passed",
+        "expected": "代码中体现聚类标准误",
+        "actual": "已体现",
+        "message": "",
+        "rule": "8.3",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 8,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 8,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，样本合并、全样本CAPM、滚动窗口与分段比较结果均已产出",
+      "evidence": [
+        "退出码0，stderr为空，无异常",
+        "共同有效月份数190、起止2010-03~2025-12、剔除2个月已报告",
+        "全样本alpha=0.0122、beta=0.7747、se/t/p/R²/N=190均已输出",
+        "滚动窗口数131=190-59，均值0.9509、最小0.3794(2015-03)、最大1.3372(2023-07)、β>1占比0.4580",
+        "分段均值0.6909与1.1639，均值差0.4730并给出后半段抬升结论及解释"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 2228,
+      "usage": {
+        "prompt_tokens": 10328,
+        "completion_tokens": 178,
+        "total_tokens": 10506
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:15:57+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 2,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 9076,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，样本合并、全样本CAPM、滚动窗口与分段比较结果均已产出\",\"evidence\":[\"退出码0，stderr为空，无异常\",\"共同有效月份数190、起止2010-03~2025-12、剔除2个月已报告\",\"全样本alpha=0.0122、beta=0.7747、se/t/p/R²/N=190均已输出\",\"滚动窗口数131=190-59，均值0.9509、最小0.3794(2015-03)、最大1.3372(2023-07)、β>1占比0.4580\",\"分段均值0.6909与1.1639，均值差0.4730并给出后半段抬升结论及解释\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，样本合并、全样本CAPM、滚动窗口与分段比较结果均已产出",
+    "decide_duration_ms": 2228,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:16:00+08:00",
+      "contract": {
+        "stock_codes": [
+          "600519"
+        ],
+        "excluded_codes": [],
+        "periods": [
+          {
+            "start_year": 2015,
+            "start_month": 1,
+            "end_year": 2019,
+            "end_month": 12,
+            "text": "2015-01~2019-12"
+          },
+          {
+            "start_year": 2020,
+            "start_month": 1,
+            "end_year": 2025,
+            "end_month": 12,
+            "text": "2020-01~2025-12"
+          }
+        ],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 2,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 1,
+      "max_retries": 3,
+      "attempt_no": 2,
+      "status": "repaired",
+      "reason": "第 1 次自动修正后，A10 判断任务已完成：代码正常执行，样本合并、全样本CAPM、滚动窗口与分段比较结果均已产出",
+      "fix_calls": 1,
+      "last_fix": {
+        "status": "repaired",
+        "ok": true,
+        "error_code": "",
+        "error_message": "",
+        "explanation": "报错原因是结论字符串用 % 格式化时占位符与参数数量不匹配（TypeError: not enough arguments for format string）。改为 f-string 拼接结论，其余估计、滚动窗口与分段逻辑均未改动，并增加非有限指标检查。",
+        "changed_points": [
+          "将 conclusion 的 % 格式化改为 f-string，消除参数数量不匹配的 TypeError",
+          "删除结论中与本题无关的事件研究表述，避免误导",
+          "新增 metrics 有限性检查打印，确保无 NaN/Inf 输出"
+        ],
+        "unresolved_issues": [],
+        "latency_ms": 10677,
+        "model": "deepseek",
+        "created_at": "2026-12-24T19:15:38+08:00",
+        "attempt_no": 2
+      },
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:16:00+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：46 项检查全部通过（题目识别为CAPM / 单因子回归；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:16:00+08:00",
+      "attempt_index": 2,
+      "passed_count": 46,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 1
+    }
+  }
+]

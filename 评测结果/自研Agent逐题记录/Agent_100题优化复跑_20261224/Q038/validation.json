@@ -1,0 +1,42 @@
+{
+  "failed": [],
+  "partial": [
+    {
+      "name": "任务契约：年化因子",
+      "category": "calculation",
+      "status": "partial",
+      "expected": "√242",
+      "actual": "代码未直接出现该因子",
+      "message": "未能从代码确认年化因子，需人工核对",
+      "fatal": false
+    },
+    {
+      "name": "规则核对：输出要素：模型设定",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "按表9-1 必须输出：模型设定",
+      "actual": "未体现估计方法",
+      "message": "必需要素未完整给出，按第九章不得宣布完成",
+      "fatal": false
+    },
+    {
+      "name": "规则核对：输出要素：估计方法",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "按表9-1 必须输出：估计方法",
+      "actual": "未体现估计方法",
+      "message": "必需要素未完整给出，按第九章不得宣布完成",
+      "fatal": false
+    },
+    {
+      "name": "规则核对：输出要素：诊断结果",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "按表9-1 必须输出：诊断结果",
+      "actual": "未发现诊断输出",
+      "message": "必需要素未完整给出，按第九章不得宣布完成",
+      "fatal": false
+    }
+  ],
+  "unverifiable": []
+}

@@ -1,0 +1,308 @@
+[
+  {
+    "index": 1,
+    "code": "# -*- coding: utf-8 -*-\n\"\"\"\n沪深300指数日对数收益率的正态性检验\n数据文件：Q032_沪深300指数日收盘价.csv\n字段：日期、指数代码、指数名称、收盘价\n\"\"\"\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ============ 1. 读取与结构摘要（容错编码） ============\nFILE = \"Q032_沪深300指数日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(FILE, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"三种编码均无法读取数据文件\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(\"dtype:\\n\", df.dtypes)\nprint(\"缺失值比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head())\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\n\nn_before = len(df)\n# 按键（指数代码+日期）去重，保留第一条\ndup_mask = df.duplicated(subset=[\"指数代码\", \"日期\"], keep=\"first\")\nn_dup = int(dup_mask.sum())\ndf = df.loc[~dup_mask].copy()\nprint(f\"重复记录（指数代码+日期）条数：{n_dup}，去重后行数：{len(df)}\")\n\n# 缺失检查\nna_date = int(df[\"日期\"].isna().sum())\nna_price = int(df[\"收盘价\"].isna().sum())\nprint(f\"日期缺失：{na_date}，收盘价缺失：{na_price}\")\n# 缺失处理：整行删除（并留痕）\ndf = df.dropna(subset=[\"日期\", \"收盘价\"]).copy()\nprint(f\"整行删除缺失后行数：{len(df)}（删除 {n_before - n_dup - len(df)} 行）\")\n\n# 按日期升序排序\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\n# 时间连续性检查（交易日缺口）\ngap = df[\"日期\"].diff().dt.days\nmedian_gap = gap.median()\nn_gap = int((gap > median_gap * 3).sum())\nprint(f\"日期间隔中位数：{median_gap} 天，明显大于常规频率的间隔数：{n_gap}\")\n# 说明：交易日缺口（周末/节假日/停牌）不补齐，直接按相邻交易日计算对数收益率\n\n# 异常值检查（收盘价 均值±3σ）\nmu_p, sd_p = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nout_mask = (df[\"收盘价\"] - mu_p).abs() > 3 * sd_p\nn_out = int(out_mask.sum())\nprint(f\"收盘价超出均值±3σ的观测数：{n_out}（不自动剔除，不做缩尾）\")\n\n# ============ 3. 变量构造：日对数收益率 ============\ndf[\"log_price\"] = np.log(df[\"收盘价\"])\ndf[\"log_ret\"] = df[\"log_price\"].diff()\nn_ret_na = int(df[\"log_ret\"].isna().sum())\ndf = df.dropna(subset=[\"log_ret\"]).reset_index(drop=True)\nprint(f\"对数收益率首行缺失剔除：{n_ret_na} 行，有效样本量 n = {len(df)}\")\n\nr = df[\"log_ret\"].to_numpy()\n\n# ============ 4. 描述统计 ============\nn = int(len(r))\nmean_r = float(np.mean(r))\nstd_r = float(np.std(r, ddof=1))          # 样本标准差 ddof=1\nmedian_r = float(np.median(r))\nmin_r = float(np.min(r))\nmax_r = float(np.max(r))\nq25_r = float(np.quantile(r, 0.25))\nq75_r = float(np.quantile(r, 0.75))\nskew_r = float(stats.skew(r, bias=False))     # 样本偏度\nkurt_r = float(stats.kurtosis(r, fisher=True, bias=False))  # 超额峰度\nkurt_raw = kurt_r + 3.0                        # 原始峰度\n\nprint(\"\\n===== 描述统计（日对数收益率，单位：小数） =====\")\nprint(f\"有效样本量 n：{n}\")\nprint(f\"均值：{mean_r:.6f}\")\nprint(f\"样本标准差(ddof=1)：{std_r:.6f}\")\nprint(f\"中位数：{median_r:.6f}\")\nprint(f\"最小值：{min_r:.6f}，最大值：{max_r:.6f}\")\nprint(f\"P25：{q25_r:.6f}，P75：{q75_r:.6f}\")\nprint(f\"偏度：{skew_r:.4f}\")\nprint(f\"超额峰度：{kurt_r:.4f}，原始峰度：{kurt_raw:.4f}\")\n\n# ============ 5. 三种正态性检验 ============\n# H0: 样本来自正态分布；H1: 不服从正态分布；显著性水平 5%\njb_stat, jb_p = stats.jarque_bera(r)\nsw_stat, sw_p = stats.shapiro(r)\nks_stat, ks_p = stats.kstest(r, \"norm\", args=(mean_r, std_r))\n\nprint(\"\\n===== 正态性检验（H0: 服从正态分布，α=0.05） =====\")\nprint(f\"Jarque-Bera：统计量 = {jb_stat:.4f}，p 值 = {jb_p:.4g}\")\nprint(f\"Shapiro-Wilk：统计量 = {sw_stat:.4f}，p 值 = {sw_p:.4g}\")\nprint(f\"Kolmogorov-Smirnov：统计量 = {ks_stat:.4f}，p 值 = {ks_p:.4g}\")\n\ndef fmt_p(p):\n    return \"p < 0.001\" if p < 0.001 else f\"p = {p:.4f}\"\n\n# ============ 6. 结论 ============\nreject_all = (jb_p < 0.05) and (sw_p < 0.05) and (ks_p < 0.05)\nconclusion = \"\\n\".join([\n    f\"有效样本量 n：{n}（2015-01-05 至 2026-11-30 日频收盘价，剔除首行后计算日对数收益率）\",\n    f\"均值：{mean_r:.6f}（日对数收益率，小数口径，约 {mean_r*100:.4f}%）\",\n    f\"样本标准差：{std_r:.6f}（ddof=1，小数口径，约 {std_r*100:.4f}%）\",\n    f\"偏度：{skew_r:.4f}；超额峰度：{kurt_r:.4f}（原始峰度 {kurt_raw:.4f}）\",\n    f\"Jarque-Bera 检验：统计量 = {jb_stat:.4f}，{fmt_p(jb_p)}\",\n    f\"Shapiro-Wilk 检验：统计量 = {sw_stat:.4f}，{fmt_p(sw_p)}\",\n    f\"Kolmogorov-Smirnov 检验：统计量 = {ks_stat:.4f}，{fmt_p(ks_p)}\",\n    (\"正态假设局限的结论：三项检验在 5% 水平下均拒绝正态分布原假设，\"\n     f\"收益率呈现{'左偏' if skew_r < 0 else '右偏'}（偏度 {skew_r:.4f}）与尖峰厚尾（超额峰度 {kurt_r:.4f}）；\"\n     \"因此以正态分布为基础的 VaR/均值-方差等风险管理工具会低估极端损失概率，\"\n     \"应改用 t 分布、GARCH 或历史模拟/极值理论等厚尾方法，并注意波动率聚集与尾部相关性。\")\n    if reject_all else\n    (\"正态假设局限的结论：并非三项检验均在 5% 水平下拒绝正态分布，\"\n     f\"偏度 {skew_r:.4f}、超额峰度 {kurt_r:.4f}；即便未全部拒绝，\"\n     \"正态假设在风险管理中仍存在低估尾部风险、忽略波动率聚集与偏态的局限。\")\n])\n\nprint(\"\\n===== 结论 =====\")\nprint(conclusion)\n\n# ============ 7. RESULT_JSON ============\nresult = {\n    \"task\": \"以沪深300指数日收盘价计算日对数收益率，做描述统计与 Jarque-Bera / Shapiro-Wilk / Kolmogorov-Smirnov 正态性检验\",\n    \"sample_size\": n,\n    \"metrics\": {\n        \"sample_size\": n,\n        \"sample_start\": str(df[\"日期\"].iloc[0].date()),\n        \"sample_end\": str(df[\"日期\"].iloc[-1].date()),\n        \"mean\": mean_r,\n        \"std\": std_r,\n        \"std_ddof\": 1,\n        \"median\": median_r,\n        \"min\": min_r,\n        \"max\": max_r,\n        \"p25\": q25_r,\n        \"p75\": q75_r,\n        \"skewness\": skew_r,\n        \"excess_kurtosis\": kurt_r,\n        \"kurtosis\": kurt_raw,\n        \"jb_stat\": float(jb_stat),\n        \"jb_p\": float(jb_p),\n        \"sw_stat\": float(sw_stat),\n        \"sw_p\": float(sw_p),\n        \"ks_stat\": float(ks_stat),\n        \"ks_p\": float(ks_p),\n        \"n_duplicates_removed\": n_dup,\n        \"n_price_outliers_3sigma\": n_out,\n        \"n_date_gaps\": n_gap,\n        \"alpha\": 0.05,\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认采用 5%；数据无无风险利率等字段，本题不需要。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码：utf-8\r\n原始 shape: (2893, 4)\r\n列名: ['日期', '指数代码', '指数名称', '收盘价']\r\ndtype:\r\n 日期          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失值比例:\r\n 日期      0.0\r\n指数代码    0.0\r\n指数名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n前5行:\r\n            日期       指数代码   指数名称       收盘价\r\n0  2015-01-05  000300.SH  沪深300  3641.541\r\n1  2015-01-06  000300.SH  沪深300  3641.059\r\n2  2015-01-07  000300.SH  沪深300  3643.790\r\n3  2015-01-08  000300.SH  沪深300  3559.259\r\n4  2015-01-09  000300.SH  沪深300  3546.723\r\n重复记录（指数代码+日期）条数：0，去重后行数：2893\r\n日期缺失：0，收盘价缺失：0\r\n整行删除缺失后行数：2893（删除 0 行）\r\n日期间隔中位数：1.0 天，明显大于常规频率的间隔数：76\r\n收盘价超出均值±3σ的观测数：3（不自动剔除，不做缩尾）\r\n对数收益率首行缺失剔除：1 行，有效样本量 n = 2892\r\n\r\n===== 描述统计（日对数收益率，单位：小数） =====\r\n有效样本量 n：2892\r\n均值：0.000042\r\n样本标准差(ddof=1)：0.013566\r\n中位数：0.000241\r\n最小值：-0.091542，最大值：0.081420\r\nP25：-0.005968，P75：0.006617\r\n偏度：-0.7385\r\n超额峰度：6.8192，原始峰度：9.8192\r\n",
+    "stderr": "Traceback (most recent call last):\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0157_ec0e14a8\\_fma_guard.py\", line 135, in <module>\r\n    exec(_code, {\"__name__\": \"__main__\", \"__file__\": _script, \"__builtins__\": __builtins__})\r\n    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0157_ec0e14a8\\main.py\", line 102, in <module>\r\n    ks_stat, ks_p = stats.kstest(r, \"norm\", args=(mean_r, std_r))\r\n                    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\scipy\\stats\\_axis_nan_policy.py\", line 601, in axis_nan_policy_wrapper\r\n    res = hypotest_fun_out(*samples, **kwds)\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\scipy\\_lib\\_util.py\", line 882, in wrapper\r\n    return fun(*args, **kwargs)\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\scipy\\stats\\_stats_py.py\", line 8413, in kstest\r\n    return ks_1samp(xvals, cdf, args=args, alternative=alternative,\r\n                    method=method, axis=axis, _no_deco=True)\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\scipy\\stats\\_axis_nan_policy.py\", line 431, in axis_nan_policy_wrapper\r\n    return hypotest_fun_in(*args, **kwds)\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\scipy\\_lib\\_util.py\", line 882, in wrapper\r\n    return fun(*args, **kwargs)\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\scipy\\stats\\_stats_py.py\", line 7660, in ks_1samp\r\n    cdfvals = _masked_apply(cdf, args=(x, *args), xp=xp)\r\n  File \"D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\.venv\\Lib\\site-packages\\scipy\\_lib\\_array_api.py\", line 699, in _masked_apply\r\n    return f(*args, **kwargs)\r\nTypeError: ndtr() takes from 1 to 2 positional arguments but 3 were given\r\n",
+    "error": "进程以非零状态退出（exit_code=1）",
+    "error_type": "nonzero_exit",
+    "exit_code": 1,
+    "status": "failed",
+    "duration_ms": 6740,
+    "fix_note": "运行失败，真实错误见 stderr（A11 会据此判断是否修正）",
+    "created_at": "2026-12-24T18:58:03+08:00",
+    "stdout_bytes": 1380,
+    "stderr_bytes": 2165,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q032_沪深300指数日收盘价.csv"
+    ],
+    "generate_duration_ms": 6740,
+    "exec_duration_ms": 2618,
+    "total_duration_ms": 10517,
+    "executed_at": "2026-12-24T18:58:06+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_json",
+        "name": "机器可读结果",
+        "status": "unverifiable",
+        "expected": "输出 RESULT_JSON 行",
+        "actual": "没有 RESULT_JSON",
+        "message": "没有结构化结果，规则核对只能等下一次执行",
+        "rule": "7.4",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 3,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 1
+      },
+      "hard_failed": [],
+      "passed": 3,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 1,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "needs_revision",
+      "reason": "执行在KS检验处报TypeError，退出码1，三种检验结果与结论均未产出",
+      "evidence": [
+        "执行状态failed，退出码1",
+        "stderr显示stats.kstest调用报TypeError: ndtr() takes from 1 to 2 positional arguments but 3 were given",
+        "stdout仅输出到描述统计（偏度、峰度），未打印任何正态性检验统计量与p值",
+        "未输出RESULT_JSON行，也无正态假设局限结论"
+      ],
+      "missing_requirements": [
+        "Jarque-Bera、Shapiro-Wilk、Kolmogorov-Smirnov三种检验的统计量与p值",
+        "正态假设在风险管理中局限的结论"
+      ],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1159,
+      "usage": {
+        "prompt_tokens": 5486,
+        "completion_tokens": 158,
+        "total_tokens": 5644
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:58:06+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "failed",
+        "exit_code": 1,
+        "exec_duration_ms": 2618,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"needs_revision\",\"reason\":\"执行在KS检验处报TypeError，退出码1，三种检验结果与结论均未产出\",\"evidence\":[\"执行状态failed，退出码1\",\"stderr显示stats.kstest调用报TypeError: ndtr() takes from 1 to 2 positional arguments but 3 were given\",\"stdout仅输出到描述统计（偏度、峰度），未打印任何正态性检验统计量与p值\",\"未输出RESULT_JSON行，也无正态假设局限结论\"],\"missing_requirements\":[\"Jarque-Bera、Shapiro-Wilk、Kolmogorov-Smirnov三种检验的统计量与p值\",\"正态假设在风险管理中局限的结论\"],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务需要修正（confidence=high）｜执行在KS检验处报TypeError，退出码1，三种检验结果与结论均未产出",
+    "decide_duration_ms": 1159
+  },
+  {
+    "index": 2,
+    "code": "# -*- coding: utf-8 -*-\n\"\"\"\n沪深300指数日对数收益率的正态性检验\n数据文件：Q032_沪深300指数日收盘价.csv\n字段：日期、指数代码、指数名称、收盘价\n\"\"\"\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ============ 1. 读取与结构摘要（容错编码） ============\nFILE = \"Q032_沪深300指数日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(FILE, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"三种编码均无法读取数据文件\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(\"dtype:\\n\", df.dtypes)\nprint(\"缺失值比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head())\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\n\nn_before = len(df)\n# 按键（指数代码+日期）去重，保留第一条\ndup_mask = df.duplicated(subset=[\"指数代码\", \"日期\"], keep=\"first\")\nn_dup = int(dup_mask.sum())\ndf = df.loc[~dup_mask].copy()\nprint(f\"重复记录（指数代码+日期）条数：{n_dup}，去重后行数：{len(df)}\")\n\n# 缺失检查\nna_date = int(df[\"日期\"].isna().sum())\nna_price = int(df[\"收盘价\"].isna().sum())\nprint(f\"日期缺失：{na_date}，收盘价缺失：{na_price}\")\n# 缺失处理：整行删除（并留痕）\ndf = df.dropna(subset=[\"日期\", \"收盘价\"]).copy()\nprint(f\"整行删除缺失后行数：{len(df)}（删除 {n_before - n_dup - len(df)} 行）\")\n\n# 按日期升序排序\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\n# 时间连续性检查（交易日缺口）\ngap = df[\"日期\"].diff().dt.days\nmedian_gap = gap.median()\nn_gap = int((gap > median_gap * 3).sum())\nprint(f\"日期间隔中位数：{median_gap} 天，明显大于常规频率的间隔数：{n_gap}\")\n# 说明：交易日缺口（周末/节假日/停牌）不补齐，直接按相邻交易日计算对数收益率\n\n# 异常值检查（收盘价 均值±3σ）\nmu_p, sd_p = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nout_mask = (df[\"收盘价\"] - mu_p).abs() > 3 * sd_p\nn_out = int(out_mask.sum())\nprint(f\"收盘价超出均值±3σ的观测数：{n_out}（不自动剔除，不做缩尾）\")\n\n# ============ 3. 变量构造：日对数收益率 ============\ndf[\"log_price\"] = np.log(df[\"收盘价\"])\ndf[\"log_ret\"] = df[\"log_price\"].diff()\nn_ret_na = int(df[\"log_ret\"].isna().sum())\ndf = df.dropna(subset=[\"log_ret\"]).reset_index(drop=True)\nprint(f\"对数收益率首行缺失剔除：{n_ret_na} 行，有效样本量 n = {len(df)}\")\n\nr = df[\"log_ret\"].to_numpy()\n\n# ============ 4. 描述统计 ============\nn = int(len(r))\nmean_r = float(np.mean(r))\nstd_r = float(np.std(r, ddof=1))          # 样本标准差 ddof=1\nmedian_r = float(np.median(r))\nmin_r = float(np.min(r))\nmax_r = float(np.max(r))\nq25_r = float(np.quantile(r, 0.25))\nq75_r = float(np.quantile(r, 0.75))\nskew_r = float(stats.skew(r, bias=False))     # 样本偏度\nkurt_r = float(stats.kurtosis(r, fisher=True, bias=False))  # 超额峰度\nkurt_raw = kurt_r + 3.0                        # 原始峰度\n\nprint(\"\\n===== 描述统计（日对数收益率，单位：小数） =====\")\nprint(f\"有效样本量 n：{n}\")\nprint(f\"均值：{mean_r:.6f}\")\nprint(f\"样本标准差(ddof=1)：{std_r:.6f}\")\nprint(f\"中位数：{median_r:.6f}\")\nprint(f\"最小值：{min_r:.6f}，最大值：{max_r:.6f}\")\nprint(f\"P25：{q25_r:.6f}，P75：{q75_r:.6f}\")\nprint(f\"偏度：{skew_r:.4f}\")\nprint(f\"超额峰度：{kurt_r:.4f}，原始峰度：{kurt_raw:.4f}\")\n\n# ============ 5. 三种正态性检验 ============\n# H0: 样本来自正态分布；H1: 不服从正态分布；显著性水平 5%\njb_stat, jb_p = stats.jarque_bera(r)\nsw_stat, sw_p = stats.shapiro(r)\n# KS 检验：使用标准正态 CDF 与标准化后的样本（避免 args 传参在新版 scipy 中报错）\nz = (r - mean_r) / std_r\nks_stat, ks_p = stats.kstest(z, \"norm\")\n\nprint(\"\\n===== 正态性检验（H0: 服从正态分布，α=0.05） =====\")\nprint(f\"Jarque-Bera：统计量 = {jb_stat:.4f}，p 值 = {jb_p:.4g}\")\nprint(f\"Shapiro-Wilk：统计量 = {sw_stat:.4f}，p 值 = {sw_p:.4g}\")\nprint(f\"Kolmogorov-Smirnov：统计量 = {ks_stat:.4f}，p 值 = {ks_p:.4g}\")\n\ndef fmt_p(p):\n    return \"p < 0.001\" if p < 0.001 else f\"p = {p:.4f}\"\n\n# ============ 6. 结论 ============\nreject_all = (jb_p < 0.05) and (sw_p < 0.05) and (ks_p < 0.05)\nconclusion = \"\\n\".join([\n    f\"有效样本量 n：{n}（2015-01-05 至 2026-11-30 日频收盘价，剔除首行后计算日对数收益率）\",\n    f\"均值：{mean_r:.6f}（日对数收益率，小数口径，约 {mean_r*100:.4f}%）\",\n    f\"样本标准差：{std_r:.6f}（ddof=1，小数口径，约 {std_r*100:.4f}%）\",\n    f\"偏度：{skew_r:.4f}；超额峰度：{kurt_r:.4f}（原始峰度 {kurt_raw:.4f}）\",\n    f\"Jarque-Bera 检验：统计量 = {jb_stat:.4f}，{fmt_p(jb_p)}\",\n    f\"Shapiro-Wilk 检验：统计量 = {sw_stat:.4f}，{fmt_p(sw_p)}\",\n    f\"Kolmogorov-Smirnov 检验：统计量 = {ks_stat:.4f}，{fmt_p(ks_p)}\",\n    (\"正态假设局限的结论：三项检验在 5% 水平下均拒绝正态分布原假设，\"\n     f\"收益率呈现{'左偏' if skew_r < 0 else '右偏'}（偏度 {skew_r:.4f}）与尖峰厚尾（超额峰度 {kurt_r:.4f}）；\"\n     \"因此以正态分布为基础的 VaR/均值-方差等风险管理工具会低估极端损失概率，\"\n     \"应改用 t 分布、GARCH 或历史模拟/极值理论等厚尾方法，并注意波动率聚集与尾部相关性。\")\n    if reject_all else\n    (\"正态假设局限的结论：并非三项检验均在 5% 水平下拒绝正态分布，\"\n     f\"偏度 {skew_r:.4f}、超额峰度 {kurt_r:.4f}；即便未全部拒绝，\"\n     \"正态假设在风险管理中仍存在低估尾部风险、忽略波动率聚集与偏态的局限。\")\n])\n\nprint(\"\\n===== 结论 =====\")\nprint(conclusion)\n\n# ============ 7. RESULT_JSON ============\nresult = {\n    \"task\": \"以沪深300指数日收盘价计算日对数收益率，做描述统计与 Jarque-Bera / Shapiro-Wilk / Kolmogorov-Smirnov 正态性检验\",\n    \"sample_size\": n,\n    \"metrics\": {\n        \"sample_size\": n,\n        \"sample_start\": str(df[\"日期\"].iloc[0].date()),\n        \"sample_end\": str(df[\"日期\"].iloc[-1].date()),\n        \"mean\": mean_r,\n        \"std\": std_r,\n        \"std_ddof\": 1,\n        \"median\": median_r,\n        \"min\": min_r,\n        \"max\": max_r,\n        \"p25\": q25_r,\n        \"p75\": q75_r,\n        \"skewness\": skew_r,\n        \"excess_kurtosis\": kurt_r,\n        \"kurtosis\": kurt_raw,\n        \"jb_stat\": float(jb_stat),\n        \"jb_p\": float(jb_p),\n        \"sw_stat\": float(sw_stat),\n        \"sw_p\": float(sw_p),\n        \"ks_stat\": float(ks_stat),\n        \"ks_p\": float(ks_p),\n        \"n_duplicates_removed\": n_dup,\n        \"n_price_outliers_3sigma\": n_out,\n        \"n_date_gaps\": n_gap,\n        \"alpha\": 0.05,\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认采用 5%；数据无无风险利率等字段，本题不需要。\"\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "status": "success",
+    "generated_by": "fix",
+    "duration_ms": 8170,
+    "generated_at": "2026-12-24T18:58:07+08:00",
+    "prompt_version": "fix-v3",
+    "fix_model": "deepseek",
+    "fix_model_name": "DeepSeek",
+    "fix_explanation": "错误原因：新版 scipy 的 kstest 通过 args 传 (mean, std) 时内部 ndtr 只接受 1~2 个位置参数，导致 TypeError。修复：先将收益率标准化为 z=(r-mean)/std，再调用 stats.kstest(z, \"norm\")，等价于对 N(mean, std) 做 KS 检验，其余步骤不变。",
+    "fix_changed_points": [
+      "KS 检验改为对标准化样本 z=(r-mean)/std 调用 stats.kstest(z, \"norm\")，不再用 args 传参",
+      "其余读取、清洗、描述统计、JB/SW 检验与 RESULT_JSON 输出保持不变"
+    ],
+    "fix_unresolved_issues": [],
+    "fix_of_attempt": 1,
+    "fix_usage": {
+      "prompt_tokens": 6542,
+      "completion_tokens": 2853,
+      "total_tokens": 9395
+    },
+    "stdout": "读取成功，编码：utf-8\r\n原始 shape: (2893, 4)\r\n列名: ['日期', '指数代码', '指数名称', '收盘价']\r\ndtype:\r\n 日期          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失值比例:\r\n 日期      0.0\r\n指数代码    0.0\r\n指数名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n前5行:\r\n            日期       指数代码   指数名称       收盘价\r\n0  2015-01-05  000300.SH  沪深300  3641.541\r\n1  2015-01-06  000300.SH  沪深300  3641.059\r\n2  2015-01-07  000300.SH  沪深300  3643.790\r\n3  2015-01-08  000300.SH  沪深300  3559.259\r\n4  2015-01-09  000300.SH  沪深300  3546.723\r\n重复记录（指数代码+日期）条数：0，去重后行数：2893\r\n日期缺失：0，收盘价缺失：0\r\n整行删除缺失后行数：2893（删除 0 行）\r\n日期间隔中位数：1.0 天，明显大于常规频率的间隔数：76\r\n收盘价超出均值±3σ的观测数：3（不自动剔除，不做缩尾）\r\n对数收益率首行缺失剔除：1 行，有效样本量 n = 2892\r\n\r\n===== 描述统计（日对数收益率，单位：小数） =====\r\n有效样本量 n：2892\r\n均值：0.000042\r\n样本标准差(ddof=1)：0.013566\r\n中位数：0.000241\r\n最小值：-0.091542，最大值：0.081420\r\nP25：-0.005968，P75：0.006617\r\n偏度：-0.7385\r\n超额峰度：6.8192，原始峰度：9.8192\r\n\r\n===== 正态性检验（H0: 服从正态分布，α=0.05） =====\r\nJarque-Bera：统计量 = 5843.2712，p 值 = 0\r\nShapiro-Wilk：统计量 = 0.9139，p 值 = 9.765e-38\r\nKolmogorov-Smirnov：统计量 = 0.0841，p 值 = 3.055e-18\r\n\r\n===== 结论 =====\r\n有效样本量 n：2892（2015-01-05 至 2026-11-30 日频收盘价，剔除首行后计算日对数收益率）\r\n均值：0.000042（日对数收益率，小数口径，约 0.0042%）\r\n样本标准差：0.013566（ddof=1，小数口径，约 1.3566%）\r\n偏度：-0.7385；超额峰度：6.8192（原始峰度 9.8192）\r\nJarque-Bera 检验：统计量 = 5843.2712，p < 0.001\r\nShapiro-Wilk 检验：统计量 = 0.9139，p < 0.001\r\nKolmogorov-Smirnov 检验：统计量 = 0.0841，p < 0.001\r\n正态假设局限的结论：三项检验在 5% 水平下均拒绝正态分布原假设，收益率呈现左偏（偏度 -0.7385）与尖峰厚尾（超额峰度 6.8192）；因此以正态分布为基础的 VaR/均值-方差等风险管理工具会低估极端损失概率，应改用 t 分布、GARCH 或历史模拟/极值理论等厚尾方法，并注意波动率聚集与尾部相关性。\r\nRESULT_JSON: {\"task\": \"以沪深300指数日收盘价计算日对数收益率，做描述统计与 Jarque-Bera / Shapiro-Wilk / Kolmogorov-Smirnov 正态性检验\", \"sample_size\": 2892, \"metrics\": {\"sample_size\": 2892, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"mean\": 4.220812535109481e-05, \"std\": 0.013566270237610643, \"std_ddof\": 1, \"median\": 0.0002410119025908486, \"min\": -0.09154203700552976, \"max\": 0.08141990816478462, \"p25\": -0.005968247524370973, \"p75\": 0.006617410025044013, \"skewness\": -0.7385073678447904, \"excess_kurtosis\": 6.819191739982749, \"kurtosis\": 9.819191739982749, \"jb_stat\": 5843.271159095333, \"jb_p\": 0.0, \"sw_stat\": 0.9138526372546882, \"sw_p\": 9.764537151212142e-38, \"ks_stat\": 0.0840962620932994, \"ks_p\": 3.05450968988911e-18, \"n_duplicates_removed\": 0, \"n_price_outliers_3sigma\": 3, \"n_date_gaps\": 76, \"alpha\": 0.05}, \"conclusion\": \"有效样本量 n：2892（2015-01-05 至 2026-11-30 日频收盘价，剔除首行后计算日对数收益率）\\n均值：0.000042（日对数收益率，小数口径，约 0.0042%）\\n样本标准差：0.013566（ddof=1，小数口径，约 1.3566%）\\n偏度：-0.7385；超额峰度：6.8192（原始峰度 9.8192）\\nJarque-Bera 检验：统计量 = 5843.2712，p < 0.001\\nShapiro-Wilk 检验：统计量 = 0.9139，p < 0.001\\nKolmogorov-Smirnov 检验：统计量 = 0.0841，p < 0.001\\n正态假设局限的结论：三项检验在 5% 水平下均拒绝正态分布原假设，收益率呈现左偏（偏度 -0.7385）与尖峰厚尾（超额峰度 6.8192）；因此以正态分布为基础的 VaR/均值-方差等风险管理工具会低估极端损失概率，应改用 t 分布、GARCH 或历史模拟/极值理论等厚尾方法，并注意波动率聚集与尾部相关性。\", \"missing\": \"题目未指定显著性水平，默认采用 5%；数据无无风险利率等字段，本题不需要。\"}\r\n",
+    "stderr": "",
+    "stdout_bytes": 4414,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q032_沪深300指数日收盘价.csv"
+    ],
+    "generate_duration_ms": 8170,
+    "exec_duration_ms": 2778,
+    "total_duration_ms": 11944,
+    "executed_at": "2026-12-24T18:58:18+08:00",
+    "fix_note": "已由 A9 执行器真实运行（第 2 次，修复后重跑）",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "44 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 44 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，输出覆盖样本量、均值标准差、偏度峰度、三种检验统计量与p值及局限结论。",
+      "evidence": [
+        "退出码0，stderr为空，执行成功",
+        "输出有效样本量 n=2892，均值0.000042，样本标准差0.013566",
+        "输出偏度-0.7385、超额峰度6.8192（原始峰度9.8192）",
+        "输出JB统计量5843.2712、SW统计量0.9139、KS统计量0.0841及各自p值",
+        "结论段给出三项检验均拒绝正态及VaR/均值-方差低估尾部风险的局限说明"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 996,
+      "usage": {
+        "prompt_tokens": 6572,
+        "completion_tokens": 159,
+        "total_tokens": 6731
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:58:18+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 2,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2778,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，输出覆盖样本量、均值标准差、偏度峰度、三种检验统计量与p值及局限结论。\",\"evidence\":[\"退出码0，stderr为空，执行成功\",\"输出有效样本量 n=2892，均值0.000042，样本标准差0.013566\",\"输出偏度-0.7385、超额峰度6.8192（原始峰度9.8192）\",\"输出JB统计量5843.2712、SW统计量0.9139、KS统计量0.0841及各自p值\",\"结论段给出三项检验均拒绝正态及VaR/均值-方差低估尾部风险的局限说明\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，输出覆盖样本量、均值标准差、偏度峰度、三种检验统计量与p值及局限结论。",
+    "decide_duration_ms": 996,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 1,
+      "max_retries": 3,
+      "attempt_no": 2,
+      "status": "repaired",
+      "reason": "第 1 次自动修正后，A10 判断任务已完成：代码正常执行，输出覆盖样本量、均值标准差、偏度峰度、三种检验统计量与p值及局限结论。",
+      "fix_calls": 1,
+      "last_fix": {
+        "status": "repaired",
+        "ok": true,
+        "error_code": "",
+        "error_message": "",
+        "explanation": "错误原因：新版 scipy 的 kstest 通过 args 传 (mean, std) 时内部 ndtr 只接受 1~2 个位置参数，导致 TypeError。修复：先将收益率标准化为 z=(r-mean)/std，再调用 stats.kstest(z, \"norm\")，等价于对 N(mean, std) 做 KS 检验，其余步骤不变。",
+        "changed_points": [
+          "KS 检验改为对标准化样本 z=(r-mean)/std 调用 stats.kstest(z, \"norm\")，不再用 args 传参",
+          "其余读取、清洗、描述统计、JB/SW 检验与 RESULT_JSON 输出保持不变"
+        ],
+        "unresolved_issues": [],
+        "latency_ms": 8170,
+        "model": "deepseek",
+        "created_at": "2026-12-24T18:58:07+08:00",
+        "attempt_no": 2
+      },
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:58:19+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：22 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:58:19+08:00",
+      "attempt_index": 2,
+      "passed_count": 22,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 1
+    }
+  }
+]

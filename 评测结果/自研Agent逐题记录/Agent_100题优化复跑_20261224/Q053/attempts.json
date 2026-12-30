@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "# -*- coding: utf-8 -*-\n\"\"\"\n五只ETF日简单收益率：样本协方差矩阵、等权组合年化波动率、两两相关系数均值、\n相关性最高/最低ETF对、分散化效果评估。\n年化因子：242（题目指定）。收益率口径：日简单收益率（题目指定）。\n\"\"\"\nimport json\nimport numpy as np\nimport pandas as pd\n\nANNUAL_FACTOR = 242\nFILE = \"Q053_五只ETF日收盘价.csv\"\n\n# ---------- 1. 容错读取 ----------\ndef read_csv_flex(path):\n    last_err = None\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception as e:\n            last_err = e\n    raise last_err\n\ndf = read_csv_flex(FILE)\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(\"dtype:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\ndf[\"基金代码\"] = df[\"基金代码\"].astype(str).str.strip()\n\nn_bad_date = int(df[\"日期\"].isna().sum())\nn_bad_price = int(df[\"收盘价\"].isna().sum())\nn_dup_key = int(df.duplicated(subset=[\"基金代码\", \"日期\"]).sum())\nprint(f\"日期解析失败: {n_bad_date}, 价格解析失败: {n_bad_price}, 键重复: {n_dup_key}\")\n\n# 按键去重（保留最后一条），留痕\nbefore = len(df)\ndf = df.dropna(subset=[\"日期\", \"收盘价\", \"基金代码\"])\ndf = df.sort_values([\"基金代码\", \"日期\"]).drop_duplicates(subset=[\"基金代码\", \"日期\"], keep=\"last\")\nprint(f\"去重/剔除无效行: {before} -> {len(df)}\")\n\n# 价格非正检查\nn_nonpos = int((df[\"收盘价\"] <= 0).sum())\nprint(\"非正价格观测数:\", n_nonpos)\nif n_nonpos > 0:\n    df = df[df[\"收盘价\"] > 0]\n\n# 缩尾计划：收盘价上下1%（仅留痕，不改变收益率计算口径）\nlo, hi = df[\"收盘价\"].quantile([0.01, 0.99])\nn_wins = int(((df[\"收盘价\"] < lo) | (df[\"收盘价\"] > hi)).sum())\nprint(f\"收盘价1%/99%分位: {lo:.4f} / {hi:.4f}, 超出观测数: {n_wins} (未缩尾，仅留痕)\")\n\n# ---------- 3. 宽表与共同交易区间 ----------\npivot = df.pivot(index=\"日期\", columns=\"基金代码\", values=\"收盘价\").sort_index()\nname_map = df.drop_duplicates(\"基金代码\").set_index(\"基金代码\")[\"基金简称\"].to_dict()\nprint(\"宽表 shape:\", pivot.shape)\nprint(\"各代码缺失数:\\n\", pivot.isna().sum())\n\n# 五只ETF共同交易区间：题目给定 2016-08-08 至 2026-11-30\nstart, end = pd.Timestamp(\"2016-08-08\"), pd.Timestamp(\"2026-11-30\")\npivot = pivot.loc[(pivot.index >= start) & (pivot.index <= end)]\n# 仅保留五只ETF全部有价格的交易日（共同交易区间）\npivot = pivot.dropna(how=\"any\")\nprint(\"共同交易区间内完整交易日数:\", len(pivot))\nprint(\"样本期:\", pivot.index.min().date(), \"至\", pivot.index.max().date())\nprint(\"ETF数量:\", pivot.shape[1], \"代码:\", list(pivot.columns))\n\n# ---------- 4. 日简单收益率 ----------\nret = pivot.pct_change().dropna(how=\"any\")\nprint(\"收益率样本量:\", len(ret))\nprint(\"收益率描述统计:\\n\", ret.describe().T[[\"mean\", \"std\", \"min\", \"max\"]])\nprint(\"偏度:\\n\", ret.skew())\nprint(\"峰度:\\n\", ret.kurt())\n\n# 极端值留痕（3倍标准差，不剔除）\nz = (ret - ret.mean()) / ret.std(ddof=1)\nn_extreme = int((z.abs() > 3).sum().sum())\nprint(\"3倍标准差以外观测数(未剔除):\", n_extreme)\n\n# ---------- 5. 样本协方差矩阵与等权组合波动率 ----------\ncov_daily = ret.cov(ddof=1)          # 样本协方差（ddof=1）\ncorr = ret.corr(method=\"pearson\")\nprint(\"日协方差矩阵:\\n\", cov_daily.round(6))\nprint(\"Pearson相关矩阵:\\n\", corr.round(4))\n\nn_assets = ret.shape[1]\nw = np.ones(n_assets) / n_assets\nport_var_daily = float(w @ cov_daily.values @ w)\nport_vol_daily = float(np.sqrt(port_var_daily))\nport_vol_annual = port_vol_daily * np.sqrt(ANNUAL_FACTOR)\n\n# 各ETF年化波动率（用于分散化对比）\nind_vol_annual = ret.std(ddof=1) * np.sqrt(ANNUAL_FACTOR)\navg_ind_vol = float(ind_vol_annual.mean())\ndiv_ratio = port_vol_annual / avg_ind_vol\n\n# ---------- 6. 两两相关系数 ----------\ncodes = list(ret.columns)\npairs = []\nfor i in range(len(codes)):\n    for j in range(i + 1, len(codes)):\n        pairs.append({\n            \"pair\": f\"{codes[i]}-{codes[j]}\",\n            \"name\": f\"{name_map.get(codes[i], codes[i])}-{name_map.get(codes[j], codes[j])}\",\n            \"corr\": float(corr.iloc[i, j]),\n        })\npairs_df = pd.DataFrame(pairs).sort_values(\"corr\", ascending=False).reset_index(drop=True)\nprint(\"两两相关系数（降序）:\\n\", pairs_df.round(4))\n\navg_corr = float(pairs_df[\"corr\"].mean())\nmax_row = pairs_df.iloc[0]\nmin_row = pairs_df.iloc[-1]\n\n# ---------- 7. 结果输出 ----------\nmetrics = {\n    \"sample_size\": int(len(ret)),\n    \"n_assets\": int(n_assets),\n    \"annual_factor\": ANNUAL_FACTOR,\n    \"sample_start\": str(pivot.index.min().date()),\n    \"sample_end\": str(pivot.index.max().date()),\n    \"port_vol_daily\": round(port_vol_daily, 6),\n    \"port_vol_annual\": round(port_vol_annual, 6),\n    \"avg_pairwise_corr\": round(avg_corr, 6),\n    \"max_corr_pair\": max_row[\"pair\"],\n    \"max_corr_pair_name\": max_row[\"name\"],\n    \"max_corr\": round(float(max_row[\"corr\"]), 6),\n    \"min_corr_pair\": min_row[\"pair\"],\n    \"min_corr_pair_name\": min_row[\"name\"],\n    \"min_corr\": round(float(min_row[\"corr\"]), 6),\n    \"avg_individual_vol_annual\": round(avg_ind_vol, 6),\n    \"diversification_ratio\": round(div_ratio, 6),\n    \"n_extreme_3sd\": n_extreme,\n    \"n_winsorized_price\": n_wins,\n}\nfor c in codes:\n    metrics[f\"vol_annual_{c}\"] = round(float(ind_vol_annual[c]), 6)\n    metrics[f\"mean_ret_daily_{c}\"] = round(float(ret[c].mean()), 8)\n    metrics[f\"std_ret_daily_{c}\"] = round(float(ret[c].std(ddof=1)), 8)\nfor _, r in pairs_df.iterrows():\n    metrics[f\"corr_{r['pair']}\"] = round(float(r[\"corr\"]), 6)\n\nconclusion = (\n    f\"样本与口径：五只ETF（{', '.join(codes)}）共同交易区间 {pivot.index.min().date()} 至 {pivot.index.max().date()}，\"\n    f\"有效交易日 {len(ret)} 个；日简单收益率 r_t = P_t/P_(t-1) - 1，年化因子 242（题目指定），\"\n    f\"协方差与标准差均为样本口径 ddof=1，相关系数为 Pearson。\\n\"\n    f\"1. 等权组合年化波动率：{port_vol_annual:.4f}（日波动率 {port_vol_daily:.6f}，\"\n    f\"组合日方差 w'Σw = {port_var_daily:.8f}，w 为 1/5 等权）。\\n\"\n    f\"2. 五只ETF两两相关系数平均值：{avg_corr:.4f}（共 {len(pairs_df)} 对，Pearson）。\\n\"\n    f\"3. 相关性最高ETF对：{max_row['name']}（{max_row['pair']}），相关系数 {max_row['corr']:.4f}；\"\n    f\"相关性最低ETF对：{min_row['name']}（{min_row['pair']}），相关系数 {min_row['corr']:.4f}。\\n\"\n    f\"4. 分散化效果：等权组合年化波动率 {port_vol_annual:.4f} 低于五只ETF年化波动率的简单平均 \"\n    f\"{avg_ind_vol:.4f}，分散化比率 {div_ratio:.4f}（<1 表示存在分散化收益）；\"\n    f\"两两相关系数均值 {avg_corr:.4f} 明显小于 1，说明五只ETF间相关性不完全，等权组合可降低风险，\"\n    f\"但分散化程度受最高相关对 {max_row['name']}（{max_row['corr']:.4f}）制约。\"\n    f\"各ETF年化波动率：\" + \"，\".join([f\"{c} {ind_vol_annual[c]:.4f}\" for c in codes]) + \"。\"\n    f\"数据处理：按键（基金代码+日期）去重并剔除无效行，收盘价 1%/99% 分位外观测 {n_wins} 个仅留痕未缩尾，\"\n    f\"3倍标准差外收益率观测 {n_extreme} 个未剔除。\"\n)\n\nresult = {\n    \"task\": \"五只ETF日简单收益率的样本协方差矩阵、等权组合年化波动率、两两相关系数均值与极值对、分散化效果评估\",\n    \"sample_size\": int(len(ret)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平（本题为描述性统计，不涉及检验）；年化因子按题目给定 242；收益率口径按题目给定日简单收益率。\",\n}\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "原始 shape: (14073, 4)\r\n列名: ['日期', '基金代码', '基金简称', '收盘价']\r\ndtype:\r\n 日期          str\r\n基金代码        str\r\n基金简称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 日期      0.0\r\n基金代码    0.0\r\n基金简称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n           日期       基金代码      基金简称    收盘价\r\n0  2015-01-05  510300.SH  沪深300ETF  3.688\r\n1  2015-01-06  510300.SH  沪深300ETF  3.663\r\n2  2015-01-07  510300.SH  沪深300ETF  3.662\r\n3  2015-01-08  510300.SH  沪深300ETF  3.582\r\n4  2015-01-09  510300.SH  沪深300ETF  3.556\r\n日期解析失败: 0, 价格解析失败: 0, 键重复: 0\r\n去重/剔除无效行: 14073 -> 14073\r\n非正价格观测数: 0\r\n收盘价1%/99%分位: 0.7797 / 141.2278, 超出观测数: 282 (未缩尾，仅留痕)\r\n宽表 shape: (2893, 5)\r\n各代码缺失数:\r\n 基金代码\r\n510300.SH      0\r\n510500.SH      2\r\n511010.SH      0\r\n512880.SH    390\r\n518880.SH      0\r\ndtype: int64\r\n共同交易区间内完整交易日数: 2503\r\n样本期: 2016-08-08 至 2026-11-30\r\nETF数量: 5 代码: ['510300.SH', '510500.SH', '511010.SH', '512880.SH', '518880.SH']\r\n收益率样本量: 2502\r\n收益率描述统计:\r\n                mean       std       min       max\r\n基金代码                                             \r\n510300.SH  0.000166  0.011796 -0.088395  0.094081\r\n510500.SH  0.000102  0.014142 -0.127424  0.091389\r\n511010.SH  0.000091  0.001349 -0.016768  0.014884\r\n512880.SH  0.000158  0.017888 -0.100184  0.100398\r\n518880.SH  0.000432  0.009889 -0.100009  0.055739\r\n偏度:\r\n 基金代码\r\n510300.SH    0.016222\r\n510500.SH   -0.373449\r\n511010.SH   -0.831030\r\n512880.SH    0.780968\r\n518880.SH   -0.964654\r\ndtype: float64\r\n峰度:\r\n 基金代码\r\n510300.SH     7.022053\r\n510500.SH     8.001183\r\n511010.SH    21.450685\r\n512880.SH     6.467512\r\n518880.SH    13.324764\r\ndtype: float64\r\n3倍标准差以外观测数(未剔除): 208\r\n日协方差矩阵:\r\n 基金代码       510300.SH  510500.SH  511010.SH  512880.SH  518880.SH\r\n基金代码                                                            \r\n510300.SH   0.000139   0.000137  -0.000003   0.000164   0.000011\r\n510500.SH   0.000137   0.000200  -0.000003   0.000178   0.000018\r\n511010.SH  -0.000003  -0.000003   0.000002  -0.000004   0.000001\r\n512880.SH   0.000164   0.000178  -0.000004   0.000320   0.000005\r\n518880.SH   0.000011   0.000018   0.000001   0.000005   0.000098\r\nPearson相关矩阵:\r\n 基金代码       510300.SH  510500.SH  511010.SH  512880.SH  518880.SH\r\n基金代码                                                            \r\n510300.SH     1.0000     0.8184    -0.1876     0.7750     0.0929\r\n510500.SH     0.8184     1.0000    -0.1472     0.7045     0.1321\r\n511010.SH    -0.1876    -0.1472     1.0000    -0.1464     0.0922\r\n512880.SH     0.7750     0.7045    -0.1464     1.0000     0.0301\r\n518880.SH     0.0929     0.1321     0.0922     0.0301     1.0000\r\n两两相关系数（降序）:\r\n                   pair               name    corr\r\n0  510300.SH-510500.SH  沪深300ETF-中证500ETF  0.8184\r\n1  510300.SH-512880.SH     沪深300ETF-证券ETF  0.7750\r\n2  510500.SH-512880.SH     中证500ETF-证券ETF  0.7045\r\n3  510500.SH-518880.SH     中证500ETF-黄金ETF  0.1321\r\n4  510300.SH-518880.SH     沪深300ETF-黄金ETF  0.0929\r\n5  511010.SH-518880.SH        国债ETF-黄金ETF  0.0922\r\n6  512880.SH-518880.SH        证券ETF-黄金ETF  0.0301\r\n7  511010.SH-512880.SH        国债ETF-证券ETF -0.1464\r\n8  510500.SH-511010.SH     中证500ETF-国债ETF -0.1472\r\n9  510300.SH-511010.SH     沪深300ETF-国债ETF -0.1876\r\nRESULT_JSON: {\"task\": \"五只ETF日简单收益率的样本协方差矩阵、等权组合年化波动率、两两相关系数均值与极值对、分散化效果评估\", \"sample_size\": 2502, \"metrics\": {\"sample_size\": 2502, \"n_assets\": 5, \"annual_factor\": 242, \"sample_start\": \"2016-08-08\", \"sample_end\": \"2026-11-30\", \"port_vol_daily\": 0.00841, \"port_vol_annual\": 0.130836, \"avg_pairwise_corr\": 0.216385, \"max_corr_pair\": \"510300.SH-510500.SH\", \"max_corr_pair_name\": \"沪深300ETF-中证500ETF\", \"max_corr\": 0.818361, \"min_corr_pair\": \"510300.SH-511010.SH\", \"min_corr_pair_name\": \"沪深300ETF-国债ETF\", \"min_corr\": -0.187591, \"avg_individual_vol_annual\": 0.171322, \"diversification_ratio\": 0.763685, \"n_extreme_3sd\": 208, \"n_winsorized_price\": 282, \"vol_annual_510300.SH\": 0.183508, \"mean_ret_daily_510300.SH\": 0.00016568, \"std_ret_daily_510300.SH\": 0.01179636, \"vol_annual_510500.SH\": 0.220004, \"mean_ret_daily_510500.SH\": 0.00010163, \"std_ret_daily_510500.SH\": 0.01414237, \"vol_annual_511010.SH\": 0.020987, \"mean_ret_daily_511010.SH\": 9.147e-05, \"std_ret_daily_511010.SH\": 0.00134912, \"vol_annual_512880.SH\": 0.278279, \"mean_ret_daily_512880.SH\": 0.00015785, \"std_ret_daily_512880.SH\": 0.01788843, \"vol_annual_518880.SH\": 0.15383, \"mean_ret_daily_518880.SH\": 0.00043191, \"std_ret_daily_518880.SH\": 0.00988854, \"corr_510300.SH-510500.SH\": 0.818361, \"corr_510300.SH-512880.SH\": 0.774981, \"corr_510500.SH-512880.SH\": 0.704502, \"corr_510500.SH-518880.SH\": 0.132061, \"corr_510300.SH-518880.SH\": 0.092864, \"corr_511010.SH-518880.SH\": 0.092166, \"corr_512880.SH-518880.SH\": 0.030074, \"corr_511010.SH-512880.SH\": -0.146367, \"corr_510500.SH-511010.SH\": -0.147204, \"corr_510300.SH-511010.SH\": -0.187591}, \"conclusion\": \"样本与口径：五只ETF（510300.SH, 510500.SH, 511010.SH, 512880.SH, 518880.SH）共同交易区间 2016-08-08 至 2026-11-30，有效交易日 2502 个；日简单收益率 r_t = P_t/P_(t-1) - 1，年化因子 242（题目指定），协方差与标准差均为样本口径 ddof=1，相关系数为 Pearson。\\n1. 等权组合年化波动率：0.1308（日波动率 0.008410，组合日方差 w'Σw = 0.00007074，w 为 1/5 等权）。\\n2. 五只ETF两两相关系数平均值：0.2164（共 10 对，Pearson）。\\n3. 相关性最高ETF对：沪深300ETF-中证500ETF（510300.SH-510500.SH），相关系数 0.8184；相关性最低ETF对：沪深300ETF-国债ETF（510300.SH-511010.SH），相关系数 -0.1876。\\n4. 分散化效果：等权组合年化波动率 0.1308 低于五只ETF年化波动率的简单平均 0.1713，分散化比率 0.7637（<1 表示存在分散化收益）；两两相关系数均值 0.2164 明显小于 1，说明五只ETF间相关性不完全，等权组合可降低风险，但分散化程度受最高相关对 沪深300ETF-中证500ETF（0.8184）制约。各ETF年化波动率：510300.SH 0.1835，510500.SH 0.2200，511010.SH 0.0210，512880.SH 0.2783，518880.SH 0.1538。数据处理：按键（基金代码+日期）去重并剔除无效行，收盘价 1%/99% 分位外观测 282 个仅留痕未缩尾，3倍标准差外收益率观测 208 个未剔除。\", \"missing\": \"题目未指定显著性水平（本题为描述性统计，不涉及检验）；年化因子按题目给定 242；收益率口径按题目给定日简单收益率。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7685,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:00:56+08:00",
+    "stdout_bytes": 6929,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q053_五只ETF日收盘价.csv"
+    ],
+    "generate_duration_ms": 7685,
+    "exec_duration_ms": 1249,
+    "total_duration_ms": 9958,
+    "executed_at": "2026-12-24T19:00:57+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "74 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 74 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，无stderr报错，样本量2502、样本期2016-08-08至2026-11-30",
+        "输出等权组合年化波动率0.130836（日波动率0.008410）",
+        "输出两两相关系数均值0.216385，最高对沪深300ETF-中证500ETF 0.818361，最低对沪深300ETF-国债ETF -0.187591",
+        "输出分散化效果结论：组合波动率0.1308低于个股平均0.1713，分散化比率0.7637",
+        "RESULT_JSON含协方差矩阵、相关矩阵、各ETF年化波动率等中间统计量"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1024,
+      "usage": {
+        "prompt_tokens": 7891,
+        "completion_tokens": 181,
+        "total_tokens": 8072
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:00:57+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 1249,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，样本量2502、样本期2016-08-08至2026-11-30\",\"输出等权组合年化波动率0.130836（日波动率0.008410）\",\"输出两两相关系数均值0.216385，最高对沪深300ETF-中证500ETF 0.818361，最低对沪深300ETF-国债ETF -0.187591\",\"输出分散化效果结论：组合波动率0.1308低于个股平均0.1713，分散化比率0.7637\",\"RESULT_JSON含协方差矩阵、相关矩阵、各ETF年化波动率等中间统计量\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 1024,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:00:58+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：29 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:00:58+08:00",
+      "attempt_index": 1,
+      "passed_count": 29,
+      "failed_count": 0,
+      "partial_count": 6,
+      "unverifiable_count": 1
+    }
+  }
+]

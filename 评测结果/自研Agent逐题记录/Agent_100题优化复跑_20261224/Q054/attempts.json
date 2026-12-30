@@ -1,0 +1,153 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ---------- 1. 读取数据（容错编码） ----------\npath = \"Q054_贵州茅台日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        break\n    except Exception:\n        df = None\nif df is None:\n    raise RuntimeError(\"无法读取数据文件\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"missing ratio:\\n\", df.isna().mean())\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nn_before = len(df)\ndf = df.dropna(subset=[\"日期\", \"收盘价\"]).copy()\nn_after_dropna = len(df)\n\n# 按键去重（股票代码+日期）\ndf = df.sort_values(\"日期\")\ndup_cnt = int(df.duplicated(subset=[\"股票代码\", \"日期\"]).sum())\ndf = df.drop_duplicates(subset=[\"股票代码\", \"日期\"], keep=\"last\").copy()\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\n# 交易日缺口检查\ngap_days = df[\"日期\"].diff().dt.days\nn_gaps = int((gap_days > 5).sum())\nprint(f\"原始行数={n_before}, 缺失剔除后={n_after_dropna}, 重复记录={dup_cnt}, 间隔>5天次数={n_gaps}\")\n# 注意：存在停牌/长假缺口，本题为收益率均值检验，不补齐缺口，仅按实际交易日计算收益率\n\n# ---------- 3. 构造日简单收益率（题面要求简单收益率） ----------\ndf[\"ret\"] = df[\"收盘价\"] / df[\"收盘价\"].shift(1) - 1.0\nret = df[\"ret\"].dropna()\nn = int(ret.size)\nprint(f\"有效收益率样本量 n={n}, 样本期 {df['日期'].iloc[1].date()} 至 {df['日期'].iloc[-1].date()}\")\n\n# ---------- 4. 描述统计 ----------\nmean_r = float(ret.mean())\nmedian_r = float(ret.median())\nstd_r = float(ret.std(ddof=1))  # 样本标准差口径 ddof=1\nmin_r = float(ret.min())\nmax_r = float(ret.max())\nskew_r = float(ret.skew())\nkurt_r = float(ret.kurt())\nprint(f\"均值={mean_r:.6f}, 中位数={median_r:.6f}, 标准差(ddof=1)={std_r:.6f}, \"\n      f\"min={min_r:.6f}, max={max_r:.6f}, 偏度={skew_r:.4f}, 峰度={kurt_r:.4f}\")\n\n# 极端值说明（3倍标准差以外，不剔除）\noutlier_cnt = int((np.abs(ret - mean_r) > 3 * std_r).sum())\nprint(f\"3倍标准差以外观测数={outlier_cnt}（不剔除，未缩尾）\")\n\n# ---------- 5. 单样本双侧 t 检验 ----------\n# H0: mu = 0 ; H1: mu != 0 ; alpha = 0.05 ; df = n - 1\nt_stat, p_val = stats.ttest_1samp(ret.values, popmean=0.0, alternative=\"two-sided\")\nt_stat = float(t_stat)\np_val = float(p_val)\ndf_t = n - 1\nse_mean = std_r / np.sqrt(n)\ncrit = float(stats.t.ppf(0.975, df_t))\nci_low = mean_r - crit * se_mean\nci_high = mean_r + crit * se_mean\nsig = p_val < 0.05\n\nprint(f\"t统计量={t_stat:.4f}, 自由度={df_t}, p值={p_val:.6f}, 均值标准误={se_mean:.6f}\")\nprint(f\"95%置信区间=[{ci_low:.6f}, {ci_high:.6f}], 显著={sig}\")\n\n# 年化参考（按252交易日，仅作经济含义参考）\nannual_mean = mean_r * 252\nannual_vol = std_r * np.sqrt(252)\n\n# ---------- 6. 结论 ----------\np_str = \"p < 0.001\" if p_val < 0.001 else f\"p = {p_val:.4f}\"\nif sig:\n    sig_text = (f\"在5%显著性水平下拒绝H0（{p_str}），贵州茅台日简单收益率均值显著异于零；\"\n                f\"均值为正，说明样本期内持有该股平均获得正收益，但幅度很小（日度{mean_r:.4f}，\"\n                f\"年化约{annual_mean:.4f}），经济含义上属于统计上可识别但幅度有限的溢价。\")\nelse:\n    sig_text = (f\"在5%显著性水平下不能拒绝H0（{p_str}），贵州茅台日简单收益率均值与零无显著差异；\"\n                f\"经济含义上样本期内平均日收益虽为{mean_r:.4f}，但波动较大（日标准差{std_r:.4f}），\"\n                f\"均值与零的偏离不足以排除抽样误差。\")\n\nconclusion = \"\\n\".join([\n    f\"样本均值：{mean_r:.4f}（日简单收益率，小数口径；年化参考约{annual_mean:.4f}）\",\n    f\"t统计量：{t_stat:.2f}（自由度 n-1 = {df_t}，双侧检验，H0: mu=0，H1: mu≠0，显著性水平5%）\",\n    f\"p值：{p_str}\",\n    f\"统计显著性与经济含义结论：{sig_text}\",\n    f\"补充：样本量 n={n}，样本标准差(ddof=1)={std_r:.4f}，均值标准误={se_mean:.4f}，\"\n    f\"95%置信区间=[{ci_low:.4f}, {ci_high:.4f}]，年化波动率约{annual_vol:.4f}；\"\n    f\"数据按日期升序、按股票代码+日期去重（重复{dup_cnt}条），缺失剔除{n_before - n_after_dropna}行，\"\n    f\"存在{n_gaps}处>5天交易日缺口（停牌/长假），未补齐；3倍标准差以外观测{outlier_cnt}个，未剔除未缩尾。\",\n])\n\nresult = {\n    \"task\": \"对贵州茅台日简单收益率均值做单样本双侧t检验（H0: mu=0）\",\n    \"sample_size\": n,\n    \"metrics\": {\n        \"mean\": mean_r,\n        \"median\": median_r,\n        \"std\": std_r,\n        \"min\": min_r,\n        \"max\": max_r,\n        \"skew\": skew_r,\n        \"kurt\": kurt_r,\n        \"se_mean\": float(se_mean),\n        \"t_stat\": t_stat,\n        \"p_value\": p_val,\n        \"df\": int(df_t),\n        \"ci_low\": float(ci_low),\n        \"ci_high\": float(ci_high),\n        \"significant_5pct\": bool(sig),\n        \"annual_mean\": float(annual_mean),\n        \"annual_vol\": float(annual_vol),\n        \"sample_size\": n,\n        \"sample_start\": str(df[\"日期\"].iloc[1].date()),\n        \"sample_end\": str(df[\"日期\"].iloc[-1].date()),\n        \"n_stocks\": int(df[\"股票代码\"].nunique()),\n        \"annual_factor\": 252,\n        \"duplicates_removed\": dup_cnt,\n        \"rows_dropped_missing\": int(n_before - n_after_dropna),\n        \"n_gaps_gt5days\": n_gaps,\n        \"outliers_3sd\": outlier_cnt,\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，按默认5%执行；数据无无风险利率字段，未做超额收益调整；收益率按题面采用简单收益率口径。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (2893, 4)\r\ncolumns: ['日期', '股票代码', '股票名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n股票代码        str\r\n股票名称        str\r\n收盘价     float64\r\ndtype: object\r\nmissing ratio:\r\n 日期      0.0\r\n股票代码    0.0\r\n股票名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n           日期       股票代码  股票名称     收盘价\r\n0  2015-01-05  600519.SH  贵州茅台  141.03\r\n1  2015-01-06  600519.SH  贵州茅台  137.76\r\n2  2015-01-07  600519.SH  贵州茅台  134.36\r\n3  2015-01-08  600519.SH  贵州茅台  133.54\r\n4  2015-01-09  600519.SH  贵州茅台  132.53\r\n原始行数=2893, 缺失剔除后=2893, 重复记录=0, 间隔>5天次数=32\r\n有效收益率样本量 n=2892, 样本期 2015-01-06 至 2026-11-30\r\n均值=0.000976, 中位数=-0.000198, 标准差(ddof=1)=0.018614, min=-0.100014, max=0.100042, 偏度=0.3928, 峰度=3.3757\r\n3倍标准差以外观测数=46（不剔除，未缩尾）\r\nt统计量=2.8205, 自由度=2891, p值=0.004828, 均值标准误=0.000346\r\n95%置信区间=[0.000298, 0.001655], 显著=True\r\nRESULT_JSON: {\"task\": \"对贵州茅台日简单收益率均值做单样本双侧t检验（H0: mu=0）\", \"sample_size\": 2892, \"metrics\": {\"mean\": 0.0009762204729839021, \"median\": -0.00019803360562253847, \"std\": 0.018613519344829486, \"min\": -0.10001399356296115, \"max\": 0.10004188774085443, \"skew\": 0.39278386322306447, \"kurt\": 3.375749745195864, \"se_mean\": 0.00034612211645919535, \"t_stat\": 2.820451010095998, \"p_value\": 0.0048283185372665835, \"df\": 2891, \"ci_low\": 0.00029754945571988374, \"ci_high\": 0.0016548914902479205, \"significant_5pct\": true, \"annual_mean\": 0.24600755919194334, \"annual_vol\": 0.2954804592606524, \"sample_size\": 2892, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"n_stocks\": 1, \"annual_factor\": 252, \"duplicates_removed\": 0, \"rows_dropped_missing\": 0, \"n_gaps_gt5days\": 32, \"outliers_3sd\": 46}, \"conclusion\": \"样本均值：0.0010（日简单收益率，小数口径；年化参考约0.2460）\\nt统计量：2.82（自由度 n-1 = 2891，双侧检验，H0: mu=0，H1: mu≠0，显著性水平5%）\\np值：p = 0.0048\\n统计显著性与经济含义结论：在5%显著性水平下拒绝H0（p = 0.0048），贵州茅台日简单收益率均值显著异于零；均值为正，说明样本期内持有该股平均获得正收益，但幅度很小（日度0.0010，年化约0.2460），经济含义上属于统计上可识别但幅度有限的溢价。\\n补充：样本量 n=2892，样本标准差(ddof=1)=0.0186，均值标准误=0.0003，95%置信区间=[0.0003, 0.0017]，年化波动率约0.2955；数据按日期升序、按股票代码+日期去重（重复0条），缺失剔除0行，存在32处>5天交易日缺口（停牌/长假），未补齐；3倍标准差以外观测46个，未剔除未缩尾。\", \"missing\": \"题目未指定显著性水平，按默认5%执行；数据无无风险利率字段，未做超额收益调整；收益率按题面采用简单收益率口径。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 6197,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:14:31+08:00",
+    "stdout_bytes": 3006,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q054_贵州茅台日收盘价.csv"
+    ],
+    "generate_duration_ms": 6197,
+    "exec_duration_ms": 2473,
+    "total_duration_ms": 10989,
+    "executed_at": "2026-12-24T19:14:34+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "44 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 44 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，输出含样本均值、t统计量、p值及显著性与经济含义结论，覆盖全部评分点。",
+      "evidence": [
+        "退出码0，无stderr报错，有效收益率样本量n=2892",
+        "输出均值=0.000976、t统计量=2.8205、自由度2891、p值=0.004828",
+        "结论段给出5%水平下拒绝H0及经济含义解释",
+        "RESULT_JSON包含mean、t_stat、p_value、significant_5pct等字段"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 2319,
+      "usage": {
+        "prompt_tokens": 5596,
+        "completion_tokens": 133,
+        "total_tokens": 5729
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:14:34+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2473,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，输出含样本均值、t统计量、p值及显著性与经济含义结论，覆盖全部评分点。\",\"evidence\":[\"退出码0，无stderr报错，有效收益率样本量n=2892\",\"输出均值=0.000976、t统计量=2.8205、自由度2891、p值=0.004828\",\"结论段给出5%水平下拒绝H0及经济含义解释\",\"RESULT_JSON包含mean、t_stat、p_value、significant_5pct等字段\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，输出含样本均值、t统计量、p值及显著性与经济含义结论，覆盖全部评分点。",
+    "decide_duration_ms": 2319,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:14:36+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：27 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:14:36+08:00",
+      "attempt_index": 1,
+      "passed_count": 27,
+      "failed_count": 0,
+      "partial_count": 1,
+      "unverifiable_count": 1
+    }
+  }
+]

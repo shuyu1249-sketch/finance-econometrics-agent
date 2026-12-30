@@ -1,0 +1,15 @@
+{
+  "failed": [],
+  "partial": [
+    {
+      "name": "规则核对：输出要素：检验统计量与 p 值",
+      "category": "requirement",
+      "status": "partial",
+      "expected": "按表9-1 必须输出：检验统计量与 p 值",
+      "actual": "未发现检验结果",
+      "message": "必需要素未完整给出，按第九章不得宣布完成",
+      "fatal": false
+    }
+  ],
+  "unverifiable": []
+}

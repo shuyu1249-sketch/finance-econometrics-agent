@@ -1,0 +1,15 @@
+{
+  "failed": [],
+  "partial": [],
+  "unverifiable": [
+    {
+      "name": "题目是否点名指标",
+      "category": "metric",
+      "status": "unverifiable",
+      "expected": "题目里明确要求输出某些统计指标",
+      "actual": "题目没有点名具体指标，A12 不擅自补充要求",
+      "message": "没有显式指标要求，只能检查执行结果与数据一致性",
+      "fatal": false
+    }
+  ]
+}

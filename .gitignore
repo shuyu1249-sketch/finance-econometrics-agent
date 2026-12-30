@@ -1,0 +1,38 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 虚拟环境
+.venv/
+venv/
+
+# 本地密钥与会话（绝对不要提交）
+.env
+.env.*
+!.env.example
+.fma_user_token
+*.pem
+*.key
+
+# 运行时数据与临时目录
+data/
+uploads/
+_exec/
+_db/
+_uploads/
+*.log
+
+# 外部仓库不提交原始大数据；内部提交单独打包
+评测数据/100题数据/
+
+# 大型压缩包与临时备份
+*.zip
+*_backup_*/
+*.bak
+*.bak_*
+
+# 系统文件
+Thumbs.db
+.DS_Store

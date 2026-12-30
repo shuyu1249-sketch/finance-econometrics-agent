@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# ============ 1. 读取数据（容错编码） ============\nfname = \"Q092_国债收益率曲线全期限.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ============ 2. 数据质量检查 ============\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\nprint(\"日期解析失败数：\", int(df[\"日期\"].isna().sum()))\n\nyield_cols = [\"收益率_3月\", \"收益率_6月\", \"收益率_1年\", \"收益率_3年\",\n              \"收益率_5年\", \"收益率_7年\", \"收益率_10年\", \"收益率_30年\"]\nfor c in yield_cols:\n    df[c] = pd.to_numeric(df[c], errors=\"coerce\")\n\nprint(\"缺失值统计：\\n\", df.isna().sum())\nprint(\"重复日期数：\", int(df[\"日期\"].duplicated().sum()))\n\n# 按日期升序排序，按键去重（保留第一条），留痕\nn_before = len(df)\ndf = df.sort_values(\"日期\").reset_index(drop=True)\ndf = df.drop_duplicates(subset=[\"日期\"], keep=\"first\").reset_index(drop=True)\nprint(f\"去重：{n_before} -> {len(df)} 行\")\n\n# 交易日缺口检查（不补齐，仅说明）\ngap = df[\"日期\"].diff().dt.days\nprint(\"日期间隔>10天的次数：\", int((gap > 10).sum()))\n\n# 缺失处理：整行删除（收益率曲线需完整截面）\nn_before = len(df)\ndf = df.dropna(subset=yield_cols).reset_index(drop=True)\nprint(f\"缺失整行删除：{n_before} -> {len(df)} 行\")\n\n# 极端值检查（3σ），不自动剔除，仅报告\nfor c in yield_cols:\n    mu, sd = df[c].mean(), df[c].std()\n    n_out = int(((df[c] - mu).abs() > 3 * sd).sum())\n    if n_out > 0:\n        print(f\"{c} 超出均值±3σ 的观测数：{n_out}（不剔除）\")\n\n# ============ 3. 描述统计（原始收益率，单位：%） ============\ndesc = df[yield_cols].describe().T\ndesc[\"median\"] = df[yield_cols].median()\ndesc[\"skew\"] = df[yield_cols].skew()\ndesc[\"kurt\"] = df[yield_cols].kurt()\nprint(\"\\n描述统计（单位：%）:\\n\", desc.round(4))\n\n# ============ 4. 日度差分（基点） ============\n# 收益率单位为%，差分后乘以100得到基点(bp)\ndY = df[yield_cols].diff().dropna() * 100.0\nprint(\"\\n日度变动（bp）样本量：\", len(dY))\nprint(\"日度变动描述统计（bp）:\\n\", dY.describe().T.round(4))\n\n# ============ 5. 标准化 + PCA ============\nX = dY.values\nX_std = (X - X.mean(axis=0)) / X.std(axis=0, ddof=1)\n\n# 协方差矩阵（标准化后即相关矩阵）特征分解\ncov = np.cov(X_std, rowvar=False)\neigvals, eigvecs = np.linalg.eigh(cov)\nidx = np.argsort(eigvals)[::-1]\neigvals = eigvals[idx]\neigvecs = eigvecs[:, idx]\n\nexplained = eigvals / eigvals.sum()\ncum_explained = np.cumsum(explained)\n\nprint(\"\\n特征值：\", np.round(eigvals, 4))\nprint(\"方差贡献率：\", np.round(explained, 4))\nprint(\"累计方差贡献率：\", np.round(cum_explained, 4))\n\n# 载荷矩阵（特征向量 * sqrt(特征值)）\nloadings = eigvecs * np.sqrt(eigvals)\nloadings_df = pd.DataFrame(loadings[:, :3], index=yield_cols,\n                           columns=[\"PC1\", \"PC2\", \"PC3\"])\nprint(\"\\n前三个主成分载荷：\\n\", loadings_df.round(4))\n\n# 符号规范化：使 PC1 载荷以正为主（便于解释）\nfor j in range(3):\n    if loadings_df.iloc[:, j].sum() < 0:\n        loadings_df.iloc[:, j] = -loadings_df.iloc[:, j]\n        eigvecs[:, j] = -eigvecs[:, j]\n\nprint(\"\\n符号规范化后载荷：\\n\", loadings_df.round(4))\n\n# 主成分得分\nscores = X_std @ eigvecs[:, :3]\nscores_df = pd.DataFrame(scores, columns=[\"PC1\", \"PC2\", \"PC3\"])\nprint(\"\\n主成分得分描述统计：\\n\", scores_df.describe().T.round(4))\n\n# ============ 6. KMO 与 Bartlett 检验 ============\n# KMO（基于相关矩阵）\nR = np.corrcoef(X_std, rowvar=False)\nR_inv = np.linalg.pinv(R)\n# 偏相关\nD = np.sqrt(np.diag(R_inv))\npartial = -R_inv / np.outer(D, D)\nnp.fill_diagonal(partial, 0)\nnp.fill_diagonal(R, 0)\nsum_r2 = np.sum(R ** 2)\nsum_p2 = np.sum(partial ** 2)\nkmo = sum_r2 / (sum_r2 + sum_p2)\nprint(f\"\\nKMO = {kmo:.4f}\")\n\n# Bartlett 球形检验\nn_obs, p = X_std.shape\ndetR = np.linalg.det(np.corrcoef(X_std, rowvar=False))\nchi2 = -(n_obs - 1 - (2 * p + 5) / 6) * np.log(detR)\ndf_b = p * (p - 1) / 2\nbartlett_p = stats.chi2.sf(chi2, df_b)\nprint(f\"Bartlett chi2 = {chi2:.4f}, df = {df_b:.0f}, p = {bartlett_p:.4g}\")\n\n# ============ 7. 结果整理 ============\npc1_load = loadings_df[\"PC1\"]\npc2_load = loadings_df[\"PC2\"]\npc3_load = loadings_df[\"PC3\"]\n\n# 第一主成分主要载荷（绝对值最大的前3个）\ntop3_pc1 = pc1_load.abs().sort_values(ascending=False).head(3)\ntop3_pc1_str = \"; \".join([f\"{k}:{pc1_load[k]:.4f}\" for k in top3_pc1.index])\n\nmetrics = {\n    \"sample_size\": int(len(dY)),\n    \"sample_start\": str(df[\"日期\"].min().date()),\n    \"sample_end\": str(df[\"日期\"].max().date()),\n    \"n_maturities\": int(len(yield_cols)),\n    \"eigenvalue_pc1\": float(eigvals[0]),\n    \"eigenvalue_pc2\": float(eigvals[1]),\n    \"eigenvalue_pc3\": float(eigvals[2]),\n    \"var_explained_pc1\": float(explained[0]),\n    \"var_explained_pc2\": float(explained[1]),\n    \"var_explained_pc3\": float(explained[2]),\n    \"cum_var_explained_pc1\": float(cum_explained[0]),\n    \"cum_var_explained_pc2\": float(cum_explained[1]),\n    \"cum_var_explained_pc3\": float(cum_explained[2]),\n    \"kmo\": float(kmo),\n    \"bartlett_chi2\": float(chi2),\n    \"bartlett_p\": float(bartlett_p),\n    \"pc1_loading_3m\": float(pc1_load[\"收益率_3月\"]),\n    \"pc1_loading_6m\": float(pc1_load[\"收益率_6月\"]),\n    \"pc1_loading_1y\": float(pc1_load[\"收益率_1年\"]),\n    \"pc1_loading_3y\": float(pc1_load[\"收益率_3年\"]),\n    \"pc1_loading_5y\": float(pc1_load[\"收益率_5年\"]),\n    \"pc1_loading_7y\": float(pc1_load[\"收益率_7年\"]),\n    \"pc1_loading_10y\": float(pc1_load[\"收益率_10年\"]),\n    \"pc1_loading_30y\": float(pc1_load[\"收益率_30年\"]),\n    \"pc2_loading_3m\": float(pc2_load[\"收益率_3月\"]),\n    \"pc2_loading_30y\": float(pc2_load[\"收益率_30年\"]),\n    \"pc3_loading_3m\": float(pc3_load[\"收益率_3月\"]),\n    \"pc3_loading_1y\": float(pc3_load[\"收益率_1年\"]),\n    \"pc3_loading_5y\": float(pc3_load[\"收益率_5年\"]),\n    \"pc3_loading_10y\": float(pc3_load[\"收益率_10年\"]),\n    \"pc3_loading_30y\": float(pc3_load[\"收益率_30年\"]),\n    \"pc1_top3_loadings\": top3_pc1_str,\n}\n\nconclusion = (\n    f\"样本：{metrics['sample_start']} 至 {metrics['sample_end']}，日度差分后有效样本 {metrics['sample_size']} 个交易日，\"\n    f\"8 个期限（3月/6月/1年/3年/5年/7年/10年/30年），单位基点(bp)。\"\n    f\"数据预处理：按日期升序、按键去重、缺失整行删除；3σ 极端值不剔除（仅报告）；标准化后做 PCA。\"\n    f\"KMO={kmo:.4f}，Bartlett chi2={chi2:.2f}（p={bartlett_p:.4g}），满足降维前提。\"\n    f\"1) 前三个主成分方差贡献率：PC1={explained[0]*100:.2f}%，PC2={explained[1]*100:.2f}%，PC3={explained[2]*100:.2f}%。\"\n    f\"2) 累计方差贡献率：前1个={cum_explained[0]*100:.2f}%，前2个={cum_explained[1]*100:.2f}%，前3个={cum_explained[2]*100:.2f}%。\"\n    f\"3) 第一主成分主要载荷：{top3_pc1_str}（各期限载荷同号且量级接近，为典型水平因子）。\"\n    f\"4) 经济含义：PC1 为水平因子（level），各期限同向变动，反映整体利率水平/货币政策与通胀预期；\"\n    f\"PC2 为斜率因子（slope），短端与长端载荷符号相反，反映收益率曲线陡峭化/平坦化，对应期限溢价与增长预期；\"\n    f\"PC3 为曲率因子（curvature），中端与两端载荷符号相反，反映曲线凸度变化，对应中期利率相对两端的偏离。\"\n)\n\nresult = {\n    \"task\": \"对国债收益率曲线日度变动（bp）做标准化 PCA，提取水平/斜率/曲率三因子并解释经济含义\",\n    \"sample_size\": int(len(dY)),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认 5%；未指定缩尾，按规则不自动剔除 3σ 极端值；交易日缺口未补齐（仅报告）。\"\n}\n\nprint(\"\\n\" + conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码：utf-8\r\nshape: (2975, 9)\r\ncolumns: ['日期', '收益率_3月', '收益率_6月', '收益率_1年', '收益率_3年', '收益率_5年', '收益率_7年', '收益率_10年', '收益率_30年']\r\ndtypes:\r\n 日期             str\r\n收益率_3月     float64\r\n收益率_6月     float64\r\n收益率_1年     float64\r\n收益率_3年     float64\r\n收益率_5年     float64\r\n收益率_7年     float64\r\n收益率_10年    float64\r\n收益率_30年    float64\r\ndtype: object\r\n           日期  收益率_3月  收益率_6月  收益率_1年  收益率_3年  收益率_5年  收益率_7年  收益率_10年  收益率_30年\r\n0  2015-01-05  3.3551  3.2338  3.2314  3.3783  3.5220  3.5955   3.6251   4.1236\r\n1  2015-01-06  3.3722  3.2020  3.2189  3.3589  3.5238  3.5960   3.6353   4.1338\r\n2  2015-01-07  3.3722  3.1822  3.1767  3.3255  3.5001  3.5876   3.6408   4.1393\r\n3  2015-01-08  3.3734  3.2022  3.1890  3.3146  3.5199  3.5799   3.6415   4.1400\r\n4  2015-01-09  3.3534  3.2054  3.1787  3.3337  3.5212  3.5915   3.6348   4.1333\r\n日期解析失败数： 0\r\n缺失值统计：\r\n 日期         0\r\n收益率_3月     0\r\n收益率_6月     0\r\n收益率_1年     0\r\n收益率_3年     0\r\n收益率_5年     0\r\n收益率_7年     0\r\n收益率_10年    0\r\n收益率_30年    0\r\ndtype: int64\r\n重复日期数： 0\r\n去重：2975 -> 2975 行\r\n日期间隔>10天的次数： 1\r\n缺失整行删除：2975 -> 2975 行\r\n收益率_3月 超出均值±3σ 的观测数：24（不剔除）\r\n\r\n描述统计（单位：%）:\r\n           count    mean     std     min  ...     max  median    skew    kurt\r\n收益率_3月   2975.0  2.0498  0.6137  0.7819  ...  4.0210  2.0316  0.5651  0.0737\r\n收益率_6月   2975.0  2.1489  0.6324  0.9296  ...  4.0119  2.1559  0.3816 -0.2362\r\n收益率_1年   2975.0  2.2234  0.6492  0.9307  ...  3.8029  2.2495  0.1825 -0.5754\r\n收益率_3年   2975.0  2.4734  0.6662  1.0850  ...  3.8112  2.5418 -0.2989 -0.6668\r\n收益率_5年   2975.0  2.6300  0.6574  1.3053  ...  3.9361  2.6975 -0.3754 -0.6538\r\n收益率_7年   2975.0  2.7942  0.6583  1.3975  ...  4.0295  2.8638 -0.5299 -0.5998\r\n收益率_10年  2975.0  2.8237  0.6213  1.5755  ...  3.9851  2.8689 -0.4530 -0.6546\r\n收益率_30年  2975.0  3.2986  0.7046  1.7990  ...  4.3796  3.4407 -0.5999 -0.8002\r\n\r\n[8 rows x 11 columns]\r\n\r\n日度变动（bp）样本量： 2974\r\n日度变动描述统计（bp）:\r\n           count    mean     std    min     25%    50%     75%    max\r\n收益率_3月   2974.0 -0.0725  3.8644 -25.50 -1.5875  0.000  1.3900  34.85\r\n收益率_6月   2974.0 -0.0684  3.3054 -30.80 -1.3075 -0.010  1.1500  21.95\r\n收益率_1年   2974.0 -0.0692  2.8520 -31.00 -1.0900  0.000  0.9900  35.00\r\n收益率_3年   2974.0 -0.0730  2.4518 -21.51 -1.2075 -0.060  1.0300  24.68\r\n收益率_5年   2974.0 -0.0742  2.5272 -16.14 -1.4075 -0.050  1.1375  15.74\r\n收益率_7年   2974.0 -0.0739  2.2620 -16.03 -1.2475 -0.025  1.0000  13.96\r\n收益率_10年  2974.0 -0.0686  2.2349 -17.01 -1.2100 -0.020  1.0100  11.29\r\n收益率_30年  2974.0 -0.0690  2.1168 -16.12 -1.0100  0.000  0.9000  17.14\r\n\r\n特征值： [4.5996 1.4365 0.5763 0.4292 0.3905 0.2632 0.1761 0.1287]\r\n方差贡献率： [0.5749 0.1796 0.072  0.0537 0.0488 0.0329 0.022  0.0161]\r\n累计方差贡献率： [0.5749 0.7545 0.8266 0.8802 0.929  0.9619 0.9839 1.    ]\r\n\r\n前三个主成分载荷：\r\n             PC1     PC2     PC3\r\n收益率_3月  -0.4440 -0.6966 -0.4575\r\n收益率_6月  -0.5487 -0.6605 -0.0298\r\n收益率_1年  -0.6569 -0.4229  0.5129\r\n收益率_3年  -0.8313 -0.0276  0.1956\r\n收益率_5年  -0.8840  0.1839  0.0526\r\n收益率_7年  -0.8913  0.2852 -0.0587\r\n收益率_10年 -0.8710  0.3421 -0.1230\r\n收益率_30年 -0.8026  0.3212 -0.2084\r\n\r\n符号规范化后载荷：\r\n             PC1     PC2     PC3\r\n收益率_3月   0.4440  0.6966  0.4575\r\n收益率_6月   0.5487  0.6605  0.0298\r\n收益率_1年   0.6569  0.4229 -0.5129\r\n收益率_3年   0.8313  0.0276 -0.1956\r\n收益率_5年   0.8840 -0.1839 -0.0526\r\n收益率_7年   0.8913 -0.2852  0.0587\r\n收益率_10年  0.8710 -0.3421  0.1230\r\n收益率_30年  0.8026 -0.3212  0.2084\r\n\r\n主成分得分描述统计：\r\n       count  mean     std      min     25%     50%     75%      max\r\nPC1  2974.0   0.0  2.1447 -18.5528 -1.0955 -0.0388  1.0116  15.5676\r\nPC2  2974.0   0.0  1.1986  -8.3130 -0.5610  0.0080  0.5950   8.9687\r\nPC3  2974.0   0.0  0.7591  -7.5350 -0.3761  0.0051  0.3865   5.6943\r\n\r\nKMO = 0.8821\r\nBartlett chi2 = 16544.6213, df = 28, p = 0\r\n\r\n样本：2015-01-05 至 2026-11-30，日度差分后有效样本 2974 个交易日，8 个期限（3月/6月/1年/3年/5年/7年/10年/30年），单位基点(bp)。数据预处理：按日期升序、按键去重、缺失整行删除；3σ 极端值不剔除（仅报告）；标准化后做 PCA。KMO=0.8821，Bartlett chi2=16544.62（p=0），满足降维前提。1) 前三个主成分方差贡献率：PC1=57.49%，PC2=17.96%，PC3=7.20%。2) 累计方差贡献率：前1个=57.49%，前2个=75.45%，前3个=82.66%。3) 第一主成分主要载荷：收益率_7年:0.8913; 收益率_5年:0.8840; 收益率_10年:0.8710（各期限载荷同号且量级接近，为典型水平因子）。4) 经济含义：PC1 为水平因子（level），各期限同向变动，反映整体利率水平/货币政策与通胀预期；PC2 为斜率因子（slope），短端与长端载荷符号相反，反映收益率曲线陡峭化/平坦化，对应期限溢价与增长预期；PC3 为曲率因子（curvature），中端与两端载荷符号相反，反映曲线凸度变化，对应中期利率相对两端的偏离。\r\nRESULT_JSON: {\"task\": \"对国债收益率曲线日度变动（bp）做标准化 PCA，提取水平/斜率/曲率三因子并解释经济含义\", \"sample_size\": 2974, \"metrics\": {\"sample_size\": 2974, \"sample_start\": \"2015-01-05\", \"sample_end\": \"2026-11-30\", \"n_maturities\": 8, \"eigenvalue_pc1\": 4.599575269792947, \"eigenvalue_pc2\": 1.436524985027004, \"eigenvalue_pc3\": 0.5763031053881756, \"var_explained_pc1\": 0.5749469087241184, \"var_explained_pc2\": 0.1795656231283755, \"var_explained_pc3\": 0.07203788817352196, \"cum_var_explained_pc1\": 0.5749469087241184, \"cum_var_explained_pc2\": 0.7545125318524939, \"cum_var_explained_pc3\": 0.8265504200260159, \"kmo\": 0.8820962969927258, \"bartlett_chi2\": 16544.621254862457, \"bartlett_p\": 0.0, \"pc1_loading_3m\": 0.44399955501210775, \"pc1_loading_6m\": 0.5487337344682929, \"pc1_loading_1y\": 0.6569262494679021, \"pc1_loading_3y\": 0.831329725011738, \"pc1_loading_5y\": 0.8839733176062686, \"pc1_loading_7y\": 0.8913388063770452, \"pc1_loading_10y\": 0.8710141825661487, \"pc1_loading_30y\": 0.8025648537318075, \"pc2_loading_3m\": 0.6966341247085384, \"pc2_loading_30y\": -0.3211837453481802, \"pc3_loading_3m\": 0.457468117784279, \"pc3_loading_1y\": -0.5129491551971433, \"pc3_loading_5y\": -0.05263954048082874, \"pc3_loading_10y\": 0.12301212875660673, \"pc3_loading_30y\": 0.20836445022139014, \"pc1_top3_loadings\": \"收益率_7年:0.8913; 收益率_5年:0.8840; 收益率_10年:0.8710\"}, \"conclusion\": \"样本：2015-01-05 至 2026-11-30，日度差分后有效样本 2974 个交易日，8 个期限（3月/6月/1年/3年/5年/7年/10年/30年），单位基点(bp)。数据预处理：按日期升序、按键去重、缺失整行删除；3σ 极端值不剔除（仅报告）；标准化后做 PCA。KMO=0.8821，Bartlett chi2=16544.62（p=0），满足降维前提。1) 前三个主成分方差贡献率：PC1=57.49%，PC2=17.96%，PC3=7.20%。2) 累计方差贡献率：前1个=57.49%，前2个=75.45%，前3个=82.66%。3) 第一主成分主要载荷：收益率_7年:0.8913; 收益率_5年:0.8840; 收益率_10年:0.8710（各期限载荷同号且量级接近，为典型水平因子）。4) 经济含义：PC1 为水平因子（level），各期限同向变动，反映整体利率水平/货币政策与通胀预期；PC2 为斜率因子（slope），短端与长端载荷符号相反，反映收益率曲线陡峭化/平坦化，对应期限溢价与增长预期；PC3 为曲率因子（curvature），中端与两端载荷符号相反，反映曲线凸度变化，对应中期利率相对两端的偏离。\", \"missing\": \"题目未指定显著性水平，默认 5%；未指定缩尾，按规则不自动剔除 3σ 极端值；交易日缺口未补齐（仅报告）。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7533,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:08:36+08:00",
+    "stdout_bytes": 8290,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q092_国债收益率曲线全期限.csv"
+    ],
+    "generate_duration_ms": 7533,
+    "exec_duration_ms": 2620,
+    "total_duration_ms": 11017,
+    "executed_at": "2026-12-24T19:08:39+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "58 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 58 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，stderr为空，PCA与检验均正常输出",
+        "输出给出PC1=57.49%、PC2=17.96%、PC3=7.20%的方差贡献率",
+        "输出给出累计贡献率57.49%/75.45%/82.66%",
+        "输出给出第一主成分主要载荷（7年0.8913、5年0.8840、10年0.8710）",
+        "结论段逐条解释水平、斜率、曲率的经济含义"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 864,
+      "usage": {
+        "prompt_tokens": 8083,
+        "completion_tokens": 140,
+        "total_tokens": 8223
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:08:39+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2620,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，stderr为空，PCA与检验均正常输出\",\"输出给出PC1=57.49%、PC2=17.96%、PC3=7.20%的方差贡献率\",\"输出给出累计贡献率57.49%/75.45%/82.66%\",\"输出给出第一主成分主要载荷（7年0.8913、5年0.8840、10年0.8710）\",\"结论段逐条解释水平、斜率、曲率的经济含义\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 864,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:08:40+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：28 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:08:40+08:00",
+      "attempt_index": 1,
+      "passed_count": 28,
+      "failed_count": 0,
+      "partial_count": 5,
+      "unverifiable_count": 3
+    }
+  }
+]

@@ -1,0 +1,208 @@
+[
+  {
+    "index": 1,
+    "code": "# -*- coding: utf-8 -*-\n\"\"\"\n沪深300(000300) 日对数收益率波动率聚集检验、GARCH(1,1) 估计与预测、GJR-GARCH 对照\n单位：收益率与波动率均以百分数(%)表示（5 表示 5%）\n\"\"\"\nimport json\nimport warnings\nimport numpy as np\nimport pandas as pd\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\nfrom scipy import stats\nimport statsmodels.api as sm\nfrom statsmodels.stats.diagnostic import acorr_ljungbox, het_arch\nfrom arch import arch_model\n\nwarnings.filterwarnings(\"ignore\")\n\nFILE = \"D02_ETF及指数日度收益.csv\"\nCODE = 300  # 注意：题目要求代码 000300，读入后为整数 300，需显式筛选\n\n# ---------------- 1. 读取（容错编码） ----------------\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(FILE, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(df.head(5))\n\n# ---------------- 2. 数据质量检查 ----------------\nprint(\"\\n缺失值比例:\")\nprint(df.isna().mean().round(4))\nprint(\"重复行数:\", int(df.duplicated().sum()))\n\n# 显式筛选 000300\ndf[\"代码\"] = pd.to_numeric(df[\"代码\"], errors=\"coerce\")\nsub = df[df[\"代码\"] == CODE].copy()\nprint(f\"\\n筛选代码 000300 后观测数: {len(sub)}\")\nif len(sub) == 0:\n    raise RuntimeError(\"未找到代码 000300 的记录\")\n\nsub[\"日期\"] = pd.to_datetime(sub[\"日期\"], errors=\"coerce\")\nsub = sub.dropna(subset=[\"日期\"])\nsub = sub.sort_values(\"日期\")\ndup_before = len(sub)\nsub = sub.drop_duplicates(subset=[\"日期\"], keep=\"first\")\nprint(f\"按日期去重: {dup_before} -> {len(sub)}\")\n\n# 收益率：优先使用文件中的日对数收益率（小数），转百分数\nsub[\"日对数收益率\"] = pd.to_numeric(sub[\"日对数收益率\"], errors=\"coerce\")\nsub[\"收盘价_点\"] = pd.to_numeric(sub[\"收盘价_点\"], errors=\"coerce\")\n\n# 若日对数收益率缺失，用收盘价对数差分补算\nneed = sub[\"日对数收益率\"].isna()\nif need.any():\n    sub[\"收盘价_点\"] = sub[\"收盘价_点\"].ffill()\n    calc = np.log(sub[\"收盘价_点\"]) - np.log(sub[\"收盘价_点\"].shift(1))\n    sub.loc[need, \"日对数收益率\"] = calc[need]\n    print(f\"用收盘价对数差分补算 {int(need.sum())} 个缺失收益率\")\n\nsub[\"r_pct\"] = sub[\"日对数收益率\"] * 100.0  # 百分数口径\nn_before = len(sub)\nsub = sub.dropna(subset=[\"r_pct\"])\nprint(f\"剔除首行/缺失收益率: {n_before} -> {len(sub)}\")\n\n# 极端值：不自动剔除，仅报告\nmu_all, sd_all = sub[\"r_pct\"].mean(), sub[\"r_pct\"].std(ddof=1)\nout3 = int((np.abs(sub[\"r_pct\"] - mu_all) > 3 * sd_all).sum())\nprint(f\"|r| 超出均值±3σ 的观测数: {out3}（不剔除、不缩尾）\")\n\nr = sub[\"r_pct\"].reset_index(drop=True)\ndates = sub[\"日期\"].reset_index(drop=True)\nT = len(r)\nprint(f\"有效样本量 T = {T}, 样本期 {dates.iloc[0].date()} ~ {dates.iloc[-1].date()}\")\n\n# ---------------- 3. 描述统计 ----------------\ndesc = {\n    \"mean\": float(r.mean()),\n    \"std\": float(r.std(ddof=1)),\n    \"median\": float(r.median()),\n    \"min\": float(r.min()),\n    \"max\": float(r.max()),\n    \"skew\": float(stats.skew(r, bias=False)),\n    \"kurtosis_excess\": float(stats.kurtosis(r, bias=False)),\n}\nprint(\"\\n描述统计(%, ddof=1):\", {k: round(v, 4) for k, v in desc.items()})\n\n# ADF 平稳性（含常数、无趋势）\nadf_res = sm.tsa.adfuller(r.values, regression=\"c\", autolag=\"AIC\")\nprint(f\"ADF: stat={adf_res[0]:.4f}, p={adf_res[1]:.4f}, lags={adf_res[2]}\")\n\n# ---------------- 4. 均值方程：常数均值模型 ----------------\nX = np.ones((T, 1))\nols = sm.OLS(r.values, X).fit()\nmu_hat = float(ols.params[0])\nresid = pd.Series(ols.resid, name=\"resid\")\nprint(f\"\\n常数均值模型: mu={mu_hat:.4f}%, t={ols.tvalues[0]:.2f}, p={ols.pvalues[0]:.4f}\")\n\n# ---------------- 5. ARCH LM 检验（q=5 与 q=10） ----------------\nlm5 = het_arch(resid.values, nlags=5)\nlm10 = het_arch(resid.values, nlags=10)\n# 辅助回归 R^2 = LM / n\nr2_lm5 = lm5[0] / T\nr2_lm10 = lm10[0] / T\nprint(f\"\\nARCH LM (q=5): LM={lm5[0]:.4f}, df=5, p={lm5[1]:.4f}, 辅助回归R2={r2_lm5:.4f}\")\nprint(f\"ARCH LM (q=10): LM={lm10[0]:.4f}, df=10, p={lm10[1]:.4f}, 辅助回归R2={r2_lm10:.4f}\")\n\n# ---------------- 6. GARCH(1,1) 估计 ----------------\nam = arch_model(r.values, mean=\"Constant\", vol=\"Garch\", p=1, q=1, dist=\"normal\")\nres_g = am.fit(disp=\"off\", options={\"maxiter\": 2000})\nprint(\"\\nGARCH(1,1) 参数:\")\nprint(res_g.params)\nomega = float(res_g.params[\"omega\"])\nalpha = float(res_g.params[\"alpha[1]\"])\nbeta = float(res_g.params[\"beta[1]\"])\nse_omega = float(res_g.std_err[\"omega\"])\nse_alpha = float(res_g.std_err[\"alpha[1]\"])\nse_beta = float(res_g.std_err[\"beta[1]\"])\nt_omega = float(res_g.tvalues[\"omega\"])\nt_alpha = float(res_g.tvalues[\"alpha[1]\"])\nt_beta = float(res_g.tvalues[\"beta[1]\"])\np_omega = float(res_g.pvalues[\"omega\"])\np_alpha = float(res_g.pvalues[\"alpha[1]\"])\np_beta = float(res_g.pvalues[\"beta[1]\"])\npersist = alpha + beta\nllf = float(res_g.loglikelihood)\naic = float(res_g.aic)\nbic = float(res_g.bic)\nconverged = bool(res_g.convergence_flag == 0)\nprint(f\"omega={omega:.4f}(se={se_omega:.4f},t={t_omega:.2f},p={p_omega:.4f})\")\nprint(f\"alpha={alpha:.4f}(se={se_alpha:.4f},t={t_alpha:.2f},p={p_alpha:.4f})\")\nprint(f\"beta={beta:.4f}(se={se_beta:.4f},t={t_beta:.2f},p={p_beta:.4f})\")\nprint(f\"alpha+beta={persist:.4f}, loglik={llf:.4f}, AIC={aic:.4f}, BIC={bic:.4f}, converged={converged}\")\n\n# 半衰期、长期方差与长期波动率\nhalf_life = float(np.log(0.5) / np.log(persist)) if 0 < persist < 1 else float(\"nan\")\nlr_var = float(omega / (1.0 - persist)) if persist < 1 else float(\"nan\")\nlr_vol = float(np.sqrt(lr_var)) if lr_var == lr_var else float(\"nan\")\nprint(f\"半衰期={half_life:.4f} 日, 长期方差={lr_var:.4f}, 长期波动率={lr_vol:.4f}%\")\n\n# ---------------- 7. 模型诊断 ----------------\nstd_resid = pd.Series(res_g.resid / res_g.conditional_volatility, name=\"std_resid\")\nlb_resid = acorr_ljungbox(std_resid, lags=[10], return_df=True)\nlb_resid2 = acorr_ljungbox(std_resid ** 2, lags=[10], return_df=True)\nlb_stat_resid = float(lb_resid[\"lb_stat\"].iloc[0])\nlb_p_resid = float(lb_resid[\"lb_pvalue\"].iloc[0])\nlb_stat_resid2 = float(lb_resid2[\"lb_stat\"].iloc[0])\nlb_p_resid2 = float(lb_resid2[\"lb_pvalue\"].iloc[0])\nlm_post = het_arch(std_resid.values, nlags=5)\nprint(f\"\\nLjung-Box(标准化残差, lag10): stat={lb_stat_resid:.4f}, p={lb_p_resid:.4f}\")\nprint(f\"Ljung-Box(标准化残差平方, lag10): stat={lb_stat_resid2:.4f}, p={lb_p_resid2:.4f}\")\nprint(f\"GARCH后 ARCH LM(q=5): LM={lm_post[0]:.4f}, p={lm_post[1]:.4f}\")\nprint(f\"标准化残差: 偏度={stats.skew(std_resid, bias=False):.4f}, 超额峰度={stats.kurtosis(std_resid, bias=False):.4f}\")\n\n# ---------------- 8. 未来 10 日波动率预测 ----------------\nfc = res_g.forecast(horizon=10, reindex=False)\nvar_fc = fc.variance.values[-1, :]\nvol_fc = np.sqrt(var_fc)\nprint(\"\\n未来10日条件方差与波动率(%):\")\nfor h in range(10):\n    print(f\"  h={h+1}: var={var_fc[h]:.4f}, vol={vol_fc[h]:.4f}%\")\nann_factor = 252\nann_vol_10 = float(vol_fc[-1] * np.sqrt(ann_factor))\nprint(f\"第10日年化波动率(年化因子252)={ann_vol_10:.4f}%\")\n\n# ---------------- 9. GJR-GARCH 对照 ----------------\nres_gjr = am.fit(disp=\"off\", options={\"maxiter\": 2000})  # 占位，下面重建\nam_gjr = arch_model(r.values, mean=\"Constant\", vol=\"Garch\", p=1, o=1, q=1, dist=\"normal\")\nres_gjr = am_gjr.fit(disp=\"off\", options={\"maxiter\": 2000})\nprint(\"\\nGJR-GARCH 参数:\")\nprint(res_gjr.params)\ngjr_gamma = float(res_gjr.params[\"gamma[1]\"])\ngjr_gamma_se = float(res_gjr.std_err[\"gamma[1]\"])\ngjr_gamma_t = float(res_gjr.tvalues[\"gamma[1]\"])\ngjr_gamma_p = float(res_gjr.pvalues[\"gamma[1]\"])\ngjr_aic = float(res_gjr.aic)\ngjr_bic = float(res_gjr.bic)\ngjr_alpha = float(res_gjr.params[\"alpha[1]\"])\ngjr_beta = float(res_gjr.params[\"beta[1]\"])\nprint(f\"gamma={gjr_gamma:.4f}(se={gjr_gamma_se:.4f},t={gjr_gamma_t:.2f},p={gjr_gamma_p:.4f})\")\nprint(f\"GJR AIC={gjr_aic:.4f}, BIC={gjr_bic:.4f}; GARCH AIC={aic:.4f}, BIC={bic:.4f}\")\n\n# ---------------- 10. 条件波动率图 ----------------\ntry:\n    fig, ax = plt.subplots(figsize=(10, 4))\n    ax.plot(dates, res_g.conditional_volatility, lw=0.8)\n    ax.set_title(\"HS300 GARCH(1,1) Conditional Volatility (%)\")\n    ax.set_xlabel(\"Date\")\n    ax.set_ylabel(\"Vol (%)\")\n    fig.tight_layout()\n    fig.savefig(\"hs300_garch_cond_vol.png\", dpi=120)\n    plt.close(fig)\n    print(\"已保存条件波动率图 hs300_garch_cond_vol.png\")\nexcept Exception as e:\n    print(\"绘图失败:\", e)\n\n# ---------------- 11. RESULT_JSON ----------------\nmetrics = {\n    \"sample_size\": int(T),\n    \"sample_start\": str(dates.iloc[0].date()),\n    \"sample_end\": str(dates.iloc[-1].date()),\n    \"n_stocks\": 1,\n    \"annual_factor\": ann_factor,\n    \"mean\": desc[\"mean\"],\n    \"std\": desc[\"std\"],\n    \"median\": desc[\"median\"],\n    \"min\": desc[\"min\"],\n    \"max\": desc[\"max\"],\n    \"skew\": desc[\"skew\"],\n    \"kurtosis_excess\": desc[\"kurtosis_excess\"],\n    \"adf_stat\": float(adf_res[0]),\n    \"adf_p\": float(adf_res[1]),\n    \"mu_const\": mu_hat,\n    \"arch_lm5_stat\": float(lm5[0]),\n    \"arch_lm5_p\": float(lm5[1]),\n    \"arch_lm5_r2\": float(r2_lm5),\n    \"arch_lm10_stat\": float(lm10[0]),\n    \"arch_lm10_p\": float(lm10[1]),\n    \"arch_lm10_r2\": float(r2_lm10),\n    \"omega\": omega,\n    \"se_omega\": se_omega,\n    \"t_omega\": t_omega,\n    \"p_omega\": p_omega,\n    \"alpha\": alpha,\n    \"se_alpha\": se_alpha,\n    \"t_alpha\": t_alpha,\n    \"p_alpha\": p_alpha,\n    \"beta\": beta,\n    \"se_beta\": se_beta,\n    \"t_beta\": t_beta,\n    \"p_beta\": p_beta,\n    \"alpha_plus_beta\": persist,\n    \"loglik\": llf,\n    \"aic\": aic,\n    \"bic\": bic,\n    \"converged\": converged,\n    \"half_life\": half_life,\n    \"long_run_var\": lr_var,\n    \"long_run_vol\": lr_vol,\n    \"lb_resid_stat\": lb_stat_resid,\n    \"lb_resid_p\": lb_p_resid,\n    \"lb_resid2_stat\": lb_stat_resid2,\n    \"lb_resid2_p\": lb_p_resid2,\n    \"arch_lm_post_stat\": float(lm_post[0]),\n    \"arch_lm_post_p\": float(lm_post[1]),\n    \"std_resid_skew\": float(stats.skew(std_resid, bias=False)),\n    \"std_resid_kurtosis_excess\": float(stats.kurtosis(std_resid, bias=False)),\n    \"fc_var_h1\": float(var_fc[0]),\n    \"fc_vol_h1\": float(vol_fc[0]),\n    \"fc_var_h10\": float(var_fc[9]),\n    \"fc_vol_h10\": float(vol_fc[9]),\n    \"fc_ann_vol_h10\": ann_vol_10,\n    \"gjr_gamma\": gjr_gamma,\n    \"gjr_gamma_se\": gjr_gamma_se,\n    \"gjr_gamma_t\": gjr_gamma_t,\n    \"gjr_gamma_p\": gjr_gamma_p,\n    \"gjr_alpha\": gjr_alpha,\n    \"gjr_beta\": gjr_beta,\n    \"gjr_aic\": gjr_aic,\n    \"gjr_bic\": gjr_bic,\n}\nfor h in range(10):\n    metrics[f\"fc_var_h{h+1}\"] = float(var_fc[h])\n    metrics[f\"fc_vol_h{h+1}\"] = float(vol_fc[h])\n\nconclusion = (\n    f\"【样本与口径】仅使用代码 000300（沪深300）日度数据，样本期 {dates.iloc[0].date()} 至 {dates.iloc[-1].date()}，\"\n    f\"有效样本量 T={T}；日对数收益率以百分数(%)计（5 表示 5%），年化因子取 252。\"\n    f\"收益率均值 {desc['mean']:.4f}%、标准差 {desc['std']:.4f}%、中位数 {desc['median']:.4f}%、\"\n    f\"最小 {desc['min']:.4f}%、最大 {desc['max']:.4f}%、偏度 {desc['skew']:.4f}、超额峰度 {desc['kurtosis_excess']:.4f}（厚尾）。\"\n    f\"ADF 检验（含常数无趋势）统计量 {adf_res[0]:.4f}，p={adf_res[1]:.4f}，收益率序列平稳。\"\n    f\"【均值方程】常数均值模型 mu={mu_hat:.4f}%（t={ols.tvalues[0]:.2f}，p={ols.pvalues[0]:.4f}），提取残差进入波动率建模。\"\n    f\"【ARCH LM 检验】H0：残差平方无自相关（同方差）。q=5 时 LM={lm5[0]:.4f}，df=5，p={lm5[1]:.4f}，辅助回归 R²={r2_lm5:.4f}；\"\n    f\"q=10 时 LM={lm10[0]:.4f}，df=10，p={lm10[1]:.4f}，辅助回归 R²={r2_lm10:.4f}。\"\n    f\"在 5% 水平下{'拒绝' if lm5[1] < 0.05 else '不能拒绝'}同方差原假设，存在显著 ARCH 效应，即波动率聚集：大幅波动后往往跟随大幅波动、平静期后跟随平静期，\"\n    f\"说明条件方差随时间变化，需用条件异方差模型刻画。\"\n    f\"【GARCH(1,1)】omega={omega:.4f}（se={se_omega:.4f}，t={t_omega:.2f}，p={p_omega:.4f}），\"\n    f\"alpha={alpha:.4f}（se={se_alpha:.4f}，t={t_alpha:.2f}，p={p_alpha:.4f}），\"\n    f\"beta={beta:.4f}（se={se_beta:.4f}，t={t_beta:.2f}，p={p_beta:.4f}）；\"\n    f\"alpha+beta={persist:.4f}（<1，满足平稳条件，omega>0、alpha>=0、beta>=0），\"\n    f\"对数似然={llf:.4f}，AIC={aic:.4f}，BIC={bic:.4f}，收敛状态={'已收敛' if converged else '未收敛'}。\"\n    f\"半衰期={half_life:.4f} 个交易日，长期方差={lr_var:.4f}，长期波动率={lr_vol:.4f}%。\"\n    f\"alpha+beta={persist:.4f} 接近 1，表明波动冲击衰减缓慢、持续性很强：一次冲击对条件方差的影响需约 {half_life:.2f} 个交易日才衰减一半，\"\n    f\"波动率具有明显记忆性，风险在较长时间内维持高位。\"\n    f\"【模型诊断】标准化残差 Ljung-Box(lag10) 统计量 {lb_stat_resid:.4f}，p={lb_p_resid:.4f}；\"\n    f\"标准化残差平方 Ljung-Box(lag10) 统计量 {lb_stat_resid2:.4f}，p={lb_p_resid2:.4f}；\"\n    f\"GARCH 后 ARCH LM(q=5) LM={lm_post[0]:.4f}，p={lm_post[1]:.4f}。\"\n    f\"标准化残差偏度 {stats.skew(std_resid, bias=False):.4f}、超额峰度 {stats.kurtosis(std_resid, bias=False):.4f}，仍呈厚尾；\"\n    f\"正态分布假设会低估极端损失概率，尾部风险（VaR/ES）估计偏乐观，改进方向是改用 t 分布（或 GED/偏 t）的 GARCH 模型。\"\n    f\"【波动率预测】未来 10 日条件方差与波动率(%)：\"\n    + \"；\".join([f\"h{h+1}: var={var_fc[h]:.4f}, vol={vol_fc[h]:.4f}%\" for h in range(10)])\n    + f\"。第 10 日年化波动率={ann_vol_10:.4f}%（年化因子 252）。预测路径由当前条件方差向长期方差 {lr_var:.4f}（长期波动率 {lr_vol:.4f}%）单调收敛，体现均值回复特征。\"\n    f\"【扩展对照 GJR-GARCH】gamma={gjr_gamma:.4f}（se={gjr_gamma_se:.4f}，t={gjr_gamma_t:.2f}，p={gjr_gamma_p:.4f}），\"\n    f\"alpha={gjr_alpha:.4f}，beta={gjr_beta:.4f}；GJR AIC={gjr_aic:.4f}、BIC={gjr_bic:.4f}，\"\n    f\"GARCH AIC={aic:.4f}、BIC={bic:.4f}。\"\n    f\"gamma 在 5% 水平下{'显著' if gjr_gamma_p < 0.05 else '不显著'}，\"\n    f\"信息准则{'GJR 更优' if gjr_aic < aic else 'GARCH 更优'}，\"\n    f\"据此判断本样本{'存在' if (gjr_gamma_p < 0.05 and gjr_gamma > 0) else '不存在'}明显的杠杆效应（负冲击对波动率影响更大）。\"\n    f\"核心结论仍以 GARCH(1,1) 为准，GJR 仅作稳健性对照。\"\n)\n\nresult = {\n    \"task\": \"沪深300(000300)日对数收益率波动率聚集检验、GARCH(1,1)估计与10日波动率预测，并以GJR-GARCH作扩展对照\",\n    \"sample_size\": int(T),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，默认 5%；未提供无风险利率字段，本题不涉及；年化因子采用 252 个交易日（题目未明示，已在结论中声明）。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码=utf-8\r\n原始 shape: (55867, 8)\r\n列名: ['日期', '代码', '名称', '资产类型', '收盘价_点', '日收益率', '日对数收益率', '复权标志']\r\n           日期      代码         名称 资产类型  收盘价_点      日收益率    日对数收益率 复权标志\r\n0  2014-01-02  510050  华夏上证50ETF  ETF  2.138       NaN       NaN  前复权\r\n1  2014-01-03  510050  华夏上证50ETF  ETF  2.111 -0.012629 -0.012709  前复权\r\n2  2014-01-06  510050  华夏上证50ETF  ETF  2.085 -0.012316 -0.012393  前复权\r\n3  2014-01-07  510050  华夏上证50ETF  ETF  2.084 -0.000480 -0.000480  前复权\r\n4  2014-01-08  510050  华夏上证50ETF  ETF  2.085  0.000480  0.000480  前复权\r\n\r\n缺失值比例:\r\n日期        0.0000\r\n代码        0.0000\r\n名称        0.0000\r\n资产类型      0.0000\r\n收盘价_点     0.0000\r\n日收益率      0.0003\r\n日对数收益率    0.0003\r\n复权标志      0.0000\r\ndtype: float64\r\n重复行数: 0\r\n\r\n筛选代码 000300 后观测数: 3886\r\n按日期去重: 3886 -> 3886\r\n用收盘价对数差分补算 1 个缺失收益率\r\n剔除首行/缺失收益率: 3886 -> 3885\r\n|r| 超出均值±3σ 的观测数: 64（不剔除、不缩尾）\r\n有效样本量 T = 3885, 样本期 2010-01-05 ~ 2025-12-31\r\n\r\n描述统计(%, ddof=1): {'mean': 0.0069, 'std': 1.3687, 'median': 0.0187, 'min': -9.1542, 'max': 8.142, 'skew': -0.5767, 'kurtosis_excess': 5.4478}\r\nADF: stat=-11.2482, p=0.0000, lags=27\r\n\r\n常数均值模型: mu=0.0069%, t=0.32, p=0.7519\r\n\r\nARCH LM (q=5): LM=421.1923, df=5, p=0.0000, 辅助回归R2=0.1084\r\nARCH LM (q=10): LM=444.6594, df=10, p=0.0000, 辅助回归R2=0.1145\r\n\r\nGARCH(1,1) 参数:\r\nmu          0.019086\r\nomega       0.021014\r\nalpha[1]    0.068753\r\nbeta[1]     0.921801\r\nName: params, dtype: float64\r\nomega=0.0210(se=0.0080,t=2.63,p=0.0086)\r\nalpha=0.0688(se=0.0122,t=5.65,p=0.0000)\r\nbeta=0.9218(se=0.0128,t=72.11,p=0.0000)\r\nalpha+beta=0.9906, loglik=-6298.7070, AIC=12605.4140, BIC=12630.4735, converged=True\r\n半衰期=73.0368 日, 长期方差=2.2248, 长期波动率=1.4916%\r\n\r\nLjung-Box(标准化残差, lag10): stat=20.2346, p=0.0271\r\nLjung-Box(标准化残差平方, lag10): stat=3.6861, p=0.9604\r\nGARCH后 ARCH LM(q=5): LM=1.8908, p=0.8640\r\n标准化残差: 偏度=-0.3771, 超额峰度=3.5236\r\n\r\n未来10日条件方差与波动率(%):\r\n  h=1: var=0.7087, vol=0.8418%\r\n  h=2: var=0.7230, vol=0.8503%\r\n  h=3: var=0.7372, vol=0.8586%\r\n  h=4: var=0.7512, vol=0.8667%\r\n  h=5: var=0.7652, vol=0.8747%\r\n  h=6: var=0.7789, vol=0.8826%\r\n  h=7: var=0.7926, vol=0.8903%\r\n  h=8: var=0.8061, vol=0.8978%\r\n  h=9: var=0.8195, vol=0.9053%\r\n  h=10: var=0.8328, vol=0.9126%\r\n第10日年化波动率(年化因子252)=14.4868%\r\n\r\nGJR-GARCH 参数:\r\nmu          0.017957\r\nomega       0.021353\r\nalpha[1]    0.067394\r\ngamma[1]    0.003575\r\nbeta[1]     0.921152\r\nName: params, dtype: float64\r\ngamma=0.0036(se=0.0167,t=0.21,p=0.8302)\r\nGJR AIC=12607.2721, BIC=12638.5965; GARCH AIC=12605.4140, BIC=12630.4735\r\n已保存条件波动率图 hs300_garch_cond_vol.png\r\nRESULT_JSON: {\"task\": \"沪深300(000300)日对数收益率波动率聚集检验、GARCH(1,1)估计与10日波动率预测，并以GJR-GARCH作扩展对照\", \"sample_size\": 3885, \"metrics\": {\"sample_size\": 3885, \"sample_start\": \"2010-01-05\", \"sample_end\": \"2025-12-31\", \"n_stocks\": 1, \"annual_factor\": 252, \"mean\": 0.00694377943466544, \"std\": 1.3687329071988559, \"median\": 0.01866722345375838, \"min\": -9.154203700552976, \"max\": 8.141990816478428, \"skew\": -0.5767206036211318, \"kurtosis_excess\": 5.447802570381327, \"adf_stat\": -11.24815118583552, \"adf_p\": 1.7387321518453496e-20, \"mu_const\": 0.006943779434665426, \"arch_lm5_stat\": 421.1922855064517, \"arch_lm5_p\": 8.014682896619521e-89, \"arch_lm5_r2\": 0.10841500270436337, \"arch_lm10_stat\": 444.6594489145334, \"arch_lm10_p\": 2.877762432612643e-89, \"arch_lm10_r2\": 0.1144554566060575, \"omega\": 0.021014001851437356, \"se_omega\": 0.00800343618268189, \"t_omega\": 2.6256224666235455, \"p_omega\": 0.0086490689049883, \"alpha\": 0.06875323679092524, \"se_alpha\": 0.012178343145038373, \"t_alpha\": 5.645532891634464, \"p_alpha\": 1.646703834875225e-08, \"beta\": 0.9218012762126632, \"se_beta\": 0.012782777709400185, \"t_beta\": 72.11275179531519, \"p_beta\": 0.0, \"alpha_plus_beta\": 0.9905545130035884, \"loglik\": -6298.706996187076, \"aic\": 12605.413992374151, \"bic\": 12630.473505425358, \"converged\": true, \"half_life\": 73.03683193974618, \"long_run_var\": 2.2247663735518115, \"long_run_vol\": 1.491565075198468, \"lb_resid_stat\": 20.23459410711317, \"lb_resid_p\": 0.027110294185513535, \"lb_resid2_stat\": 3.6860856328380827, \"lb_resid2_p\": 0.9603991736229092, \"arch_lm_post_stat\": 1.8908094012528354, \"arch_lm_post_p\": 0.8640379635866804, \"std_resid_skew\": -0.3771207594148532, \"std_resid_kurtosis_excess\": 3.523616181405023, \"fc_var_h1\": 0.7086875433038134, \"fc_vol_h1\": 0.8418358173087038, \"fc_var_h10\": 0.8328049089016636, \"fc_vol_h10\": 0.9125814532969995, \"fc_ann_vol_h10\": 14.486781459082595, \"gjr_gamma\": 0.0035745027296197225, \"gjr_gamma_se\": 0.01666924270941897, \"gjr_gamma_t\": 0.2144370198413361, \"gjr_gamma_p\": 0.8302062753587742, \"gjr_alpha\": 0.0673941695982471, \"gjr_beta\": 0.9211524055547838, \"gjr_aic\": 12607.272064518445, \"gjr_bic\": 12638.596455832454, \"fc_var_h2\": 0.7230076461804558, \"fc_vol_h2\": 0.8502985629650657, \"fc_var_h3\": 0.7371924887115895, \"fc_vol_h3\": 0.8585991432045512, \"fc_var_h4\": 0.7512433484970492, \"fc_vol_h4\": 0.8667429541086845, \"fc_var_h5\": 0.7651614910691169, \"fc_vol_h5\": 0.8747350976547796, \"fc_var_h6\": 0.778948170006506, \"fc_vol_h6\": 0.8825804042728945, \"fc_var_h7\": 0.7926046270472682, \"fc_vol_h7\": 0.8902834532031179, \"fc_var_h8\": 0.806132092200635, \"fc_vol_h8\": 0.8978485909108701, \"fc_var_h9\": 0.8195317838578011, \"fc_vol_h9\": 0.905279947782895}, \"conclusion\": \"【样本与口径】仅使用代码 000300（沪深300）日度数据，样本期 2010-01-05 至 2025-12-31，有效样本量 T=3885；日对数收益率以百分数(%)计（5 表示 5%），年化因子取 252。收益率均值 0.0069%、标准差 1.3687%、中位数 0.0187%、最小 -9.1542%、最大 8.1420%、偏度 -0.5767、超额峰度 5.4478（厚尾）。ADF 检验（含常数无趋势）统计量 -11.2482，p=0.0000，收益率序列平稳。【均值方程】常数均值模型 mu=0.0069%（t=0.32，p=0.7519），提取残差进入波动率建模。【ARCH LM 检验】H0：残差平方无自相关（同方差）。q=5 时 LM=421.1923，df=5，p=0.0000，辅助回归 R²=0.1084；q=10 时 LM=444.6594，df=10，p=0.0000，辅助回归 R²=0.1145。在 5% 水平下拒绝同方差原假设，存在显著 ARCH 效应，即波动率聚集：大幅波动后往往跟随大幅波动、平静期后跟随平静期，说明条件方差随时间变化，需用条件异方差模型刻画。【GARCH(1,1)】omega=0.0210（se=0.0080，t=2.63，p=0.0086），alpha=0.0688（se=0.0122，t=5.65，p=0.0000），beta=0.9218（se=0.0128，t=72.11，p=0.0000）；alpha+beta=0.9906（<1，满足平稳条件，omega>0、alpha>=0、beta>=0），对数似然=-6298.7070，AIC=12605.4140，BIC=12630.4735，收敛状态=已收敛。半衰期=73.0368 个交易日，长期方差=2.2248，长期波动率=1.4916%。alpha+beta=0.9906 接近 1，表明波动冲击衰减缓慢、持续性很强：一次冲击对条件方差的影响需约 73.04 个交易日才衰减一半，波动率具有明显记忆性，风险在较长时间内维持高位。【模型诊断】标准化残差 Ljung-Box(lag10) 统计量 20.2346，p=0.0271；标准化残差平方 Ljung-Box(lag10) 统计量 3.6861，p=0.9604；GARCH 后 ARCH LM(q=5) LM=1.8908，p=0.8640。标准化残差偏度 -0.3771、超额峰度 3.5236，仍呈厚尾；正态分布假设会低估极端损失概率，尾部风险（VaR/ES）估计偏乐观，改进方向是改用 t 分布（或 GED/偏 t）的 GARCH 模型。【波动率预测】未来 10 日条件方差与波动率(%)：h1: var=0.7087, vol=0.8418%；h2: var=0.7230, vol=0.8503%；h3: var=0.7372, vol=0.8586%；h4: var=0.7512, vol=0.8667%；h5: var=0.7652, vol=0.8747%；h6: var=0.7789, vol=0.8826%；h7: var=0.7926, vol=0.8903%；h8: var=0.8061, vol=0.8978%；h9: var=0.8195, vol=0.9053%；h10: var=0.8328, vol=0.9126%。第 10 日年化波动率=14.4868%（年化因子 252）。预测路径由当前条件方差向长期方差 2.2248（长期波动率 1.4916%）单调收敛，体现均值回复特征。【扩展对照 GJR-GARCH】gamma=0.0036（se=0.0167，t=0.21，p=0.8302），alpha=0.0674，beta=0.9212；GJR AIC=12607.2721、BIC=12638.5965，GARCH AIC=12605.4140、BIC=12630.4735。gamma 在 5% 水平下不显著，信息准则GARCH 更优，据此判断本样本不存在明显的杠杆效应（负冲击对波动率影响更大）。核心结论仍以 GARCH(1,1) 为准，GJR 仅作稳健性对照。\", \"missing\": \"题目未指定显著性水平，默认 5%；未提供无风险利率字段，本题不涉及；年化因子采用 252 个交易日（题目未明示，已在结论中声明）。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 17197,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:57:55+08:00",
+    "stdout_bytes": 9004,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D02_ETF及指数日度收益.csv"
+    ],
+    "generate_duration_ms": 17197,
+    "exec_duration_ms": 8093,
+    "total_duration_ms": 26797,
+    "executed_at": "2026-12-24T18:58:03+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "arch、json、matplotlib、numpy、pandas、scipy、statsmodels、warnings",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_mpl",
+        "name": "matplotlib 后端",
+        "status": "passed",
+        "expected": "先 matplotlib.use(\"Agg\")",
+        "actual": "已设置",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "150 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 150 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_t",
+        "name": "内部一致性：t = 系数/标准误",
+        "status": "passed",
+        "expected": "t 与系数、标准误自洽",
+        "actual": "核对 2 组",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "garch_stationary",
+        "name": "GARCH 平稳性与非负约束（8.3）",
+        "status": "passed",
+        "expected": "α≥0、β≥0、α+β<1",
+        "actual": "α=0.0688、β=0.9218、α+β=0.9906",
+        "message": "",
+        "rule": "8.3",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 8,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 8,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，ARCH LM、GARCH(1,1)、诊断、10日预测与GJR对照结果均已产出并解释",
+      "evidence": [
+        "退出码0，无stderr报错，样本量3885、均值0.0069%、标准差1.3687%已报告",
+        "ARCH LM q=5：LM=421.1923，df=5，p=0.0000，辅助回归R²=0.1084，并给出拒绝同方差结论",
+        "GARCH(1,1)：omega=0.0210、alpha=0.0688、beta=0.9218，alpha+beta=0.9906，AIC=12605.4140，BIC=12630.4735，半衰期73.04日，长期波动率1.4916%",
+        "诊断：标准化残差LB p=0.0271、平方LB p=0.9604、GARCH后ARCH LM p=0.8640，并讨论厚尾与t分布改进",
+        "未来10日方差/波动率逐日给出，第10日年化波动率14.4868%，并说明向长期均值收敛；GJR gamma p=0.8302不显著，AIC/BIC更差"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1507,
+      "usage": {
+        "prompt_tokens": 11881,
+        "completion_tokens": 285,
+        "total_tokens": 12166
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:58:03+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 8093,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，ARCH LM、GARCH(1,1)、诊断、10日预测与GJR对照结果均已产出并解释\",\"evidence\":[\"退出码0，无stderr报错，样本量3885、均值0.0069%、标准差1.3687%已报告\",\"ARCH LM q=5：LM=421.1923，df=5，p=0.0000，辅助回归R²=0.1084，并给出拒绝同方差结论\",\"GARCH(1,1)：omega=0.0210、alpha=0.0688、beta=0.9218，alpha+beta=0.9906，AIC=12605.4140，BIC=12630.4735，半衰期73.04日，长期波动率1.4916%\",\"诊断：标准化残差LB p=0.0271、平方LB p=0.9604、GARCH后ARCH LM p=0.8640，并讨论厚尾与t分布改进\",\"未来10日方差/波动率逐日给出，第10日年化波动率14.4868%，并说明向长期均值收敛；GJR gamma p=0.8302不显著，AIC/BIC更差\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，ARCH LM、GARCH(1,1)、诊断、10日预测与GJR对照结果均已产出并解释",
+    "decide_duration_ms": 1507,
+    "contract_gate": {
+      "checked_at": "2026-12-24T18:58:04+08:00",
+      "contract": {
+        "stock_codes": [
+          "000300"
+        ],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [
+          "garch"
+        ],
+        "unit": "percent",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 2,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:58:04+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：43 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:58:04+08:00",
+      "attempt_index": 1,
+      "passed_count": 43,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 0
+    }
+  }
+]

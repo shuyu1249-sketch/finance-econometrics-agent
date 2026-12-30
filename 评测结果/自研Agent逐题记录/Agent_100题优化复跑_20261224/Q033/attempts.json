@@ -1,0 +1,154 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom scipy import stats\n\n# ---------- 1. 读取数据（容错编码） ----------\npath = \"Q033_上证综指日行情.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(path, encoding=enc)\n        break\n    except Exception:\n        continue\nif df is None:\n    raise RuntimeError(\"无法读取数据文件\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(df.head(5))\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\ndf[\"成交量_股\"] = pd.to_numeric(df[\"成交量_股\"], errors=\"coerce\")\n\nn_raw = len(df)\nna_report = df[[\"日期\", \"收盘价\", \"成交量_股\"]].isna().sum().to_dict()\nprint(\"缺失计数:\", na_report)\n\n# 重复日期检查（按键 指数代码+日期 去重，保留首条并留痕）\ndup_mask = df.duplicated(subset=[\"指数代码\", \"日期\"], keep=\"first\")\nn_dup = int(dup_mask.sum())\ndf = df[~dup_mask].copy()\nprint(\"重复记录数(已去重):\", n_dup)\n\n# 缺失处理：整行删除（关键变量缺失）\nbefore = len(df)\ndf = df.dropna(subset=[\"日期\", \"收盘价\", \"成交量_股\"]).copy()\nn_dropped_na = before - len(df)\nprint(\"因关键变量缺失删除行数:\", n_dropped_na)\n\ndf = df.sort_values(\"日期\").reset_index(drop=True)\n\n# 交易日缺口检查（自然日间隔 > 10 天视为长假/缺口）\ngap = df[\"日期\"].diff().dt.days\nn_gap = int((gap > 10).sum())\nprint(\"间隔>10天的缺口数:\", n_gap)\n\n# 极端值（3σ）说明：不剔除，仅统计\ndef outlier_count(s):\n    m, sd = s.mean(), s.std(ddof=1)\n    return int(((s - m).abs() > 3 * sd).sum())\n\nout_close = outlier_count(df[\"收盘价\"])\nout_vol = outlier_count(df[\"成交量_股\"])\nprint(\"3σ外观测数 收盘价/成交量:\", out_close, out_vol)\n\n# 缩尾（上下1%）——仅用于稳健性对照，主结果用原始值\ndef winsorize(s, p=0.01):\n    lo, hi = s.quantile(p), s.quantile(1 - p)\n    return s.clip(lo, hi)\n\ndf[\"收盘价_w\"] = winsorize(df[\"收盘价\"])\ndf[\"成交量_股_w\"] = winsorize(df[\"成交量_股\"])\nn_w_close = int((df[\"收盘价\"] != df[\"收盘价_w\"]).sum())\nn_w_vol = int((df[\"成交量_股\"] != df[\"成交量_股_w\"]).sum())\nprint(\"缩尾影响观测数 收盘价/成交量:\", n_w_close, n_w_vol)\n\n# ---------- 3. 描述性统计（日频） ----------\ndef desc(s):\n    return {\n        \"mean\": float(s.mean()),\n        \"median\": float(s.median()),\n        \"std\": float(s.std(ddof=1)),\n        \"min\": float(s.min()),\n        \"max\": float(s.max()),\n        \"skew\": float(s.skew()),\n        \"kurt\": float(s.kurt()),\n    }\n\ndesc_close = desc(df[\"收盘价\"])\ndesc_vol = desc(df[\"成交量_股\"])\nprint(\"日频收盘价描述:\", desc_close)\nprint(\"日频成交量描述:\", desc_vol)\n\n# ---------- 4. 自然月聚合 ----------\ndf[\"ym\"] = df[\"日期\"].dt.to_period(\"M\")\nmonthly = df.groupby(\"ym\").agg(\n    月度合计成交量=(\"成交量_股\", \"sum\"),\n    月度日均成交量=(\"成交量_股\", \"mean\"),\n    月末收盘价=(\"收盘价\", \"last\"),\n    交易日数=(\"成交量_股\", \"size\"),\n).reset_index()\nmonthly[\"月份\"] = monthly[\"ym\"].astype(str)\nmonthly[\"t\"] = np.arange(1, len(monthly) + 1)\n\nn_trading_days = int(len(df))\nn_months = int(len(monthly))\nprint(\"样本交易日数:\", n_trading_days, \"自然月数:\", n_months)\nprint(monthly.head(5))\n\nmean_monthly_total = float(monthly[\"月度合计成交量\"].mean())\nmean_monthly_daily = float(monthly[\"月度日均成交量\"].mean())\nprint(\"月度合计成交量均值:\", mean_monthly_total)\nprint(\"月度日均成交量均值:\", mean_monthly_daily)\n\n# ---------- 5. OLS：月度合计成交量 ~ 时间趋势 ----------\nX_t = sm.add_constant(monthly[[\"t\"]].astype(float))\ny = monthly[\"月度合计成交量\"].astype(float)\nres_t = sm.OLS(y, X_t).fit()\nres_t_hc1 = sm.OLS(y, X_t).fit(cov_type=\"HC1\")\n\nslope_t = float(res_t.params[\"t\"])\nse_t = float(res_t.bse[\"t\"])\ntval_t = float(res_t.tvalues[\"t\"])\npval_t = float(res_t.pvalues[\"t\"])\nse_t_hc1 = float(res_t_hc1.bse[\"t\"])\ntval_t_hc1 = float(res_t_hc1.tvalues[\"t\"])\npval_t_hc1 = float(res_t_hc1.pvalues[\"t\"])\nr2_t = float(res_t.rsquared)\nadj_r2_t = float(res_t.rsquared_adj)\nfstat_t = float(res_t.fvalue)\nfp_t = float(res_t.f_pvalue)\nprint(\"趋势回归: slope=%.4f se=%.4f t=%.2f p=%.4f R2=%.4f\" % (slope_t, se_t, tval_t, pval_t, r2_t))\nprint(\"趋势回归HC1: se=%.4f t=%.2f p=%.4f\" % (se_t_hc1, tval_t_hc1, pval_t_hc1))\n\n# ---------- 6. OLS：月度合计成交量 ~ 月末收盘价 ----------\nX_p = sm.add_constant(monthly[[\"月末收盘价\"]].astype(float))\nres_p = sm.OLS(y, X_p).fit()\nres_p_hc1 = sm.OLS(y, X_p).fit(cov_type=\"HC1\")\n\nalpha_p = float(res_p.params[\"const\"])\nbeta_p = float(res_p.params[\"月末收盘价\"])\nse_beta_p = float(res_p.bse[\"月末收盘价\"])\nt_beta_p = float(res_p.tvalues[\"月末收盘价\"])\np_beta_p = float(res_p.pvalues[\"月末收盘价\"])\nse_beta_p_hc1 = float(res_p_hc1.bse[\"月末收盘价\"])\nt_beta_p_hc1 = float(res_p_hc1.tvalues[\"月末收盘价\"])\np_beta_p_hc1 = float(res_p_hc1.pvalues[\"月末收盘价\"])\nr2_p = float(res_p.rsquared)\nadj_r2_p = float(res_p.rsquared_adj)\nfstat_p = float(res_p.fvalue)\nfp_p = float(res_p.f_pvalue)\nprint(\"价格回归: alpha=%.4f beta=%.4f se=%.4f t=%.2f p=%.4f R2=%.4f\" % (alpha_p, beta_p, se_beta_p, t_beta_p, p_beta_p, r2_p))\nprint(\"价格回归HC1: se=%.4f t=%.2f p=%.4f\" % (se_beta_p_hc1, t_beta_p_hc1, p_beta_p_hc1))\n\n# 诊断：残差正态性（Jarque-Bera）与异方差（Breusch-Pagan）\njb_stat, jb_p = stats.jarque_bera(res_p.resid)\nbp = sm.stats.diagnostic.het_breuschpagan(res_p.resid, X_p)\nbp_stat, bp_p = float(bp[0]), float(bp[1])\nprint(\"JB stat=%.4f p=%.4f ; BP stat=%.4f p=%.4f\" % (jb_stat, jb_p, bp_stat, bp_p))\n\n# ---------- 7. Pearson 相关 ----------\nr_pearson, p_pearson = stats.pearsonr(monthly[\"月度合计成交量\"], monthly[\"月末收盘价\"])\nr_spearman, p_spearman = stats.spearmanr(monthly[\"月度合计成交量\"], monthly[\"月末收盘价\"])\nprint(\"Pearson r=%.4f p=%.4f ; Spearman rho=%.4f p=%.4f\" % (r_pearson, p_pearson, r_spearman, p_spearman))\n\n# 稳健性：缩尾后相关与回归\nr_pearson_w, p_pearson_w = stats.pearsonr(\n    df.groupby(\"ym\")[\"成交量_股_w\"].sum(), df.groupby(\"ym\")[\"收盘价_w\"].last()\n)\nprint(\"缩尾后 Pearson r=%.4f p=%.4f\" % (r_pearson_w, p_pearson_w))\n\n# ---------- 8. 结果输出 ----------\nmetrics = {\n    \"sample_size\": n_trading_days,\n    \"n_months\": n_months,\n    \"sample_start\": str(df[\"日期\"].min().date()),\n    \"sample_end\": str(df[\"日期\"].max().date()),\n    \"n_duplicates_removed\": n_dup,\n    \"n_na_rows_dropped\": n_dropped_na,\n    \"n_gaps_gt10d\": n_gap,\n    \"outlier_3sigma_close\": out_close,\n    \"outlier_3sigma_volume\": out_vol,\n    \"winsor_affected_close\": n_w_close,\n    \"winsor_affected_volume\": n_w_vol,\n    \"mean_daily_close\": desc_close[\"mean\"],\n    \"std_daily_close\": desc_close[\"std\"],\n    \"median_daily_close\": desc_close[\"median\"],\n    \"min_daily_close\": desc_close[\"min\"],\n    \"max_daily_close\": desc_close[\"max\"],\n    \"mean_daily_volume\": desc_vol[\"mean\"],\n    \"std_daily_volume\": desc_vol[\"std\"],\n    \"median_daily_volume\": desc_vol[\"median\"],\n    \"min_daily_volume\": desc_vol[\"min\"],\n    \"max_daily_volume\": desc_vol[\"max\"],\n    \"mean_monthly_total_volume\": mean_monthly_total,\n    \"mean_monthly_daily_volume\": mean_monthly_daily,\n    \"slope_trend\": slope_t,\n    \"se_slope_trend\": se_t,\n    \"t_slope_trend\": tval_t,\n    \"p_slope_trend\": pval_t,\n    \"se_slope_trend_hc1\": se_t_hc1,\n    \"t_slope_trend_hc1\": tval_t_hc1,\n    \"p_slope_trend_hc1\": pval_t_hc1,\n    \"r2_trend\": r2_t,\n    \"adj_r2_trend\": adj_r2_t,\n    \"f_stat_trend\": fstat_t,\n    \"f_p_trend\": fp_t,\n    \"alpha\": alpha_p,\n    \"beta_月末收盘价\": beta_p,\n    \"se_beta_月末收盘价\": se_beta_p,\n    \"t_beta_月末收盘价\": t_beta_p,\n    \"p_beta_月末收盘价\": p_beta_p,\n    \"se_beta_月末收盘价_hc1\": se_beta_p_hc1,\n    \"t_beta_月末收盘价_hc1\": t_beta_p_hc1,\n    \"p_beta_月末收盘价_hc1\": p_beta_p_hc1,\n    \"r2\": r2_p,\n    \"adj_r2\": adj_r2_p,\n    \"f_stat\": fstat_p,\n    \"f_p\": fp_p,\n    \"jb_stat\": float(jb_stat),\n    \"jb_p\": float(jb_p),\n    \"bp_stat\": bp_stat,\n    \"bp_p\": bp_p,\n    \"corr_pearson\": float(r_pearson),\n    \"p_pearson\": float(p_pearson),\n    \"corr_spearman\": float(r_spearman),\n    \"p_spearman\": float(p_spearman),\n    \"corr_pearson_winsor\": float(r_pearson_w),\n    \"p_pearson_winsor\": float(p_pearson_w),\n}\n\nsig_t = \"显著\" if pval_t < 0.05 else \"不显著\"\nsig_p = \"显著\" if p_beta_p < 0.05 else \"不显著\"\nsig_r = \"显著\" if p_pearson < 0.05 else \"不显著\"\n\nconclusion = (\n    f\"样本交易日数：{n_trading_days} 个交易日（{df['日期'].min().date()} 至 {df['日期'].max().date()}），\"\n    f\"自然月数：{n_months} 个月。\\n\"\n    f\"月度合计成交量均值：{mean_monthly_total:.4f} 股；月度日均成交量均值：{mean_monthly_daily:.4f} 股。\\n\"\n    f\"月度合计成交量对时间趋势的斜率：{slope_t:.3f}（经典标准误 {se_t:.3f}，t={tval_t:.2f}，p={pval_t:.4f}；\"\n    f\"HC1 稳健标准误 {se_t_hc1:.3f}，t={tval_t_hc1:.2f}，p={pval_t_hc1:.4f}），R²={r2_t:.4f}，\"\n    f\"F={fstat_t:.2f}（p={fp_t:.4f}），趋势项{sig_t}（5%水平）。\\n\"\n    f\"月度合计成交量与月末收盘价的 Pearson 相关系数：{r_pearson:.4f}（p={p_pearson:.4f}，{sig_r}）；\"\n    f\"Spearman 秩相关 {r_spearman:.4f}（p={p_spearman:.4f}）。\\n\"\n    f\"以月末收盘价为解释变量的 OLS：alpha={alpha_p:.3f}，beta={beta_p:.3f}（经典标准误 {se_beta_p:.3f}，\"\n    f\"t={t_beta_p:.2f}，p={p_beta_p:.4f}；HC1 标准误 {se_beta_p_hc1:.3f}，t={t_beta_p_hc1:.2f}，\"\n    f\"p={p_beta_p_hc1:.4f}），R²={r2_p:.4f}，调整 R²={adj_r2_p:.4f}，F={fstat_p:.2f}（p={fp_p:.4f}），\"\n    f\"价格系数{sig_p}（5%水平）。\\n\"\n    f\"诊断：残差 Jarque-Bera={jb_stat:.2f}（p={jb_p:.4f}），Breusch-Pagan={bp_stat:.2f}（p={bp_p:.4f}）。\\n\"\n    f\"数据处理：按键（指数代码+日期）去重 {n_dup} 条；关键变量缺失整行删除 {n_dropped_na} 行；\"\n    f\"间隔>10天缺口 {n_gap} 处（未补齐，按实际交易日聚合）；3σ外观测 收盘价 {out_close} 个、成交量 {out_vol} 个\"\n    f\"（未剔除）；缩尾（上下1%）影响 收盘价 {n_w_close} 个、成交量 {n_w_vol} 个，缩尾后 Pearson r={r_pearson_w:.4f}\"\n    f\"（p={p_pearson_w:.4f}）。\\n\"\n    f\"说明：月度合计成交量单位为股（未换算）；标准差为样本标准差（ddof=1）；显著性水平 5%；\"\n    f\"相关关系不等于因果关系，结论仅限本样本期。\"\n)\n\nresult = {\n    \"task\": \"上证综指日度成交量自然月聚合（月度合计/月度日均），描述统计、时间趋势OLS、与月末收盘价的Pearson相关及OLS回归\",\n    \"sample_size\": n_trading_days,\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，采用默认5%；未提供无风险利率等字段，本题不需要。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "shape: (2893, 5)\r\ncolumns: ['日期', '指数代码', '指数名称', '收盘价', '成交量_股']\r\ndtypes:\r\n 日期           str\r\n指数代码         str\r\n指数名称         str\r\n收盘价      float64\r\n成交量_股      int64\r\ndtype: object\r\n           日期       指数代码    指数名称       收盘价        成交量_股\r\n0  2015-01-05  000001.SH  上证综合指数  3350.519  53135238400\r\n1  2015-01-06  000001.SH  上证综合指数  3351.446  50166169600\r\n2  2015-01-07  000001.SH  上证综合指数  3373.954  39191888000\r\n3  2015-01-08  000001.SH  上证综合指数  3293.456  37113116800\r\n4  2015-01-09  000001.SH  上证综合指数  3285.412  41024086400\r\n缺失计数: {'日期': 0, '收盘价': 0, '成交量_股': 0}\r\n重复记录数(已去重): 0\r\n因关键变量缺失删除行数: 0\r\n间隔>10天的缺口数: 4\r\n3σ外观测数 收盘价/成交量: 29 21\r\n缩尾影响观测数 收盘价/成交量: 58 58\r\n日频收盘价描述: {'mean': 3286.0035057034224, 'median': 3241.733, 'std': 392.3363314933892, 'min': 2464.363, 'max': 5166.35, 'skew': 0.9974595676795586, 'kurt': 1.775510501053658}\r\n日频成交量描述: {'mean': 32751469093.36329, 'median': 29220480500.0, 'std': 16602782905.607283, 'min': 7056912300.0, 'max': 131346019500.0, 'skew': 1.0215705812168632, 'kurt': 0.9087750256943504}\r\n样本交易日数: 2893 自然月数: 143\r\n        ym        月度合计成交量       月度日均成交量     月末收盘价  交易日数       月份  t\r\n0  2015-01   703743382400  3.518717e+10  3210.363    20  2015-01  1\r\n1  2015-02   361559491200  2.410397e+10  3310.303    15  2015-02  2\r\n2  2015-03   944248489600  4.292039e+10  3747.899    22  2015-03  3\r\n3  2015-04  1267737270400  6.036844e+10  4441.655    21  2015-04  4\r\n4  2015-05  1066488454400  5.332442e+10  4611.744    20  2015-05  5\r\n月度合计成交量均值: 662587413196.5035\r\n月度日均成交量均值: 32714574892.3398\r\n趋势回归: slope=4494925399.8477 se=544466562.1609 t=8.26 p=0.0000 R2=0.3259\r\n趋势回归HC1: se=706536537.5023 t=6.36 p=0.0000\r\n价格回归: alpha=-1356857262880.2925 beta=616341295.2273 se=48950453.1909 t=12.59 p=0.0000 R2=0.5293\r\n价格回归HC1: se=49443977.1273 t=12.47 p=0.0000\r\nJB stat=7.1651 p=0.0278 ; BP stat=5.9369 p=0.0148\r\nPearson r=0.7275 p=0.0000 ; Spearman rho=0.6730 p=0.0000\r\n缩尾后 Pearson r=0.7344 p=0.0000\r\nRESULT_JSON: {\"task\": \"上证综指日度成交量自然月聚合（月度合计/月度日均），描述统计、时间趋势OLS、与月末收盘价的Pearson相关及OLS回归\", \"sample_size\": 2893, \"metrics\": {\"sample_size\": 2893, \"n_months\": 143, \"sample_start\": \"2015-01-05\", \"sample_end\": \"2026-11-30\", \"n_duplicates_removed\": 0, \"n_na_rows_dropped\": 0, \"n_gaps_gt10d\": 4, \"outlier_3sigma_close\": 29, \"outlier_3sigma_volume\": 21, \"winsor_affected_close\": 58, \"winsor_affected_volume\": 58, \"mean_daily_close\": 3286.0035057034224, \"std_daily_close\": 392.3363314933892, \"median_daily_close\": 3241.733, \"min_daily_close\": 2464.363, \"max_daily_close\": 5166.35, \"mean_daily_volume\": 32751469093.36329, \"std_daily_volume\": 16602782905.607283, \"median_daily_volume\": 29220480500.0, \"min_daily_volume\": 7056912300.0, \"max_daily_volume\": 131346019500.0, \"mean_monthly_total_volume\": 662587413196.5035, \"mean_monthly_daily_volume\": 32714574892.3398, \"slope_trend\": 4494925399.847745, \"se_slope_trend\": 544466562.1608678, \"t_slope_trend\": 8.255650047651, \"p_slope_trend\": 9.790285209536577e-14, \"se_slope_trend_hc1\": 706536537.5022722, \"t_slope_trend_hc1\": 6.361915005468899, \"p_slope_trend_hc1\": 1.9925369911508288e-10, \"r2_trend\": 0.3258612550557388, \"adj_r2_trend\": 0.32108012920507034, \"f_stat_trend\": 68.15575770928002, \"f_p_trend\": 9.790285209536347e-14, \"alpha\": -1356857262880.2925, \"beta_月末收盘价\": 616341295.227348, \"se_beta_月末收盘价\": 48950453.19088966, \"t_beta_月末收盘价\": 12.591125414586712, \"p_beta_月末收盘价\": 7.803798116264372e-25, \"se_beta_月末收盘价_hc1\": 49443977.12731322, \"t_beta_月末收盘价_hc1\": 12.465447381798024, \"p_beta_月末收盘价_hc1\": 1.1522331711010233e-35, \"r2\": 0.5292726308230562, \"adj_r2\": 0.5259341388430779, \"f_stat\": 158.53643920585142, \"f_p\": 7.803798116264372e-25, \"jb_stat\": 7.165065961110814, \"jb_p\": 0.02780517900324937, \"bp_stat\": 5.936925601732601, \"bp_p\": 0.014826859873849369, \"corr_pearson\": 0.7275112582105216, \"p_pearson\": 7.803798116264278e-25, \"corr_spearman\": 0.67301126103943, \"p_spearman\": 3.3587326440857646e-20, \"corr_pearson_winsor\": 0.7344180409563875, \"p_pearson_winsor\": 1.6764915403034218e-25}, \"conclusion\": \"样本交易日数：2893 个交易日（2015-01-05 至 2026-11-30），自然月数：143 个月。\\n月度合计成交量均值：662587413196.5035 股；月度日均成交量均值：32714574892.3398 股。\\n月度合计成交量对时间趋势的斜率：4494925399.848（经典标准误 544466562.161，t=8.26，p=0.0000；HC1 稳健标准误 706536537.502，t=6.36，p=0.0000），R²=0.3259，F=68.16（p=0.0000），趋势项显著（5%水平）。\\n月度合计成交量与月末收盘价的 Pearson 相关系数：0.7275（p=0.0000，显著）；Spearman 秩相关 0.6730（p=0.0000）。\\n以月末收盘价为解释变量的 OLS：alpha=-1356857262880.292，beta=616341295.227（经典标准误 48950453.191，t=12.59，p=0.0000；HC1 标准误 49443977.127，t=12.47，p=0.0000），R²=0.5293，调整 R²=0.5259，F=158.54（p=0.0000），价格系数显著（5%水平）。\\n诊断：残差 Jarque-Bera=7.17（p=0.0278），Breusch-Pagan=5.94（p=0.0148）。\\n数据处理：按键（指数代码+日期）去重 0 条；关键变量缺失整行删除 0 行；间隔>10天缺口 4 处（未补齐，按实际交易日聚合）；3σ外观测 收盘价 29 个、成交量 21 个（未剔除）；缩尾（上下1%）影响 收盘价 58 个、成交量 58 个，缩尾后 Pearson r=0.7344（p=0.0000）。\\n说明：月度合计成交量单位为股（未换算）；标准差为样本标准差（ddof=1）；显著性水平 5%；相关关系不等于因果关系，结论仅限本样本期。\", \"missing\": \"题目未指定显著性水平，采用默认5%；未提供无风险利率等字段，本题不需要。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 9983,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:58:15+08:00",
+    "stdout_bytes": 6210,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q033_上证综指日行情.csv"
+    ],
+    "generate_duration_ms": 9983,
+    "exec_duration_ms": 5604,
+    "total_duration_ms": 16452,
+    "executed_at": "2026-12-24T18:58:21+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "108 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 108 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点结果均已产出并给出结论",
+      "evidence": [
+        "退出码0，无stderr报错，RESULT_JSON完整输出",
+        "输出样本交易日数2893、自然月数143",
+        "输出月度合计成交量均值662587413196.5与月度日均成交量均值32714574892.3",
+        "输出趋势回归斜率4494925399.848、t=8.26（HC1 t=6.36）",
+        "输出Pearson相关系数0.7275（p≈0）及价格OLS回归结果"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 865,
+      "usage": {
+        "prompt_tokens": 9383,
+        "completion_tokens": 133,
+        "total_tokens": 9516
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:58:21+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 5604,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点结果均已产出并给出结论\",\"evidence\":[\"退出码0，无stderr报错，RESULT_JSON完整输出\",\"输出样本交易日数2893、自然月数143\",\"输出月度合计成交量均值662587413196.5与月度日均成交量均值32714574892.3\",\"输出趋势回归斜率4494925399.848、t=8.26（HC1 t=6.36）\",\"输出Pearson相关系数0.7275（p≈0）及价格OLS回归结果\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点结果均已产出并给出结论",
+    "decide_duration_ms": 865,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:58:22+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：31 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:58:22+08:00",
+      "attempt_index": 1,
+      "passed_count": 31,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 0
+    }
+  }
+]

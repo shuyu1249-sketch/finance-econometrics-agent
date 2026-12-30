@@ -1,0 +1,176 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport warnings\nimport numpy as np\nimport pandas as pd\nfrom statsmodels.tsa.stattools import adfuller\n\nwarnings.filterwarnings(\"ignore\")\n\n# ---------- 1. 读取数据（容错编码） ----------\nfname = \"Q066_上证综指日收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(\"dtypes:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head())\n\n# ---------- 2. 数据质量检查 ----------\ndf[\"日期\"] = pd.to_datetime(df[\"日期\"], errors=\"coerce\")\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\nn_before = len(df)\ndf = df.dropna(subset=[\"日期\", \"收盘价\"]).copy()\nprint(f\"缺失/无法解析行剔除：{n_before - len(df)} 条\")\n\ndf = df.sort_values(\"日期\").reset_index(drop=True)\ndup = df.duplicated(subset=[\"指数代码\", \"日期\"]).sum()\nprint(f\"重复(指数代码+日期)记录数：{dup}\")\nif dup > 0:\n    df = df.drop_duplicates(subset=[\"指数代码\", \"日期\"], keep=\"first\").reset_index(drop=True)\n    print(f\"按键去重后剩余：{len(df)} 条\")\n\n# 交易日缺口检查（仅说明，不补齐）\ngap = df[\"日期\"].diff().dt.days\nprint(f\"间隔>10天的缺口数：{int((gap > 10).sum())}（停牌/长假，不补齐，按交易日序列处理）\")\n\n# 极端值检查（不剔除、不缩尾，仅说明）\nmu, sd = df[\"收盘价\"].mean(), df[\"收盘价\"].std()\nn_out = int(((df[\"收盘价\"] - mu).abs() > 3 * sd).sum())\nprint(f\"收盘价超出均值±3σ的观测数：{n_out}（不剔除、不缩尾）\")\n\n# ---------- 3. 变量构造 ----------\ndf[\"log_price\"] = np.log(df[\"收盘价\"])\ndf[\"log_ret\"] = df[\"log_price\"].diff()\nn_before = len(df)\ndf = df.dropna(subset=[\"log_ret\"]).reset_index(drop=True)\nprint(f\"对数收益率首行缺失剔除：{n_before - len(df)} 条\")\n\n# ---------- 4. 描述统计 ----------\ndesc_rows = []\nfor col in [\"收盘价\", \"log_price\", \"log_ret\"]:\n    s = df[col]\n    desc_rows.append({\n        \"变量\": col, \"样本量\": int(s.count()), \"均值\": s.mean(), \"中位数\": s.median(),\n        \"标准差\": s.std(ddof=1), \"最小值\": s.min(), \"最大值\": s.max(),\n        \"偏度\": s.skew(), \"峰度\": s.kurtosis()\n    })\ndesc = pd.DataFrame(desc_rows)\nprint(\"\\n描述统计（标准差为样本标准差 ddof=1）：\")\nprint(desc.to_string(index=False))\n\n# ---------- 5. ADF 检验 ----------\n# 含常数、无趋势；滞后阶数按 AIC 自动选择，最大 12 阶；显著性水平 1%\ndef run_adf(series, name):\n    res = adfuller(series, maxlag=12, regression=\"c\", autolag=\"AIC\")\n    stat, pval, usedlag, nobs, crit, icbest = res\n    print(f\"\\nADF[{name}]：统计量={stat:.4f}，p值={pval:.4f}，滞后阶数={usedlag}，\"\n          f\"有效样本={nobs}，AIC={icbest:.4f}\")\n    print(f\"  临界值：1%={crit['1%']:.4f}, 5%={crit['5%']:.4f}, 10%={crit['10%']:.4f}\")\n    return {\"stat\": float(stat), \"p\": float(pval), \"lag\": int(usedlag),\n            \"nobs\": int(nobs), \"aic\": float(icbest),\n            \"crit_1\": float(crit[\"1%\"]), \"crit_5\": float(crit[\"5%\"]), \"crit_10\": float(crit[\"10%\"])}\n\nadf_lp = run_adf(df[\"log_price\"], \"对数价格\")\nadf_lr = run_adf(df[\"log_ret\"], \"对数收益率\")\n\n# 补充：BIC 口径的滞后阶数（同报）\nres_bic_lp = adfuller(df[\"log_price\"], maxlag=12, regression=\"c\", autolag=\"BIC\")\nres_bic_lr = adfuller(df[\"log_ret\"], maxlag=12, regression=\"c\", autolag=\"BIC\")\nprint(f\"\\nBIC口径滞后阶数：对数价格={res_bic_lp[2]}，对数收益率={res_bic_lr[2]}\")\n\n# ---------- 6. 结论 ----------\nlp_reject = adf_lp[\"p\"] < 0.01\nlr_reject = adf_lr[\"p\"] < 0.01\n\nconclusion = \"\\n\".join([\n    f\"样本与数据：上证综指（000001.SH）日收盘价，样本期 {df['日期'].min().date()} 至 {df['日期'].max().date()}，\"\n    f\"价格观测 {len(df) + 1} 条，对数收益率有效样本 {len(df)} 条；按日期升序，按键去重 {dup} 条，\"\n    f\"缺失/无法解析剔除 {n_before - len(df)} 条（收益率首行），未缩尾、未补齐交易日缺口。\",\n    f\"描述统计：收盘价 均值={desc.loc[0,'均值']:.4f}、标准差={desc.loc[0,'标准差']:.4f}、\"\n    f\"最小={desc.loc[0,'最小值']:.4f}、最大={desc.loc[0,'最大值']:.4f}；\"\n    f\"对数价格 均值={desc.loc[1,'均值']:.4f}、标准差={desc.loc[1,'标准差']:.4f}；\"\n    f\"对数收益率 均值={desc.loc[2,'均值']:.6f}、标准差={desc.loc[2,'标准差']:.6f}、\"\n    f\"偏度={desc.loc[2,'偏度']:.4f}、峰度={desc.loc[2,'峰度']:.4f}。\",\n    f\"检验设定：ADF 检验，含常数项、无趋势项（regression='c'），滞后阶数按 AIC 自动选择，\"\n    f\"候选范围 0—12 阶，显著性水平 1%；H0：序列存在单位根（非平稳），H1：序列平稳。\",\n    f\"评分点1 对数价格：ADF 统计量={adf_lp['stat']:.4f}，滞后阶数={adf_lp['lag']}，p 值={adf_lp['p']:.4f}，\"\n    f\"有效样本={adf_lp['nobs']}，1% 临界值={adf_lp['crit_1']:.4f}；\"\n    f\"p {'<' if lp_reject else '>='} 0.01，{'拒绝' if lp_reject else '不能拒绝'}单位根原假设，\"\n    f\"对数价格{'平稳' if lp_reject else '非平稳'}。\",\n    f\"评分点2 对数收益率：ADF 统计量={adf_lr['stat']:.4f}，滞后阶数={adf_lr['lag']}，p 值={adf_lr['p']:.4f}，\"\n    f\"有效样本={adf_lr['nobs']}，1% 临界值={adf_lr['crit_1']:.4f}；\"\n    f\"p {'<' if lr_reject else '>='} 0.01，{'拒绝' if lr_reject else '不能拒绝'}单位根原假设，\"\n    f\"对数收益率{'平稳' if lr_reject else '非平稳'}。\",\n    f\"评分点3 平稳性差异与建模含义：对数价格{'平稳' if lp_reject else '非平稳'}而对数收益率\"\n    f\"{'平稳' if lr_reject else '非平稳'}，说明价格序列近似 I(1)、一阶差分后近似 I(0)；\"\n    f\"因此对价格水平直接回归存在伪回归风险，建模应先差分（或使用对数收益率），\"\n    f\"ARIMA 模型差分阶数取 d=1，均值方程在收益率序列上设定，并需检验残差自相关（Ljung-Box）\"\n    f\"与过度差分（ρ1≈-0.5）。\",\n    f\"补充：BIC 口径滞后阶数 对数价格={res_bic_lp[2]}、对数收益率={res_bic_lr[2]}（与 AIC 口径同报）。\",\n])\n\nprint(\"\\n\" + conclusion)\n\nresult = {\n    \"task\": \"对上证综指日收盘价的对数价格与对数收益率做 ADF 单位根检验（含常数无趋势，AIC 选滞后，最大12阶，1%显著性）\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": {\n        \"sample_size\": int(len(df)),\n        \"sample_start\": str(df[\"日期\"].min().date()),\n        \"sample_end\": str(df[\"日期\"].max().date()),\n        \"n_price_obs\": int(len(df) + 1),\n        \"adf_stat_log_price\": adf_lp[\"stat\"],\n        \"adf_p_log_price\": adf_lp[\"p\"],\n        \"adf_lag_log_price\": adf_lp[\"lag\"],\n        \"adf_nobs_log_price\": adf_lp[\"nobs\"],\n        \"adf_aic_log_price\": adf_lp[\"aic\"],\n        \"adf_crit1_log_price\": adf_lp[\"crit_1\"],\n        \"adf_stat_log_ret\": adf_lr[\"stat\"],\n        \"adf_p_log_ret\": adf_lr[\"p\"],\n        \"adf_lag_log_ret\": adf_lr[\"lag\"],\n        \"adf_nobs_log_ret\": adf_lr[\"nobs\"],\n        \"adf_aic_log_ret\": adf_lr[\"aic\"],\n        \"adf_crit1_log_ret\": adf_lr[\"crit_1\"],\n        \"adf_lag_bic_log_price\": int(res_bic_lp[2]),\n        \"adf_lag_bic_log_ret\": int(res_bic_lr[2]),\n        \"mean_log_ret\": float(df[\"log_ret\"].mean()),\n        \"std_log_ret\": float(df[\"log_ret\"].std(ddof=1)),\n        \"mean_log_price\": float(df[\"log_price\"].mean()),\n        \"std_log_price\": float(df[\"log_price\"].std(ddof=1)),\n        \"mean_close\": float(df[\"收盘价\"].mean()),\n        \"std_close\": float(df[\"收盘价\"].std(ddof=1)),\n        \"min_close\": float(df[\"收盘价\"].min()),\n        \"max_close\": float(df[\"收盘价\"].max()),\n        \"n_duplicates_removed\": int(dup),\n        \"n_outliers_3sigma\": int(n_out),\n        \"n_gaps_gt10d\": int((gap > 10).sum()),\n    },\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定滞后阶数上限以外的候选范围细节，已按 maxlag=12、AIC 自动选择；未提供无风险利率等字段，本题不需要。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码：utf-8\r\nshape: (2893, 4)\r\ncolumns: ['日期', '指数代码', '指数名称', '收盘价']\r\ndtypes:\r\n 日期          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 日期      0.0\r\n指数代码    0.0\r\n指数名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n前5行:\r\n            日期       指数代码    指数名称       收盘价\r\n0  2015-01-05  000001.SH  上证综合指数  3350.519\r\n1  2015-01-06  000001.SH  上证综合指数  3351.446\r\n2  2015-01-07  000001.SH  上证综合指数  3373.954\r\n3  2015-01-08  000001.SH  上证综合指数  3293.456\r\n4  2015-01-09  000001.SH  上证综合指数  3285.412\r\n缺失/无法解析行剔除：0 条\r\n重复(指数代码+日期)记录数：0\r\n间隔>10天的缺口数：4（停牌/长假，不补齐，按交易日序列处理）\r\n收盘价超出均值±3σ的观测数：29（不剔除、不缩尾）\r\n对数收益率首行缺失剔除：1 条\r\n\r\n描述统计（标准差为样本标准差 ddof=1）：\r\n       变量  样本量          均值         中位数        标准差         最小值         最大值        偏度       峰度\r\n      收盘价 2892 3285.981197 3241.523500 392.402345 2464.363000 5166.350000  0.997470 1.774177\r\nlog_price 2892    8.090661    8.083799   0.115003    7.809689    8.549922  0.570436 0.654820\r\n  log_ret 2892    0.000032    0.000503   0.012606   -0.088732    0.077550 -1.051918 8.721039\r\n\r\nADF[对数价格]：统计量=-2.9128，p值=0.0439，滞后阶数=10，有效样本=2881，AIC=-17092.7928\r\n  临界值：1%=-3.4326, 5%=-2.8625, 10%=-2.5673\r\n\r\nADF[对数收益率]：统计量=-14.5656，p值=0.0000，滞后阶数=12，有效样本=2879，AIC=-17087.5426\r\n  临界值：1%=-3.4326, 5%=-2.8625, 10%=-2.5673\r\n\r\nBIC口径滞后阶数：对数价格=0，对数收益率=0\r\n\r\n样本与数据：上证综指（000001.SH）日收盘价，样本期 2015-01-06 至 2026-11-30，价格观测 2893 条，对数收益率有效样本 2892 条；按日期升序，按键去重 0 条，缺失/无法解析剔除 1 条（收益率首行），未缩尾、未补齐交易日缺口。\r\n描述统计：收盘价 均值=3285.9812、标准差=392.4023、最小=2464.3630、最大=5166.3500；对数价格 均值=8.0907、标准差=0.1150；对数收益率 均值=0.000032、标准差=0.012606、偏度=-1.0519、峰度=8.7210。\r\n检验设定：ADF 检验，含常数项、无趋势项（regression='c'），滞后阶数按 AIC 自动选择，候选范围 0—12 阶，显著性水平 1%；H0：序列存在单位根（非平稳），H1：序列平稳。\r\n评分点1 对数价格：ADF 统计量=-2.9128，滞后阶数=10，p 值=0.0439，有效样本=2881，1% 临界值=-3.4326；p >= 0.01，不能拒绝单位根原假设，对数价格非平稳。\r\n评分点2 对数收益率：ADF 统计量=-14.5656，滞后阶数=12，p 值=0.0000，有效样本=2879，1% 临界值=-3.4326；p < 0.01，拒绝单位根原假设，对数收益率平稳。\r\n评分点3 平稳性差异与建模含义：对数价格非平稳而对数收益率平稳，说明价格序列近似 I(1)、一阶差分后近似 I(0)；因此对价格水平直接回归存在伪回归风险，建模应先差分（或使用对数收益率），ARIMA 模型差分阶数取 d=1，均值方程在收益率序列上设定，并需检验残差自相关（Ljung-Box）与过度差分（ρ1≈-0.5）。\r\n补充：BIC 口径滞后阶数 对数价格=0、对数收益率=0（与 AIC 口径同报）。\r\nRESULT_JSON: {\"task\": \"对上证综指日收盘价的对数价格与对数收益率做 ADF 单位根检验（含常数无趋势，AIC 选滞后，最大12阶，1%显著性）\", \"sample_size\": 2892, \"metrics\": {\"sample_size\": 2892, \"sample_start\": \"2015-01-06\", \"sample_end\": \"2026-11-30\", \"n_price_obs\": 2893, \"adf_stat_log_price\": -2.91275134513492, \"adf_p_log_price\": 0.043885156191787886, \"adf_lag_log_price\": 10, \"adf_nobs_log_price\": 2881, \"adf_aic_log_price\": -17092.792840519232, \"adf_crit1_log_price\": -3.432621827844222, \"adf_stat_log_ret\": -14.56564804390423, \"adf_p_log_ret\": 4.716817505348813e-27, \"adf_lag_log_ret\": 12, \"adf_nobs_log_ret\": 2879, \"adf_aic_log_ret\": -17087.542571403363, \"adf_crit1_log_ret\": -3.432623407460943, \"adf_lag_bic_log_price\": 0, \"adf_lag_bic_log_ret\": 0, \"mean_log_ret\": 3.1915502284593585e-05, \"std_log_ret\": 0.012605957419441967, \"mean_log_price\": 8.090660843791017, \"std_log_price\": 0.115002501122578, \"mean_close\": 3285.981197441217, \"std_close\": 392.4023452726901, \"min_close\": 2464.363, \"max_close\": 5166.35, \"n_duplicates_removed\": 0, \"n_outliers_3sigma\": 29, \"n_gaps_gt10d\": 4}, \"conclusion\": \"样本与数据：上证综指（000001.SH）日收盘价，样本期 2015-01-06 至 2026-11-30，价格观测 2893 条，对数收益率有效样本 2892 条；按日期升序，按键去重 0 条，缺失/无法解析剔除 1 条（收益率首行），未缩尾、未补齐交易日缺口。\\n描述统计：收盘价 均值=3285.9812、标准差=392.4023、最小=2464.3630、最大=5166.3500；对数价格 均值=8.0907、标准差=0.1150；对数收益率 均值=0.000032、标准差=0.012606、偏度=-1.0519、峰度=8.7210。\\n检验设定：ADF 检验，含常数项、无趋势项（regression='c'），滞后阶数按 AIC 自动选择，候选范围 0—12 阶，显著性水平 1%；H0：序列存在单位根（非平稳），H1：序列平稳。\\n评分点1 对数价格：ADF 统计量=-2.9128，滞后阶数=10，p 值=0.0439，有效样本=2881，1% 临界值=-3.4326；p >= 0.01，不能拒绝单位根原假设，对数价格非平稳。\\n评分点2 对数收益率：ADF 统计量=-14.5656，滞后阶数=12，p 值=0.0000，有效样本=2879，1% 临界值=-3.4326；p < 0.01，拒绝单位根原假设，对数收益率平稳。\\n评分点3 平稳性差异与建模含义：对数价格非平稳而对数收益率平稳，说明价格序列近似 I(1)、一阶差分后近似 I(0)；因此对价格水平直接回归存在伪回归风险，建模应先差分（或使用对数收益率），ARIMA 模型差分阶数取 d=1，均值方程在收益率序列上设定，并需检验残差自相关（Ljung-Box）与过度差分（ρ1≈-0.5）。\\n补充：BIC 口径滞后阶数 对数价格=0、对数收益率=0（与 AIC 口径同报）。\", \"missing\": \"题目未指定滞后阶数上限以外的候选范围细节，已按 maxlag=12、AIC 自动选择；未提供无风险利率等字段，本题不需要。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 7573,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:02:51+08:00",
+    "stdout_bytes": 6512,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q066_上证综指日收盘价.csv"
+    ],
+    "generate_duration_ms": 7573,
+    "exec_duration_ms": 3580,
+    "total_duration_ms": 12472,
+    "executed_at": "2026-12-24T19:02:54+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、statsmodels、warnings",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "54 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 54 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，两个序列的ADF统计量、滞后阶数、p值及平稳性差异与建模含义均已输出。",
+      "evidence": [
+        "退出码0，stderr为空，数据读取与描述统计正常输出",
+        "对数价格ADF：统计量=-2.9128，滞后阶数=10，p值=0.0439，1%水平不能拒绝单位根",
+        "对数收益率ADF：统计量=-14.5656，滞后阶数=12，p值=0.0000，1%水平拒绝单位根",
+        "结论段给出I(1)/I(0)差异、伪回归风险与ARIMA d=1等建模含义",
+        "检验设定明确含常数无趋势、AIC选滞后、maxlag=12、1%显著性及H0/H1"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1319,
+      "usage": {
+        "prompt_tokens": 7935,
+        "completion_tokens": 188,
+        "total_tokens": 8123
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:02:54+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 3580,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，两个序列的ADF统计量、滞后阶数、p值及平稳性差异与建模含义均已输出。\",\"evidence\":[\"退出码0，stderr为空，数据读取与描述统计正常输出\",\"对数价格ADF：统计量=-2.9128，滞后阶数=10，p值=0.0439，1%水平不能拒绝单位根\",\"对数收益率ADF：统计量=-14.5656，滞后阶数=12，p值=0.0000，1%水平拒绝单位根\",\"结论段给出I(1)/I(0)差异、伪回归风险与ARIMA d=1等建模含义\",\"检验设定明确含常数无趋势、AIC选滞后、maxlag=12、1%显著性及H0/H1\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，两个序列的ADF统计量、滞后阶数、p值及平稳性差异与建模含义均已输出。",
+    "decide_duration_ms": 1319,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:02:56+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [
+          "adf"
+        ],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:02:56+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：23 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:02:56+08:00",
+      "attempt_index": 1,
+      "passed_count": 23,
+      "failed_count": 0,
+      "partial_count": 0,
+      "unverifiable_count": 0
+    }
+  }
+]

@@ -1,0 +1,30 @@
+样本期：2015-02~2026-11，股票数：30，有效样本量：4186。
+模型设定：turnover_it = α_i + β1·ln_float_it + β2·excess_mkt_it + ε_it（个体固定效应，按个股聚类稳健标准误）。
+1. Hausman 统计量：44.2082，df=2，p 值：0.0。
+2. 固定效应模型主要系数：ln_float 系数=-0.005，excess_mkt 系数=0.004。
+3. 按个股聚类稳健 t 值：ln_float t=-3.33（p=0.0009，显著）；excess_mkt t=3.25（p=0.0011，显著）。
+4. 固定效应与随机效应选择：Hausman p=0.0，拒绝随机效应，选择固定效应模型。
+R²：FE=0.0685，RE=0.0598。
+
+关键指标（结构化结果）：
+sample_size：4186
+n_stocks：30
+sample_start：2015-02
+sample_end：2026-11
+hausman_stat：44.2082
+hausman_df：2
+hausman_p：0
+r2_fe：0.0685
+r2_re：0.0598
+mean_turnover：0.0073
+std_turnover：0.0071
+mean_ln_float：23.1662
+mean_excess_mkt：-0.0005
+beta_ln_float：-0.005
+se_beta_ln_float：0.002
+t_beta_ln_float：-3.33
+p_beta_ln_float：0.0009
+beta_excess_mkt：0.004
+se_beta_excess_mkt：0.001
+t_beta_excess_mkt：3.25
+p_beta_excess_mkt：0.0011

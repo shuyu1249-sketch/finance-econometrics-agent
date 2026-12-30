@@ -1,0 +1,1536 @@
+{
+  "meta": {
+    "name": "金融计量 AI Agent 任务执行规则",
+    "version": "2.0",
+    "source": "《金融计量 AI Agent 任务执行规则 V2.0》（第十一章 11.3 需开发实现清单）",
+    "scope": "金融计量学课程口径；所有统计量必须 Python 实算，禁止模型口算或编造",
+    "markers": {
+      "course": "【课程依据】以课件口径为准",
+      "design": "【机制设计】工程执行机制",
+      "develop": "【需开发实现】必须由代码/配置落地",
+      "forbid": "【禁止】行为红线"
+    }
+  },
+  "process": [
+    {
+      "step": 1,
+      "key": "identify",
+      "name": "任务识别",
+      "chapter": "第三章",
+      "output": "结构化识别结果（任务类型/数据结构/因变量类型/事件与政策/内生性/待澄清项）"
+    },
+    {
+      "step": 2,
+      "key": "plan",
+      "name": "任务规划",
+      "chapter": "第四章",
+      "output": "执行计划（实质目标/数据充分性/方法初定/子任务顺序/中间结果/就绪检查）"
+    },
+    {
+      "step": 3,
+      "key": "data",
+      "name": "数据处理",
+      "chapter": "第五章",
+      "output": "数据质量报告与清洗口径（读取容错/六项检查/分级处理/变量构造）"
+    },
+    {
+      "step": 4,
+      "key": "method",
+      "name": "方法确定",
+      "chapter": "第六章",
+      "output": "方法与参数清单（方法族/前提核对/降级路径/参数来源）"
+    },
+    {
+      "step": 5,
+      "key": "code",
+      "name": "代码执行",
+      "chapter": "第七章",
+      "output": "真实计算结果（分步执行/中间结果落盘/四级成功标准）"
+    },
+    {
+      "step": 6,
+      "key": "check",
+      "name": "检查纠错",
+      "chapter": "第八章",
+      "output": "通过机器核对与课程特定检查的结果；未通过则按错误分类修正"
+    },
+    {
+      "step": 7,
+      "key": "output",
+      "name": "结果输出",
+      "chapter": "第九章",
+      "output": "按任务类型组织的最终答复（必需要素 + 声明）"
+    },
+    {
+      "step": 8,
+      "key": "terminate",
+      "name": "终止判定",
+      "chapter": "第十章",
+      "output": "正常终止或异常终止结论（含已完成步骤、停止环节、证据、建议）"
+    }
+  ],
+  "success_levels": [
+    {
+      "level": "L1",
+      "name": "生成成功",
+      "meaning": "拿到可运行代码",
+      "enough": false
+    },
+    {
+      "level": "L2",
+      "name": "执行成功",
+      "meaning": "exit_code=0 且无超时",
+      "enough": false
+    },
+    {
+      "level": "L3",
+      "name": "结果正确",
+      "meaning": "机器核对 + 独立复算通过",
+      "enough": false
+    },
+    {
+      "level": "L4",
+      "name": "解释合理",
+      "meaning": "结论与计算结果一致、覆盖题目要求",
+      "enough": true
+    }
+  ],
+  "task_types": [
+    {
+      "code": "T1",
+      "name": "理论解释",
+      "triggers": [
+        "解释一下",
+        "含义是什么",
+        "概念",
+        "区别",
+        "原理",
+        "为什么",
+        "是什么",
+        "简述",
+        "说明一下理论"
+      ],
+      "full_plan": false,
+      "must_have": [
+        "概念界定",
+        "机制说明",
+        "与相近概念的区别"
+      ],
+      "metrics_expected": false
+    },
+    {
+      "code": "T2",
+      "name": "公式推导",
+      "triggers": [
+        "推导",
+        "证明",
+        "公式",
+        "写出方程",
+        "期望和方差",
+        "展开"
+      ],
+      "full_plan": false,
+      "must_have": [
+        "目标公式",
+        "推导步骤",
+        "每步依据"
+      ],
+      "metrics_expected": false
+    },
+    {
+      "code": "T3",
+      "name": "统计计算",
+      "triggers": [
+        "计算",
+        "求",
+        "算出",
+        "数值",
+        "结果是多少",
+        "多少"
+      ],
+      "full_plan": true,
+      "must_have": [
+        "数值结果",
+        "所用公式与参数",
+        "样本量"
+      ],
+      "metrics_expected": true
+    },
+    {
+      "code": "T4",
+      "name": "数据处理",
+      "triggers": [
+        "清洗",
+        "整理",
+        "合并",
+        "去重",
+        "缺失值处理",
+        "缩尾",
+        "winsor",
+        "构造变量",
+        "生成变量",
+        "转换数据"
+      ],
+      "full_plan": true,
+      "must_have": [
+        "处理动作清单",
+        "清洗前后规模对比",
+        "质量报告"
+      ],
+      "metrics_expected": false
+    },
+    {
+      "code": "T5",
+      "name": "描述统计与检验",
+      "triggers": [
+        "描述性统计",
+        "描述统计",
+        "均值",
+        "中位数",
+        "标准差",
+        "偏度",
+        "峰度",
+        "相关系数",
+        "相关矩阵",
+        "t检验",
+        "t 检验",
+        "正态性",
+        "jarque",
+        "单位根检验"
+      ],
+      "full_plan": true,
+      "must_have": [
+        "描述统计表",
+        "检验统计量与 p 值",
+        "结论"
+      ],
+      "metrics_expected": true
+    },
+    {
+      "code": "T6",
+      "name": "模型估计",
+      "triggers": [
+        "回归",
+        "ols",
+        "估计",
+        "系数",
+        "固定效应",
+        "随机效应",
+        "hausman",
+        "工具变量",
+        "2sls",
+        "iv",
+        "did",
+        "双重差分",
+        "psm",
+        "garch",
+        "arima",
+        "var",
+        "logit",
+        "probit",
+        "tobit",
+        "pca",
+        "因子分析",
+        "事件研究",
+        "capm",
+        "fama"
+      ],
+      "full_plan": true,
+      "must_have": [
+        "模型设定",
+        "估计方法",
+        "回归表（课程格式）",
+        "诊断结果",
+        "经济解释"
+      ],
+      "metrics_expected": true
+    },
+    {
+      "code": "T7",
+      "name": "结果解释",
+      "triggers": [
+        "解释结果",
+        "怎么解读",
+        "经济含义",
+        "如何理解",
+        "说明了什么",
+        "评价结果"
+      ],
+      "full_plan": true,
+      "must_have": [
+        "对给定结果的解读",
+        "与课程框架的对照",
+        "注意事项"
+      ],
+      "metrics_expected": false
+    },
+    {
+      "code": "T8",
+      "name": "风险指标",
+      "triggers": [
+        "波动率",
+        "volatility",
+        "var",
+        "在险价值",
+        "风险价值",
+        "特质波动",
+        "夏普",
+        "sharpe",
+        "最大回撤",
+        "风险指标",
+        "下行风险",
+        "系统性风险"
+      ],
+      "full_plan": true,
+      "must_have": [
+        "指标数值",
+        "口径与参数",
+        "回测或合理性说明"
+      ],
+      "metrics_expected": true
+    },
+    {
+      "code": "T9",
+      "name": "综合任务",
+      "triggers": [
+        "综合",
+        "完整分析",
+        "全流程",
+        "多步",
+        "依次",
+        "并给出结论",
+        "多个小问",
+        "第（1）",
+        "第(1)",
+        "（1）",
+        "(1)"
+      ],
+      "full_plan": true,
+      "must_have": [
+        "各子任务对应要素",
+        "分析思路与方法选择理由"
+      ],
+      "metrics_expected": true
+    }
+  ],
+  "conditions": {
+    "data_structure": {
+      "panel": [
+        "面板",
+        "个体固定效应",
+        "企业固定效应",
+        "年度固定效应",
+        "个体层聚类",
+        "短面板",
+        "平衡面板"
+      ],
+      "timeseries": [
+        "时间序列",
+        "日频",
+        "月频",
+        "季度",
+        "年度数据",
+        "arima",
+        "garch",
+        "adf",
+        "单位根",
+        "自相关",
+        "arch",
+        "var模型"
+      ],
+      "cross_section": [
+        "截面",
+        "横截面",
+        "同一时点",
+        "股票样本",
+        "公司样本",
+        "cross-section"
+      ],
+      "pooled": [
+        "混合",
+        "池化",
+        "pooled"
+      ]
+    },
+    "dependent_type": {
+      "binary": [
+        "二值",
+        "是否",
+        "0-1",
+        "logit",
+        "probit",
+        "违约与否",
+        "发生与否"
+      ],
+      "censored": [
+        "删失",
+        "tobit",
+        "截断"
+      ],
+      "multi": [
+        "多分类",
+        "多项",
+        "mlogit",
+        "multinomial"
+      ],
+      "count": [
+        "计数",
+        "泊松",
+        "poisson",
+        "次数"
+      ],
+      "ordered": [
+        "有序",
+        "ologit",
+        "ordered"
+      ],
+      "continuous": [
+        "连续",
+        "收益率",
+        "价格",
+        "规模",
+        "市值"
+      ]
+    },
+    "blocking": [
+      {
+        "key": "no_data",
+        "label": "要求做数据分析但没有任何数据文件",
+        "ask": "请上传需要分析的数据文件（CSV/Excel），或说明改用纯理论回答"
+      },
+      {
+        "key": "no_dependent",
+        "label": "要求估计模型但无法确定因变量",
+        "ask": "请指明因变量（被解释变量）是哪一列或哪个指标"
+      },
+      {
+        "key": "no_event_date",
+        "label": "要求事件研究但无法确定事件日/事件窗",
+        "ask": "请提供事件日（公告日）以及事件窗范围，或确认采用默认事件窗 (−5,10)"
+      },
+      {
+        "key": "no_panel_keys",
+        "label": "要求面板模型但无法确定个体与时间标识",
+        "ask": "请指明个体标识列（如股票代码/公司ID）与时间标识列（如年份/月份）"
+      }
+    ]
+  },
+  "defaults": [
+    {
+      "key": "winsorize",
+      "value": "上下各 1%",
+      "rule": "仅对连续变量缩尾；必须在输出中声明比例与影响观测数",
+      "chapter": "表3-3 / 5.4"
+    },
+    {
+      "key": "significance",
+      "value": "0.05",
+      "rule": "三星标注：*** p<0.01、** p<0.05、* p<0.1；题目另有要求以题目为准",
+      "chapter": "表3-3"
+    },
+    {
+      "key": "event_window",
+      "value": "(-5, 10)",
+      "rule": "事件窗默认 (−5,+10) 交易日；估计窗约 200 个交易日且止于事件日前第 10 个交易日",
+      "chapter": "表3-3 / 6.5"
+    },
+    {
+      "key": "event_model",
+      "value": "市场模型",
+      "rule": "默认市场模型估计正常收益；若市场因子缺失则改用均值调整模型并声明",
+      "chapter": "表3-3"
+    },
+    {
+      "key": "adf",
+      "value": "含常数、无趋势",
+      "rule": "ADF 默认含常数项不含趋势项；若序列明显有趋势需说明并加趋势项",
+      "chapter": "表3-3"
+    },
+    {
+      "key": "garch_order",
+      "value": "GARCH(1,1)",
+      "rule": "波动率模型从 GARCH(1,1) 起步；参数不显著或残差未通过检验再考虑扩展",
+      "chapter": "表3-3 / 6.8"
+    },
+    {
+      "key": "arch_lm",
+      "value": "q=5 与 q=10 同报",
+      "rule": "ARCH-LM 检验同时报告滞后 5 阶与 10 阶",
+      "chapter": "表3-3"
+    },
+    {
+      "key": "order_selection",
+      "value": "AIC 与 BIC 同报",
+      "rule": "阶数选择同时报告 AIC 与 BIC；冲突时解释：偏重解释用 BIC、偏重预测用 AIC",
+      "chapter": "表3-3"
+    },
+    {
+      "key": "panel_cluster",
+      "value": "至少个体层聚类",
+      "rule": "面板模型标准误至少按个体层聚类；能双向聚类时说明选择",
+      "chapter": "表3-3 / 6.3"
+    },
+    {
+      "key": "missing",
+      "value": "分级处理并声明",
+      "rule": "禁止静默丢行；关键变量不得用均值填充且不声明；剔除规模必须报告",
+      "chapter": "5.4"
+    },
+    {
+      "key": "duplicates",
+      "value": "按键去重并留痕",
+      "rule": "重复记录按键（如 code+date）去重，保留规则与条数必须写入质量报告",
+      "chapter": "5.3"
+    },
+    {
+      "key": "encoding",
+      "value": "utf-8 → gbk → gb18030 依次尝试",
+      "rule": "读取失败按备选编码/分隔符依次重试；仍失败则停止并报告",
+      "chapter": "5.1"
+    },
+    {
+      "key": "seed",
+      "value": "固定随机种子",
+      "rule": "涉及抽样/ bootstrap / 模拟时必须设置随机种子并在代码中显式写出",
+      "chapter": "7.2"
+    }
+  ],
+  "methods": [
+    {
+      "key": "descriptive",
+      "label": "统计基础与描述统计",
+      "chapter": "第二章 统计基础 / 第五章 数据",
+      "family": "descriptive",
+      "triggers": [
+        "描述性统计",
+        "描述统计",
+        "均值",
+        "中位数",
+        "标准差",
+        "偏度",
+        "峰度",
+        "相关系数",
+        "相关矩阵",
+        "分布"
+      ],
+      "preconditions": [
+        "数值列可转换为数值类型",
+        "样本量 > 0",
+        "时间序列需先按时间排序"
+      ],
+      "params": [
+        "统计量清单（均值/中位数/标准差/最值/偏度/峰度）",
+        "标准差口径（样本 ddof=1 / 总体 ddof=0）",
+        "相关系数类型（Pearson/Spearman）"
+      ],
+      "steps": [
+        "读取并输出结构摘要",
+        "六项质量检查",
+        "按口径计算描述统计",
+        "相关矩阵与显著性",
+        "结论与异常说明"
+      ],
+      "libraries": [
+        "pandas",
+        "numpy",
+        "scipy"
+      ],
+      "diagnostics": [
+        "标准差口径标注",
+        "缺失与异常值说明"
+      ],
+      "common_errors": [
+        "样本/总体标准差混用",
+        "对含缺失列直接算均值不声明",
+        "相关系数矩阵与变量顺序错位"
+      ],
+      "degradation": [
+        "非数值列无法转换时剔除并报告",
+        "样本量过小时只报告计数与缺失，不做推断"
+      ]
+    },
+    {
+      "key": "ols",
+      "label": "横截面 OLS 与内生性",
+      "chapter": "第三章 横截面回归 / 第六章 6.2",
+      "family": "capm",
+      "triggers": [
+        "ols",
+        "回归",
+        "最小二乘",
+        "多元回归",
+        "控制变量",
+        "vif",
+        "异方差",
+        "稳健标准误",
+        "内生性"
+      ],
+      "preconditions": [
+        "因变量连续且可观测",
+        "解释变量无完全共线",
+        "样本量大于参数个数",
+        "误差项与解释变量不相关（否则需 IV/面板）"
+      ],
+      "params": [
+        "是否含常数项",
+        "标准误类型（经典 / HC1 稳健）",
+        "控制变量集合",
+        "是否聚类"
+      ],
+      "steps": [
+        "设定方程",
+        "描述统计与相关矩阵",
+        "估计 OLS 并同时报告经典与 HC1 标准误",
+        "VIF 与残差诊断",
+        "经济解释"
+      ],
+      "libraries": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "diagnostics": [
+        "VIF",
+        "残差正态/异方差",
+        "R² 与调整 R²",
+        "t = 系数/标准误 一致性"
+      ],
+      "common_errors": [
+        "遗漏变量偏误却直接作因果解释",
+        "只报经典标准误不报稳健标准误",
+        "二次项只放平方项不放一次项",
+        "虚拟变量未留基准组导致完全共线"
+      ],
+      "degradation": [
+        "存在内生性疑点且无工具变量 → 明确声明只能作相关分析",
+        "完全共线 → 剔除冗余项并声明"
+      ]
+    },
+    {
+      "key": "iv",
+      "label": "工具变量与 2SLS",
+      "chapter": "第四章 IV/2SLS",
+      "family": "panel",
+      "triggers": [
+        "工具变量",
+        "2sls",
+        "两阶段",
+        "iv估计",
+        "内生变量",
+        "过度识别",
+        "弱工具"
+      ],
+      "preconditions": [
+        "存在与内生变量相关、与误差不相关的工具变量",
+        "工具变量数 ≥ 内生变量数",
+        "第一阶段可识别"
+      ],
+      "params": [
+        "内生变量与工具变量清单",
+        "是否报告第一阶段 F",
+        "过度识别检验（工具数>内生数时）"
+      ],
+      "steps": [
+        "说明内生性来源",
+        "第一阶段回归并报告 F 统计量",
+        "第二阶段 2SLS 估计",
+        "Hausman/残差法检验内生性",
+        "过度识别检验",
+        "解释与局限"
+      ],
+      "libraries": [
+        "linearmodels",
+        "statsmodels"
+      ],
+      "diagnostics": [
+        "第一阶段 F（弱工具警示）",
+        "Hausman 内生性检验",
+        "Sargan/J 过度识别检验"
+      ],
+      "common_errors": [
+        "把未拒绝内生性检验当成无内生性",
+        "弱工具仍强行使用",
+        "只报第二阶段不报第一阶段"
+      ],
+      "degradation": [
+        "无合格工具变量 → 停止 IV 路径，改为 OLS 并声明相关非因果"
+      ]
+    },
+    {
+      "key": "panel",
+      "label": "面板数据模型",
+      "chapter": "第五章 面板 / 第六章 6.3",
+      "family": "panel",
+      "triggers": [
+        "面板",
+        "固定效应",
+        "随机效应",
+        "hausman",
+        "个体效应",
+        "双向固定",
+        "聚类标准误"
+      ],
+      "preconditions": [
+        "存在个体与时间两个维度标识",
+        "面板结构可识别（每单位多期）",
+        "因变量与解释变量在个体内可变"
+      ],
+      "params": [
+        "FE / RE 选择依据（Hausman）",
+        "是否双向固定效应",
+        "聚类层级（至少个体层）"
+      ],
+      "steps": [
+        "构建面板索引",
+        "混合 OLS 与 BP 检验",
+        "Hausman 检验选择 FE/RE",
+        "估计并聚类标准误",
+        "诊断与解释"
+      ],
+      "libraries": [
+        "linearmodels",
+        "statsmodels"
+      ],
+      "diagnostics": [
+        "Hausman p 值",
+        "个体/时间效应显著性",
+        "聚类稳健标准误",
+        "被吸收的不随时间变化变量"
+      ],
+      "common_errors": [
+        "不聚类直接报普通标准误",
+        "把不随时间变化变量放进 FE 后不解释被吸收",
+        "Hausman 未做就随意选 FE/RE"
+      ],
+      "degradation": [
+        "无法识别面板结构 → 改用混合回归并声明",
+        "RE 前提不满足 → FE"
+      ]
+    },
+    {
+      "key": "policy",
+      "label": "政策评估（DID / PSM / 合成控制）",
+      "chapter": "第五章 / 第六章 6.4 / 第十章",
+      "family": "panel",
+      "triggers": [
+        "did",
+        "双重差分",
+        "政策评估",
+        "处理组",
+        "对照组",
+        "psm",
+        "倾向得分",
+        "合成控制",
+        "平行趋势",
+        "安慰剂"
+      ],
+      "preconditions": [
+        "存在处理组与对照组",
+        "政策前后至少各一期",
+        "DID 需平行趋势",
+        "PSM 需可观测协变量与共同支撑"
+      ],
+      "params": [
+        "处理变量与政策时点",
+        "协变量清单",
+        "匹配方法（最近邻/半径）",
+        "事件窗"
+      ],
+      "steps": [
+        "定义处理组与政策期",
+        "平行趋势检验",
+        "DID 估计（个体与时间固定效应）",
+        "安慰剂/稳健性",
+        "PSM 平衡性检验（若用 PSM）",
+        "解释"
+      ],
+      "libraries": [
+        "linearmodels",
+        "statsmodels",
+        "scipy"
+      ],
+      "diagnostics": [
+        "平行趋势",
+        "安慰剂检验",
+        "PSM 平衡性",
+        "聚类标准误"
+      ],
+      "common_errors": [
+        "不做平行趋势直接 DID",
+        "PSM 不做平衡性检验",
+        "多期 DID 直接套用两期公式",
+        "合成控制不做安慰剂"
+      ],
+      "degradation": [
+        "平行趋势明显不成立 → 停止因果解释，改为相关分析或改合成控制",
+        "样本无对照组 → 停止 DID"
+      ]
+    },
+    {
+      "key": "event",
+      "label": "事件研究",
+      "chapter": "第三章 / 第七章 事件研究",
+      "family": "event_study",
+      "triggers": [
+        "事件研究",
+        "事件窗",
+        "car",
+        "异常收益",
+        "公告日",
+        "估计窗",
+        "累计异常收益"
+      ],
+      "preconditions": [
+        "可确定事件日",
+        "估计窗与事件窗不重叠",
+        "有市场收益或可用均值调整"
+      ],
+      "params": [
+        "事件窗（默认 −5,10）",
+        "估计窗（约 200 交易日，止于 −10）",
+        "正常收益模型（默认市场模型）"
+      ],
+      "steps": [
+        "确定事件日与窗口",
+        "估计窗估计正常收益参数",
+        "计算 AR 与 CAR",
+        "显著性检验",
+        "按 −3/+2/+T 框架解释"
+      ],
+      "libraries": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "diagnostics": [
+        "AR 形态",
+        "CAR 显著性",
+        "窗口重叠与事件聚集"
+      ],
+      "common_errors": [
+        "估计窗与事件窗重叠",
+        "把 CAR 显著性当成长期效应",
+        "宏观事件/重叠事件仍作因果解释"
+      ],
+      "degradation": [
+        "无法确定事件日 → 阻塞，向用户提问",
+        "事件重叠严重 → 只能作相关描述"
+      ]
+    },
+    {
+      "key": "factor",
+      "label": "资产定价与因子模型",
+      "chapter": "第六章 资产定价",
+      "family": "factor_model",
+      "triggers": [
+        "capm",
+        "fama",
+        "三因子",
+        "五因子",
+        "因子模型",
+        "alpha",
+        "beta",
+        "grs",
+        "组合排序"
+      ],
+      "preconditions": [
+        "收益率与因子数据同频同期间",
+        "无风险利率可得（或声明替代）",
+        "时间序列足够长"
+      ],
+      "params": [
+        "因子集合",
+        "是否 Newey-West 调整",
+        "组合构建方式（若做组合排序）"
+      ],
+      "steps": [
+        "构造超额收益",
+        "时间序列回归估计 alpha/beta",
+        "GRS 检验（多组合时）",
+        "解释 alpha 与经济含义"
+      ],
+      "libraries": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "diagnostics": [
+        "alpha 显著性",
+        "R²",
+        "残差自相关"
+      ],
+      "common_errors": [
+        "用价格水平代替收益率",
+        "未构造超额收益直接回归",
+        "把样本内 alpha 当可交易收益"
+      ],
+      "degradation": [
+        "无无风险利率 → 用 0 或短端利率并声明",
+        "样本过短 → 只报告描述性结果"
+      ]
+    },
+    {
+      "key": "limited",
+      "label": "受限因变量模型",
+      "chapter": "第九章 受限因变量",
+      "family": "panel",
+      "triggers": [
+        "logit",
+        "probit",
+        "tobit",
+        "二值",
+        "删失",
+        "截断",
+        "计数模型",
+        "泊松",
+        "多项logit",
+        "有序"
+      ],
+      "preconditions": [
+        "因变量类型明确（二值/删失/截断/多类/计数/有序）",
+        "样本量足够",
+        "解释变量无完全共线"
+      ],
+      "params": [
+        "模型类型",
+        "边际效应类型（Tobit 三种边际效应需说明）",
+        "是否聚类"
+      ],
+      "steps": [
+        "确认因变量类型",
+        "估计 MLE 模型",
+        "Wald/LR/LM 检验与伪 R²",
+        "边际效应",
+        "解释"
+      ],
+      "libraries": [
+        "statsmodels"
+      ],
+      "diagnostics": [
+        "Wald/LR/LM",
+        "伪 R²",
+        "预测概率范围"
+      ],
+      "common_errors": [
+        "默认用 LPM 代替 logit/probit",
+        "Tobit 边际效应混用",
+        "把系数直接当边际效应解释"
+      ],
+      "degradation": [
+        "样本量不足 → 简化模型并声明",
+        "完全分离 → 停止并报告"
+      ]
+    },
+    {
+      "key": "pca",
+      "label": "估计方法与降维",
+      "chapter": "第十一章 估计与降维",
+      "family": "factor_model",
+      "triggers": [
+        "pca",
+        "主成分",
+        "降维",
+        "因子分析",
+        "kmo",
+        "bartlett",
+        "特征值"
+      ],
+      "preconditions": [
+        "变量需标准化",
+        "KMO ≥ 0.5 且 Bartlett 显著",
+        "样本量与变量比合理"
+      ],
+      "params": [
+        "是否标准化",
+        "保留主成分个数规则（特征值>1 且累计贡献≥80%）"
+      ],
+      "steps": [
+        "标准化",
+        "KMO/Bartlett 检验",
+        "主成分提取",
+        "载荷矩阵与解释",
+        "累计贡献说明"
+      ],
+      "libraries": [
+        "sklearn",
+        "factor_analyzer",
+        "pandas"
+      ],
+      "diagnostics": [
+        "KMO",
+        "Bartlett p",
+        "累计方差贡献"
+      ],
+      "common_errors": [
+        "不标准化直接 PCA",
+        "KMO<0.5 仍强行使用",
+        "按默认保留全部主成分不解释"
+      ],
+      "degradation": [
+        "KMO<0.5 → 停止降维并说明不适合"
+      ]
+    },
+    {
+      "key": "timeseries",
+      "label": "时间序列均值方程",
+      "chapter": "第十二/十三章 ARIMA / VAR",
+      "family": "timeseries",
+      "triggers": [
+        "arima",
+        "arma",
+        "ar模型",
+        "ma模型",
+        "单位根",
+        "adf",
+        "协整",
+        "var模型",
+        "格兰杰",
+        "脉冲响应",
+        "irf",
+        "预测"
+      ],
+      "preconditions": [
+        "时间序列按时间排序且连续",
+        "平稳性或协整关系成立",
+        "样本量足够估计阶数"
+      ],
+      "params": [
+        "差分阶数 d",
+        "AR/MA 阶数（AIC+BIC 同报）",
+        "VAR 滞后阶与 Cholesky 顺序"
+      ],
+      "steps": [
+        "时序图与 ADF 检验",
+        "定阶（ACF/PACF + AIC/BIC）",
+        "估计 ARIMA/VAR",
+        "残差白噪声检验",
+        "预测或 IRF/FEVD",
+        "解释"
+      ],
+      "libraries": [
+        "statsmodels",
+        "pandas"
+      ],
+      "diagnostics": [
+        "ADF p",
+        "Ljung-Box",
+        "过度差分（ρ1≈−0.5）",
+        "VAR 特征根在单位圆内"
+      ],
+      "common_errors": [
+        "伪回归：不检验平稳性直接回归",
+        "过度差分",
+        "VAR 不说明 Cholesky 顺序",
+        "把格兰杰因果当真实因果"
+      ],
+      "degradation": [
+        "不平稳且无协整 → 差分后建模并声明",
+        "样本过短 → 只做描述与单变量模型"
+      ]
+    },
+    {
+      "key": "volatility",
+      "label": "波动率与风险指标",
+      "chapter": "第十四章 波动率 / VaR",
+      "family": "timeseries",
+      "triggers": [
+        "garch",
+        "arch",
+        "在险价值",
+        "风险价值",
+        "egarch",
+        "gjr",
+        "arch-lm"
+      ],
+      "preconditions": [
+        "收益率序列平稳",
+        "存在 ARCH 效应（ARCH-LM）",
+        "样本量足够估计波动率模型"
+      ],
+      "params": [
+        "均值方程设定",
+        "分布假设（正态/t 分布）",
+        "GARCH 阶数（默认 1,1）",
+        "VaR 置信水平与持有期"
+      ],
+      "steps": [
+        "收益率构造与描述",
+        "ARCH-LM(q=5,10)",
+        "GARCH(1,1) 估计与平稳性检查",
+        "杠杆效应（EGARCH/GJR）",
+        "VaR 计算与回测",
+        "解释"
+      ],
+      "libraries": [
+        "arch",
+        "statsmodels",
+        "scipy"
+      ],
+      "diagnostics": [
+        "α+β<1",
+        "参数非负",
+        "标准化残差检验",
+        "VaR 回测失败率"
+      ],
+      "common_errors": [
+        "三种波动率口径混用（历史/隐含/GARCH）",
+        "忽略厚尾直接用正态 VaR",
+        "EGARCH 与 GJR 杠杆符号解释相反"
+      ],
+      "degradation": [
+        "无 ARCH 效应 → 用历史波动率并声明",
+        "VaR 回测不通过 → 报告失败率与局限"
+      ]
+    },
+    {
+      "key": "research",
+      "label": "研究设计与结论素养",
+      "chapter": "第二章 研究设计",
+      "family": "",
+      "triggers": [
+        "研究设计",
+        "识别策略",
+        "因果",
+        "相关",
+        "稳健性",
+        "局限",
+        "内生性讨论"
+      ],
+      "preconditions": [
+        "明确研究问题与识别策略"
+      ],
+      "params": [],
+      "steps": [
+        "明确实质目标",
+        "说明识别策略与前提",
+        "区分相关与因果",
+        "报告局限"
+      ],
+      "libraries": [],
+      "diagnostics": [
+        "因果表述是否越界",
+        "局限是否声明"
+      ],
+      "common_errors": [
+        "把相关当因果",
+        "回避前提不满足",
+        "结论超出样本范围"
+      ],
+      "degradation": [
+        "识别策略不成立 → 降级为描述性结论并声明"
+      ]
+    }
+  ],
+  "libraries": [
+    {
+      "task": "数据处理与统计",
+      "package": "pandas、numpy",
+      "notes": "禁止用 Excel 手算后直接报数"
+    },
+    {
+      "task": "统计检验与回归",
+      "package": "scipy、statsmodels",
+      "notes": "OLS/ADF/ARIMA/VAR/Ljung-Box/受限因变量"
+    },
+    {
+      "task": "面板与 IV",
+      "package": "linearmodels",
+      "notes": "PanelOLS、IV2SLS"
+    },
+    {
+      "task": "波动率",
+      "package": "arch",
+      "notes": "arch_model，需显式设定均值方程与分布"
+    },
+    {
+      "task": "降维",
+      "package": "sklearn、factor_analyzer",
+      "notes": "PCA 前必须标准化；KMO/Bartlett"
+    },
+    {
+      "task": "匹配与合成控制",
+      "package": "scipy.optimize（自实现）",
+      "notes": "PSM 需平衡性检验；合成控制含安慰剂"
+    },
+    {
+      "task": "图形",
+      "package": "matplotlib",
+      "notes": "必须先 matplotlib.use(\"Agg\")；图题与坐标轴标签齐全"
+    }
+  ],
+  "allowed_imports": [
+    "pandas",
+    "numpy",
+    "scipy",
+    "statsmodels",
+    "linearmodels",
+    "arch",
+    "sklearn",
+    "factor_analyzer",
+    "matplotlib",
+    "json",
+    "math",
+    "os",
+    "sys",
+    "re",
+    "itertools",
+    "collections",
+    "datetime",
+    "warnings",
+    "pathlib",
+    "statistics",
+    "typing",
+    "functools",
+    "io",
+    "csv",
+    "time",
+    "random",
+    "decimal",
+    "textwrap",
+    "copy",
+    "glob",
+    "string"
+  ],
+  "errors": [
+    {
+      "code": "syntax",
+      "label": "Python 语法错误",
+      "detect": "解释器 SyntaxError",
+      "auto_fix": true,
+      "strategy": "修复语法后重跑",
+      "stop": "重试超过上限"
+    },
+    {
+      "code": "read",
+      "label": "数据读取失败",
+      "detect": "IO/解析异常",
+      "auto_fix": true,
+      "strategy": "按 5.1 备选编码/分隔符/工作表依次尝试",
+      "stop": "全部备选失败"
+    },
+    {
+      "code": "name",
+      "label": "变量不存在/名称错误",
+      "detect": "KeyError / NameError",
+      "auto_fix": true,
+      "strategy": "对照结构摘要的实际列名映射",
+      "stop": "无法确定目标变量（阻塞）"
+    },
+    {
+      "code": "type",
+      "label": "数据类型不匹配",
+      "detect": "TypeError / ValueError",
+      "auto_fix": true,
+      "strategy": "显式类型转换并记录，日期统一解析",
+      "stop": "转换导致信息损失"
+    },
+    {
+      "code": "missing",
+      "label": "缺失值导致计算异常",
+      "detect": "结果 NaN 比例异常、样本量骤降",
+      "auto_fix": "partial",
+      "strategy": "按 5.4 分级处理并说明剔除规模",
+      "stop": "关键变量缺失过多"
+    },
+    {
+      "code": "estimate",
+      "label": "模型无法估计",
+      "detect": "收敛失败/奇异矩阵",
+      "auto_fix": true,
+      "strategy": "剔除完全共线项、简化模型或换估计器并声明",
+      "stop": "数据本身不支持（如变异为零）"
+    },
+    {
+      "code": "param",
+      "label": "参数设置不合理",
+      "detect": "估计异常或诊断失败",
+      "auto_fix": true,
+      "strategy": "回到第六章按规则重选参数（GARCH 从 1,1 起步等）",
+      "stop": "无满足前提的参数组合"
+    },
+    {
+      "code": "nan",
+      "label": "结果出现 NaN/Inf",
+      "detect": "结果扫描",
+      "auto_fix": true,
+      "strategy": "定位除零/对数取负/溢出的产生点并修正",
+      "stop": "源于数据本质问题"
+    },
+    {
+      "code": "logic",
+      "label": "违反统计/金融逻辑",
+      "detect": "7.5 机器核对",
+      "auto_fix": "partial",
+      "strategy": "回溯中间结果链定位首异常环节并修正",
+      "stop": "修正后仍矛盾，输出矛盾说明"
+    },
+    {
+      "code": "output",
+      "label": "输出与用户要求不一致",
+      "detect": "对照任务目标清单",
+      "auto_fix": true,
+      "strategy": "补齐缺失交付项后重跑相关步骤",
+      "stop": "需求本身冲突，转用户澄清"
+    }
+  ],
+  "outputs": {
+    "T1": {
+      "must": [
+        "概念界定",
+        "机制说明",
+        "与相近概念的区别"
+      ],
+      "optional": [
+        "公式",
+        "课程案例"
+      ]
+    },
+    "T2": {
+      "must": [
+        "目标公式",
+        "推导步骤",
+        "每步依据"
+      ],
+      "optional": [
+        "符号说明"
+      ]
+    },
+    "T3": {
+      "must": [
+        "数值结果",
+        "所用公式与参数",
+        "样本量"
+      ],
+      "optional": [
+        "分布描述"
+      ]
+    },
+    "T4": {
+      "must": [
+        "处理动作清单",
+        "清洗前后规模对比",
+        "质量报告"
+      ],
+      "optional": [
+        "清洗后数据文件"
+      ]
+    },
+    "T5": {
+      "must": [
+        "描述统计表",
+        "检验统计量与 p 值",
+        "结论"
+      ],
+      "optional": [
+        "直方图/密度图/分组比较图"
+      ]
+    },
+    "T6": {
+      "must": [
+        "模型设定",
+        "估计方法",
+        "回归表（课程格式）",
+        "诊断结果",
+        "经济解释"
+      ],
+      "optional": [
+        "稳健性检验",
+        "代码"
+      ]
+    },
+    "T7": {
+      "must": [
+        "解读结论",
+        "与课程框架对照",
+        "注意事项"
+      ],
+      "optional": [
+        "复算验证"
+      ]
+    },
+    "T8": {
+      "must": [
+        "指标数值",
+        "口径与参数",
+        "回测或合理性说明"
+      ],
+      "optional": [
+        "偏度峰度",
+        "图形"
+      ]
+    },
+    "T9": {
+      "must": [
+        "各子任务要素",
+        "分析思路与方法选择理由"
+      ],
+      "optional": [
+        "完整代码与中间结果"
+      ]
+    }
+  },
+  "table_format": {
+    "regression_table": [
+      "系数保留三位小数",
+      "括号内为标准误",
+      "星号注释 ***/**/* 对应 1%/5%/10%",
+      "固定效应用单独一列标注",
+      "报告 Observations 与 R²",
+      "聚类标准误在表注说明"
+    ]
+  },
+  "termination": {
+    "normal_conditions": [
+      "题目要求的所有子任务均已由真实执行产出结果",
+      "机器核对（7.5）与课程特定检查（8.3）通过，或偏差已有明确说明",
+      "输出覆盖第九章要求的必需要素",
+      "默认参数、数据处理与前提满足情况均已显式声明"
+    ],
+    "abnormal": [
+      {
+        "code": "blocked_data",
+        "label": "阻塞性数据问题无法解决",
+        "evidence": "缺文件/无法定因变量/无法定事件日/无法定面板键"
+      },
+      {
+        "code": "max_retries",
+        "label": "同一环节重试超过 3 次仍失败",
+        "evidence": "执行日志与每次修正记录"
+      },
+      {
+        "code": "out_of_scope",
+        "label": "核心方法超出课程范围且无替代",
+        "evidence": "方法清单与课程边界"
+      },
+      {
+        "code": "precondition",
+        "label": "核心前提根本不满足且用户拒绝降级",
+        "evidence": "前提核对结果"
+      },
+      {
+        "code": "data_mismatch",
+        "label": "数据与题目描述严重不符",
+        "evidence": "结构摘要与题目对照"
+      },
+      {
+        "code": "exec_failed",
+        "label": "执行失败且经修正仍未通过",
+        "evidence": "真实执行日志与每次修正记录"
+      }
+    ],
+    "required_items": [
+      "已完成步骤与真实结果",
+      "停止环节与错误类别",
+      "证据",
+      "后续建议"
+    ],
+    "forbidden": [
+      "编造部分结果",
+      "隐瞒失败环节",
+      "把未执行的结果写成已完成",
+      "用相同代码重复无效重试",
+      "篡改数字以迎合预期",
+      "删除不合意的结果",
+      "把相关关系表述为因果关系",
+      "在前提不满足时仍给出确定性结论"
+    ]
+  },
+  "declarations": [
+    "本次采用的默认参数（缩尾比例、显著性水平、事件窗、GARCH 阶数等）",
+    "数据处理动作（缺失值处理方式、剔除或缩尾的观测数）",
+    "方法前提的满足情况（未满足处需说明影响）",
+    "相关关系与因果关系的边界",
+    "样本窗口与样本量限制",
+    "超出课程范围的方法或结论"
+  ],
+  "checks": {
+    "machine": [
+      {
+        "key": "domain",
+        "label": "量域核对",
+        "rule": "p 值∈[0,1]、R²∈[0,1]、方差/标准误/样本量>0、相关系数∈[-1,1]、VaR 口径明确"
+      },
+      {
+        "key": "sign",
+        "label": "符号预期",
+        "rule": "波动率、方差、标准误、样本量必须为正；杠杆项符号需与模型设定一致"
+      },
+      {
+        "key": "consistency",
+        "label": "内部一致性",
+        "rule": "t = 系数/标准误；CAR = ΣAR；GARCH α+β<1；PCA 累计贡献与保留个数一致"
+      },
+      {
+        "key": "magnitude",
+        "label": "文献量级",
+        "rule": "仅做明显越界的量级提示，不臆造区间"
+      }
+    ],
+    "course": [
+      {
+        "method": "ols",
+        "label": "OLS 残差/VIF/R²",
+        "keys": [
+          "r2",
+          "vif"
+        ]
+      },
+      {
+        "method": "iv",
+        "label": "IV 第一阶段 F 与过度识别",
+        "keys": [
+          "first_stage_f",
+          "overid_p"
+        ]
+      },
+      {
+        "method": "panel",
+        "label": "面板聚类与不随时间变化变量",
+        "keys": [
+          "hausman_p",
+          "cluster"
+        ]
+      },
+      {
+        "method": "policy",
+        "label": "DID 平行趋势与安慰剂",
+        "keys": [
+          "parallel_trend_p",
+          "placebo_p"
+        ]
+      },
+      {
+        "method": "event",
+        "label": "事件窗与 AR 形态",
+        "keys": [
+          "car",
+          "ar"
+        ]
+      },
+      {
+        "method": "timeseries",
+        "label": "ADF 一致、残差白噪声、过度差分",
+        "keys": [
+          "adf_p",
+          "ljungbox_p"
+        ]
+      },
+      {
+        "method": "volatility",
+        "label": "GARCH α+β、非负约束、标准化残差",
+        "keys": [
+          "garch_alpha",
+          "garch_beta"
+        ]
+      },
+      {
+        "method": "pca",
+        "label": "PCA KMO 与累计贡献",
+        "keys": [
+          "kmo",
+          "cum_var"
+        ]
+      }
+    ]
+  }
+}

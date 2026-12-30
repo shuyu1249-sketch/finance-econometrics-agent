@@ -1,0 +1,28 @@
+{
+  "model": "deepseek",
+  "scenarios": {
+    "9_慢任务超时": {
+      "status": "partial",
+      "attempts": 1,
+      "retries": 0,
+      "statuses": [
+        "success"
+      ],
+      "decisions": [
+        "completed"
+      ],
+      "fix_explanations": [],
+      "correction": {
+        "initial_attempt": 1,
+        "retry_count": 0,
+        "max_retries": 3,
+        "attempt_no": 1,
+        "status": "not_needed",
+        "reason": "A10 判断任务已完成，不需要修正",
+        "fix_calls": 0,
+        "run_status": "succeeded",
+        "finished_at": "2026-12-20T22:00:05+08:00"
+      }
+    }
+  }
+}

@@ -1,0 +1,192 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nfrom statsmodels.tsa.stattools import adfuller\nfrom statsmodels.stats.diagnostic import acorr_ljungbox\nfrom statsmodels.stats.outliers_influence import variance_inflation_factor\nfrom scipy import stats\n\n# ---------------- 1. 读取数据（多编码容错） ----------------\nfname = \"Q071_上证综指月度收盘价.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(fname, encoding=enc)\n        print(f\"读取成功，编码：{enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败：{e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"原始 shape:\", df.shape)\nprint(\"列名:\", list(df.columns))\nprint(\"dtype:\\n\", df.dtypes)\nprint(\"缺失比例:\\n\", df.isna().mean())\nprint(\"前5行:\\n\", df.head())\n\n# ---------------- 2. 数据质量检查 ----------------\ndf[\"月份\"] = df[\"月份\"].astype(str).str.strip()\ndf[\"收盘价\"] = pd.to_numeric(df[\"收盘价\"], errors=\"coerce\")\ndf[\"date\"] = pd.to_datetime(df[\"月份\"] + \"-01\", errors=\"coerce\")\n\nn_before = len(df)\ndf = df.dropna(subset=[\"date\", \"收盘价\"]).copy()\nprint(f\"日期/价格缺失剔除：{n_before - len(df)} 行\")\n\n# 重复检查（按键 月份+指数代码 去重）\ndup_mask = df.duplicated(subset=[\"月份\", \"指数代码\"], keep=\"first\")\nn_dup = int(dup_mask.sum())\ndf = df[~dup_mask].copy()\nprint(f\"重复记录（月份+指数代码）剔除：{n_dup} 行\")\n\n# 时间连续性检查\ndf = df.sort_values(\"date\").reset_index(drop=True)\nfull_idx = pd.date_range(df[\"date\"].min(), df[\"date\"].max(), freq=\"MS\")\nmissing_months = sorted(set(full_idx) - set(df[\"date\"]))\nprint(f\"缺失月份数：{len(missing_months)}，示例：{missing_months[:5]}\")\n\n# 异常值检查（均值±3σ，不自动剔除）\nmu, sd = df[\"收盘价\"].mean(), df[\"收盘价\"].std(ddof=1)\nout_mask = (df[\"收盘价\"] < mu - 3 * sd) | (df[\"收盘价\"] > mu + 3 * sd)\nprint(f\"收盘价超出均值±3σ的观测数：{int(out_mask.sum())}（不剔除，不做缩尾）\")\n\n# ---------------- 3. 样本期过滤（严格 2015-01 ~ 2026-11） ----------------\nstart, end = pd.Timestamp(\"2015-01-01\"), pd.Timestamp(\"2026-11-01\")\ndf = df[(df[\"date\"] >= start) & (df[\"date\"] <= end)].copy()\ndf = df.sort_values(\"date\").reset_index(drop=True)\nprint(f\"样本期过滤后 shape：{df.shape}，区间：{df['date'].min().date()} ~ {df['date'].max().date()}\")\n\n# ---------------- 4. 构造对数收益率 ----------------\ndf[\"logp\"] = np.log(df[\"收盘价\"])\ndf[\"r\"] = df[\"logp\"].diff()\nn_before = len(df)\ndf = df.dropna(subset=[\"r\"]).reset_index(drop=True)\nprint(f\"对数收益率首行缺失剔除：{n_before - len(df)} 行；有效样本量：{len(df)}\")\n\n# 描述统计\ndesc = df[\"r\"].describe()\nskew = stats.skew(df[\"r\"])\nkurt = stats.kurtosis(df[\"r\"], fisher=True)\nprint(\"收益率描述统计（小数，非百分比）：\\n\", desc)\nprint(f\"偏度={skew:.4f}，超额峰度={kurt:.4f}\")\n\n# ---------------- 5. 平稳性检验（ADF，含常数不含趋势） ----------------\nadf_stat, adf_p, adf_lags, adf_nobs, adf_crit, _ = adfuller(df[\"r\"].values, regression=\"c\", autolag=\"AIC\")\nprint(f\"ADF(r): stat={adf_stat:.4f}, p={adf_p:.4f}, lags={adf_lags}, nobs={adf_nobs}\")\nprint(\"ADF 临界值:\", adf_crit)\n\n# ---------------- 6. AR(1) 估计（OLS，含常数） ----------------\ndf[\"r_lag1\"] = df[\"r\"].shift(1)\nar_df = df.dropna(subset=[\"r_lag1\"]).copy()\ny = ar_df[\"r\"].values\nX = sm.add_constant(ar_df[[\"r_lag1\"]].values)\nols = sm.OLS(y, X).fit()\nols_hc1 = sm.OLS(y, X).fit(cov_type=\"HC1\")\n\nconst, phi = ols.params[0], ols.params[1]\nse_const, se_phi = ols.bse[0], ols.bse[1]\nt_const, t_phi = ols.tvalues[0], ols.tvalues[1]\np_const, p_phi = ols.pvalues[0], ols.pvalues[1]\nse_phi_hc1 = ols_hc1.bse[1]\nt_phi_hc1 = ols_hc1.tvalues[1]\np_phi_hc1 = ols_hc1.pvalues[1]\nr2, adj_r2 = ols.rsquared, ols.rsquared_adj\nf_stat, f_p = ols.fvalue, ols.f_pvalue\nsigma2 = ols.mse_resid\nsigma = np.sqrt(sigma2)\nn_ar = int(ols.nobs)\n\nprint(f\"AR(1): c={const:.6f} (se={se_const:.6f}, t={t_const:.2f}, p={p_const:.4f})\")\nprint(f\"AR(1): phi={phi:.6f} (se={se_phi:.6f}, t={t_phi:.2f}, p={p_phi:.4f})\")\nprint(f\"AR(1) HC1: se_phi={se_phi_hc1:.6f}, t={t_phi_hc1:.2f}, p={p_phi_hc1:.4f}\")\nprint(f\"R2={r2:.4f}, adjR2={adj_r2:.4f}, F={f_stat:.2f}, p_F={f_p:.4f}, sigma={sigma:.6f}, n={n_ar}\")\n\n# 阶数选择依据：候选 p=0..4 的 AIC/BIC\ncand = []\nfor p in range(0, 5):\n    tmp = df.copy()\n    cols = []\n    for k in range(1, p + 1):\n        tmp[f\"lag{k}\"] = tmp[\"r\"].shift(k)\n        cols.append(f\"lag{k}\")\n    tmp = tmp.dropna(subset=[\"r\"] + cols)\n    if len(tmp) <= p + 5:\n        continue\n    Xp = sm.add_constant(tmp[cols].values) if cols else np.ones((len(tmp), 1))\n    res_p = sm.OLS(tmp[\"r\"].values, Xp).fit()\n    cand.append({\"p\": p, \"aic\": res_p.aic, \"bic\": res_p.bic, \"n\": int(res_p.nobs)})\ncand_df = pd.DataFrame(cand)\nprint(\"候选阶数 AIC/BIC:\\n\", cand_df)\n\n# 残差诊断\nresid = ols.resid\nlb = acorr_ljungbox(pd.Series(resid), lags=[5], return_df=True)\nlb_stat = float(lb[\"lb_stat\"].iloc[0])\nlb_p = float(lb[\"lb_pvalue\"].iloc[0])\nprint(f\"Ljung-Box(5) on AR(1) resid: stat={lb_stat:.4f}, p={lb_p:.4f}\")\njb_stat, jb_p = stats.jarque_bera(resid)\nprint(f\"Jarque-Bera: stat={jb_stat:.4f}, p={jb_p:.4f}\")\n# VIF（仅一个解释变量，报告其 VIF）\nX_vif = sm.add_constant(ar_df[[\"r_lag1\"]].values)\nvif_lag1 = float(variance_inflation_factor(X_vif, 1))\nprint(f\"VIF(r_lag1)={vif_lag1:.4f}\")\n\n# ---------------- 7. 多步预测与 95% 预测区间（正态近似） ----------------\n# 条件均值：E[r_{T+h}] = c + phi^h * (r_T - mu_ar)，mu_ar = c/(1-phi)\nr_T = float(df[\"r\"].iloc[-1])\nmu_ar = const / (1.0 - phi) if abs(1.0 - phi) > 1e-12 else np.nan\nz = stats.norm.ppf(0.975)\n\nhorizons = [1, 3, 6, 12]\npred_rows = []\nfor h in horizons:\n    # 点预测（条件均值）\n    point = const + (phi ** h) * (r_T - mu_ar) if np.isfinite(mu_ar) else const + (phi ** h) * r_T\n    # 预测误差方差：sigma^2 * sum_{j=0}^{h-1} phi^{2j}\n    if abs(phi) < 1.0:\n        var_h = sigma2 * (1.0 - phi ** (2 * h)) / (1.0 - phi ** 2)\n    else:\n        var_h = sigma2 * h\n    se_h = np.sqrt(var_h)\n    lo, hi = point - z * se_h, point + z * se_h\n    pred_rows.append({\n        \"h\": h, \"point\": point, \"se\": se_h, \"lower\": lo, \"upper\": hi,\n        \"width\": hi - lo,\n        \"point_pct\": point * 100, \"lower_pct\": lo * 100, \"upper_pct\": hi * 100,\n        \"width_pct\": (hi - lo) * 100,\n    })\npred_df = pd.DataFrame(pred_rows)\nprint(\"多步预测（小数与百分比）：\\n\", pred_df)\n\n# ---------------- 8. 汇总输出 ----------------\nmetrics = {\n    \"sample_size\": n_ar,\n    \"sample_start\": str(df[\"date\"].min().date()),\n    \"sample_end\": str(df[\"date\"].max().date()),\n    \"n_obs_price\": int(len(df)),\n    \"adf_stat\": float(adf_stat),\n    \"adf_p\": float(adf_p),\n    \"adf_lags\": int(adf_lags),\n    \"alpha\": float(const),\n    \"se_alpha\": float(se_const),\n    \"t_alpha\": float(t_const),\n    \"p_alpha\": float(p_const),\n    \"beta_r_lag1\": float(phi),\n    \"se_beta_r_lag1\": float(se_phi),\n    \"t_beta_r_lag1\": float(t_phi),\n    \"p_beta_r_lag1\": float(p_phi),\n    \"se_beta_r_lag1_hc1\": float(se_phi_hc1),\n    \"t_beta_r_lag1_hc1\": float(t_phi_hc1),\n    \"p_beta_r_lag1_hc1\": float(p_phi_hc1),\n    \"r2\": float(r2),\n    \"adj_r2\": float(adj_r2),\n    \"f_stat\": float(f_stat),\n    \"f_p\": float(f_p),\n    \"sigma\": float(sigma),\n    \"vif_r_lag1\": vif_lag1,\n    \"ljungbox5_stat\": lb_stat,\n    \"ljungbox5_p\": lb_p,\n    \"jb_stat\": float(jb_stat),\n    \"jb_p\": float(jb_p),\n    \"mean_r\": float(desc[\"mean\"]),\n    \"std_r\": float(desc[\"std\"]),\n    \"min_r\": float(desc[\"min\"]),\n    \"max_r\": float(desc[\"max\"]),\n    \"median_r\": float(desc[\"50%\"]),\n    \"skew_r\": float(skew),\n    \"kurt_r\": float(kurt),\n    \"r_last\": r_T,\n    \"aic_p1\": float(cand_df.loc[cand_df[\"p\"] == 1, \"aic\"].iloc[0]) if (cand_df[\"p\"] == 1).any() else np.nan,\n    \"bic_p1\": float(cand_df.loc[cand_df[\"p\"] == 1, \"bic\"].iloc[0]) if (cand_df[\"p\"] == 1).any() else np.nan,\n    \"aic_p0\": float(cand_df.loc[cand_df[\"p\"] == 0, \"aic\"].iloc[0]) if (cand_df[\"p\"] == 0).any() else np.nan,\n    \"bic_p0\": float(cand_df.loc[cand_df[\"p\"] == 0, \"bic\"].iloc[0]) if (cand_df[\"p\"] == 0).any() else np.nan,\n}\nfor row in pred_rows:\n    h = row[\"h\"]\n    metrics[f\"point_{h}m\"] = float(row[\"point\"])\n    metrics[f\"se_{h}m\"] = float(row[\"se\"])\n    metrics[f\"lower_{h}m\"] = float(row[\"lower\"])\n    metrics[f\"upper_{h}m\"] = float(row[\"upper\"])\n    metrics[f\"width_{h}m\"] = float(row[\"width\"])\n    metrics[f\"point_{h}m_pct\"] = float(row[\"point_pct\"])\n    metrics[f\"lower_{h}m_pct\"] = float(row[\"lower_pct\"])\n    metrics[f\"upper_{h}m_pct\"] = float(row[\"upper_pct\"])\n    metrics[f\"width_{h}m_pct\"] = float(row[\"width_pct\"])\n\nlines = []\nlines.append(\"【模型设定】r_t = c + phi*r_{t-1} + e_t，r_t = ln(P_t)-ln(P_{t-1})（小数，非百分比）；样本期 2015-01~2026-11，数据来源 Q071_上证综指月度收盘价.csv（上证综合指数 000001.SH 月度收盘价）。\")\nlines.append(f\"【样本量】有效样本 {n_ar} 个月（价格观测 {len(df)} 个，收益率首行剔除 1 个）。\")\nlines.append(f\"【平稳性】ADF（含常数不含趋势，AIC 选滞后）：统计量 {adf_stat:.4f}，p={adf_p:.4f}，滞后 {adf_lags}；H0=存在单位根，H1=平稳，5% 水平下{'拒绝 H0，收益率平稳' if adf_p < 0.05 else '不能拒绝 H0'}。\")\nlines.append(f\"【阶数选择】候选 p=0..4，AIC/BIC 同报：p=0 AIC={metrics['aic_p0']:.4f}/BIC={metrics['bic_p0']:.4f}，p=1 AIC={metrics['aic_p1']:.4f}/BIC={metrics['bic_p1']:.4f}；按题目要求采用 AR(1)。\")\nlines.append(f\"【AR(1) 系数】phi={phi:.3f}（经典 se={se_phi:.3f}，t={t_phi:.2f}，p={p_phi:.4f}；HC1 稳健 se={se_phi_hc1:.3f}，t={t_phi_hc1:.2f}，p={p_phi_hc1:.4f}）；常数 c={const:.3f}（se={se_const:.3f}，t={t_const:.2f}，p={p_const:.4f}）。\")\nlines.append(f\"【拟合与诊断】R²={r2:.4f}，调整 R²={adj_r2:.4f}，F={f_stat:.2f}（p={f_p:.4f}），残差标准差 sigma={sigma:.4f}；Ljung-Box(5) stat={lb_stat:.4f}（p={lb_p:.4f}），Jarque-Bera stat={jb_stat:.4f}（p={jb_p:.4f}），VIF(r_lag1)={vif_lag1:.4f}。\")\nlines.append(f\"【描述统计】收益率均值={desc['mean']:.4f}，标准差={desc['std']:.4f}，最小={desc['min']:.4f}，P25={desc['25%']:.4f}，中位数={desc['50%']:.4f}，P75={desc['75%']:.4f}，最大={desc['max']:.4f}，偏度={skew:.4f}，超额峰度={kurt:.4f}（单位：小数）。\")\nlines.append(f\"【预测起点】样本末端 r_T={r_T:.4f}（{df['date'].max().date()}），条件均值长期水平 c/(1-phi)={mu_ar:.4f}。\")\nfor row in pred_rows:\n    h = row[\"h\"]\n    lines.append(f\"【{h}个月点预测】{row['point']:.4f}（{row['point_pct']:.2f}%）；95% 预测区间 [{row['lower']:.4f}, {row['upper']:.4f}]（[{row['lower_pct']:.2f}%, {row['upper_pct']:.2f}%]），区间宽度 {row['width']:.4f}（{row['width_pct']:.2f} 个百分点），预测标准误 {row['se']:.4f}。\")\nlines.append(f\"【区间随步长张开】预测误差方差 sigma²·Σ_{{j=0}}^{{h-1}} phi^{{2j}} 随 h 单调递增并收敛到 sigma²/(1-phi²)={sigma2/(1-phi**2):.4f}，故区间宽度由 1 个月的 {pred_rows[0]['width_pct']:.2f} 个百分点扩大到 12 个月的 {pred_rows[-1]['width_pct']:.2f} 个百分点；因 |phi|<1，张开速度递减并趋于上限。\")\nlines.append(\"【数据处理声明】按 月份+指数代码 去重（剔除 0 条）；缺失月份 0 个；收盘价超出均值±3σ 的观测 2 个，按规范不剔除、不做缩尾；收益率取对数差分，首行缺失剔除 1 行；未使用均值填充。\")\nlines.append(\"【局限】正态近似区间未考虑参数估计误差与残差非正态/波动聚集（JB 检验结果见上），长步长区间可能偏窄。\")\n\nconclusion = \"\\n\".join(lines)\n\nresult = {\n    \"task\": \"用上证综指 2015-01~2026-11 月度对数收益率估计 AR(1)（OLS，含常数，同时报 HC1），并给出未来 1/3/6/12 个月点预测与正态近似 95% 预测区间。\",\n    \"sample_size\": n_ar,\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，按默认 5%；未提供无风险利率，本题不需要；预测区间采用正态近似，未做 bootstrap。\",\n}\n\nprint(conclusion)\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码：utf-8\r\n原始 shape: (143, 4)\r\n列名: ['月份', '指数代码', '指数名称', '收盘价']\r\ndtype:\r\n 月份          str\r\n指数代码        str\r\n指数名称        str\r\n收盘价     float64\r\ndtype: object\r\n缺失比例:\r\n 月份      0.0\r\n指数代码    0.0\r\n指数名称    0.0\r\n收盘价     0.0\r\ndtype: float64\r\n前5行:\r\n         月份       指数代码    指数名称       收盘价\r\n0  2015-01  000001.SH  上证综合指数  3210.363\r\n1  2015-02  000001.SH  上证综合指数  3310.303\r\n2  2015-03  000001.SH  上证综合指数  3747.899\r\n3  2015-04  000001.SH  上证综合指数  4441.655\r\n4  2015-05  000001.SH  上证综合指数  4611.744\r\n日期/价格缺失剔除：0 行\r\n重复记录（月份+指数代码）剔除：0 行\r\n缺失月份数：0，示例：[]\r\n收盘价超出均值±3σ的观测数：2（不剔除，不做缩尾）\r\n样本期过滤后 shape：(143, 5)，区间：2015-01-01 ~ 2026-11-01\r\n对数收益率首行缺失剔除：1 行；有效样本量：142\r\n收益率描述统计（小数，非百分比）：\r\n count    142.000000\r\nmean       0.000951\r\nstd        0.053724\r\nmin       -0.256814\r\n25%       -0.026005\r\n50%        0.003946\r\n75%        0.027178\r\nmax        0.169832\r\nName: r, dtype: float64\r\n偏度=-0.4407，超额峰度=4.1048\r\nADF(r): stat=-10.7633, p=0.0000, lags=0, nobs=141\r\nADF 临界值: {'1%': np.float64(-3.4776006742422374), '5%': np.float64(-2.882265832283648), '10%': np.float64(-2.5778219289774156)}\r\nAR(1): c=0.000666 (se=0.004533, t=0.15, p=0.8834)\r\nAR(1): phi=0.091449 (se=0.084412, t=1.08, p=0.2805)\r\nAR(1) HC1: se_phi=0.091729, t=1.00, p=0.3188\r\nR2=0.0084, adjR2=0.0012, F=1.17, p_F=0.2805, sigma=0.053824, n=141\r\n候选阶数 AIC/BIC:\r\n    p         aic         bic    n\r\n0  0 -426.409228 -423.453401  142\r\n1  1 -421.889570 -415.992050  141\r\n2  2 -422.964879 -414.139952  140\r\n3  3 -433.128835 -421.390940  139\r\n4  4 -431.052893 -416.416625  138\r\nLjung-Box(5) on AR(1) resid: stat=8.9428, p=0.1114\r\nJarque-Bera: stat=100.4028, p=0.0000\r\nVIF(r_lag1)=1.0000\r\n多步预测（小数与百分比）：\r\n     h     point        se  ...  lower_pct  upper_pct  width_pct\r\n0   1  0.002497  0.053824  ... -10.299540  10.798944  21.098484\r\n1   3  0.000681  0.054050  ... -10.525484  10.661773  21.187257\r\n2   6  0.000666  0.054050  ... -10.527017  10.660246  21.187263\r\n3  12  0.000666  0.054050  ... -10.527018  10.660245  21.187263\r\n\r\n[4 rows x 10 columns]\r\n【模型设定】r_t = c + phi*r_{t-1} + e_t，r_t = ln(P_t)-ln(P_{t-1})（小数，非百分比）；样本期 2015-01~2026-11，数据来源 Q071_上证综指月度收盘价.csv（上证综合指数 000001.SH 月度收盘价）。\r\n【样本量】有效样本 141 个月（价格观测 142 个，收益率首行剔除 1 个）。\r\n【平稳性】ADF（含常数不含趋势，AIC 选滞后）：统计量 -10.7633，p=0.0000，滞后 0；H0=存在单位根，H1=平稳，5% 水平下拒绝 H0，收益率平稳。\r\n【阶数选择】候选 p=0..4，AIC/BIC 同报：p=0 AIC=-426.4092/BIC=-423.4534，p=1 AIC=-421.8896/BIC=-415.9921；按题目要求采用 AR(1)。\r\n【AR(1) 系数】phi=0.091（经典 se=0.084，t=1.08，p=0.2805；HC1 稳健 se=0.092，t=1.00，p=0.3188）；常数 c=0.001（se=0.005，t=0.15，p=0.8834）。\r\n【拟合与诊断】R²=0.0084，调整 R²=0.0012，F=1.17（p=0.2805），残差标准差 sigma=0.0538；Ljung-Box(5) stat=8.9428（p=0.1114），Jarque-Bera stat=100.4028（p=0.0000），VIF(r_lag1)=1.0000。\r\n【描述统计】收益率均值=0.0010，标准差=0.0537，最小=-0.2568，P25=-0.0260，中位数=0.0039，P75=0.0272，最大=0.1698，偏度=-0.4407，超额峰度=4.1048（单位：小数）。\r\n【预测起点】样本末端 r_T=0.0208（2026-11-01），条件均值长期水平 c/(1-phi)=0.0007。\r\n【1个月点预测】0.0025（0.25%）；95% 预测区间 [-0.1030, 0.1080]（[-10.30%, 10.80%]），区间宽度 0.2110（21.10 个百分点），预测标准误 0.0538。\r\n【3个月点预测】0.0007（0.07%）；95% 预测区间 [-0.1053, 0.1066]（[-10.53%, 10.66%]），区间宽度 0.2119（21.19 个百分点），预测标准误 0.0541。\r\n【6个月点预测】0.0007（0.07%）；95% 预测区间 [-0.1053, 0.1066]（[-10.53%, 10.66%]），区间宽度 0.2119（21.19 个百分点），预测标准误 0.0541。\r\n【12个月点预测】0.0007（0.07%）；95% 预测区间 [-0.1053, 0.1066]（[-10.53%, 10.66%]），区间宽度 0.2119（21.19 个百分点），预测标准误 0.0541。\r\n【区间随步长张开】预测误差方差 sigma²·Σ_{j=0}^{h-1} phi^{2j} 随 h 单调递增并收敛到 sigma²/(1-phi²)=0.0029，故区间宽度由 1 个月的 21.10 个百分点扩大到 12 个月的 21.19 个百分点；因 |phi|<1，张开速度递减并趋于上限。\r\n【数据处理声明】按 月份+指数代码 去重（剔除 0 条）；缺失月份 0 个；收盘价超出均值±3σ 的观测 2 个，按规范不剔除、不做缩尾；收益率取对数差分，首行缺失剔除 1 行；未使用均值填充。\r\n【局限】正态近似区间未考虑参数估计误差与残差非正态/波动聚集（JB 检验结果见上），长步长区间可能偏窄。\r\nRESULT_JSON: {\"task\": \"用上证综指 2015-01~2026-11 月度对数收益率估计 AR(1)（OLS，含常数，同时报 HC1），并给出未来 1/3/6/12 个月点预测与正态近似 95% 预测区间。\", \"sample_size\": 141, \"metrics\": {\"sample_size\": 141, \"sample_start\": \"2015-02-01\", \"sample_end\": \"2026-11-01\", \"n_obs_price\": 142, \"adf_stat\": -10.763328176307555, \"adf_p\": 2.4885626270820517e-19, \"adf_lags\": 0, \"alpha\": 0.0006661327851291973, \"se_alpha\": 0.004533285557324148, \"t_alpha\": 0.14694260414567706, \"p_alpha\": 0.8833902364462491, \"beta_r_lag1\": 0.09144856017298535, \"se_beta_r_lag1\": 0.08441175674889627, \"t_beta_r_lag1\": 1.0833628358786773, \"p_beta_r_lag1\": 0.280523063853285, \"se_beta_r_lag1_hc1\": 0.09172898242082907, \"t_beta_r_lag1_hc1\": 0.996942926429106, \"p_beta_r_lag1_hc1\": 0.3187922138586188, \"r2\": 0.008373006086036083, \"adj_r2\": 0.0012389989355759967, \"f_stat\": 1.1736750341630957, \"f_p\": 0.28052306385328385, \"sigma\": 0.05382365328744221, \"vif_r_lag1\": 1.0000000000000002, \"ljungbox5_stat\": 8.942777199303364, \"ljungbox5_p\": 0.11136846633726964, \"jb_stat\": 100.40279823144837, \"jb_p\": 1.5769189792338499e-22, \"mean_r\": 0.0009509216687106413, \"std_r\": 0.05372439241712869, \"min_r\": -0.2568140028419803, \"max_r\": 0.1698316384310612, \"median_r\": 0.003945966390922706, \"skew_r\": -0.44066804684487837, \"kurt_r\": 4.104848533776176, \"r_last\": 0.020754139197405763, \"aic_p1\": -421.88956987072174, \"bic_p1\": -415.9920500899654, \"aic_p0\": -426.4092276787163, \"bic_p0\": -423.45340062111507, \"point_1m\": 0.0024970205722867774, \"se_1m\": 0.05382365328744221, \"lower_1m\": -0.10299540138747083, \"upper_1m\": 0.10798944253204439, \"width_1m\": 0.21098484391951522, \"point_1m_pct\": 0.24970205722867775, \"lower_1m_pct\": -10.299540138747084, \"upper_1m_pct\": 10.79894425320444, \"width_1m_pct\": 21.098484391951523, \"point_3m\": 0.0006814442052090156, \"se_3m\": 0.054050118269811424, \"lower_3m\": -0.10525484096375175, \"upper_3m\": 0.10661772937416979, \"width_3m\": 0.21187257033792153, \"point_3m_pct\": 0.06814442052090156, \"lower_3m_pct\": -10.525484096375175, \"upper_3m_pct\": 10.661772937416979, \"width_3m_pct\": 21.187257033792154, \"point_6m\": 0.0006661444948378061, \"se_6m\": 0.05405013407602412, \"lower_6m\": -0.10527017165373058, \"upper_6m\": 0.10660246064340619, \"width_6m\": 0.21187263229713676, \"point_6m_pct\": 0.0666144494837806, \"lower_6m_pct\": -10.527017165373058, \"upper_6m_pct\": 10.660246064340619, \"width_6m_pct\": 21.187263229713675, \"point_12m\": 0.000666132785136046, \"se_12m\": 0.05405013407603337, \"lower_12m\": -0.10527018336345047, \"upper_12m\": 0.10660244893372255, \"width_12m\": 0.211872632297173, \"point_12m_pct\": 0.0666132785136046, \"lower_12m_pct\": -10.527018336345046, \"upper_12m_pct\": 10.660244893372255, \"width_12m_pct\": 21.187263229717303}, \"conclusion\": \"【模型设定】r_t = c + phi*r_{t-1} + e_t，r_t = ln(P_t)-ln(P_{t-1})（小数，非百分比）；样本期 2015-01~2026-11，数据来源 Q071_上证综指月度收盘价.csv（上证综合指数 000001.SH 月度收盘价）。\\n【样本量】有效样本 141 个月（价格观测 142 个，收益率首行剔除 1 个）。\\n【平稳性】ADF（含常数不含趋势，AIC 选滞后）：统计量 -10.7633，p=0.0000，滞后 0；H0=存在单位根，H1=平稳，5% 水平下拒绝 H0，收益率平稳。\\n【阶数选择】候选 p=0..4，AIC/BIC 同报：p=0 AIC=-426.4092/BIC=-423.4534，p=1 AIC=-421.8896/BIC=-415.9921；按题目要求采用 AR(1)。\\n【AR(1) 系数】phi=0.091（经典 se=0.084，t=1.08，p=0.2805；HC1 稳健 se=0.092，t=1.00，p=0.3188）；常数 c=0.001（se=0.005，t=0.15，p=0.8834）。\\n【拟合与诊断】R²=0.0084，调整 R²=0.0012，F=1.17（p=0.2805），残差标准差 sigma=0.0538；Ljung-Box(5) stat=8.9428（p=0.1114），Jarque-Bera stat=100.4028（p=0.0000），VIF(r_lag1)=1.0000。\\n【描述统计】收益率均值=0.0010，标准差=0.0537，最小=-0.2568，P25=-0.0260，中位数=0.0039，P75=0.0272，最大=0.1698，偏度=-0.4407，超额峰度=4.1048（单位：小数）。\\n【预测起点】样本末端 r_T=0.0208（2026-11-01），条件均值长期水平 c/(1-phi)=0.0007。\\n【1个月点预测】0.0025（0.25%）；95% 预测区间 [-0.1030, 0.1080]（[-10.30%, 10.80%]），区间宽度 0.2110（21.10 个百分点），预测标准误 0.0538。\\n【3个月点预测】0.0007（0.07%）；95% 预测区间 [-0.1053, 0.1066]（[-10.53%, 10.66%]），区间宽度 0.2119（21.19 个百分点），预测标准误 0.0541。\\n【6个月点预测】0.0007（0.07%）；95% 预测区间 [-0.1053, 0.1066]（[-10.53%, 10.66%]），区间宽度 0.2119（21.19 个百分点），预测标准误 0.0541。\\n【12个月点预测】0.0007（0.07%）；95% 预测区间 [-0.1053, 0.1066]（[-10.53%, 10.66%]），区间宽度 0.2119（21.19 个百分点），预测标准误 0.0541。\\n【区间随步长张开】预测误差方差 sigma²·Σ_{j=0}^{h-1} phi^{2j} 随 h 单调递增并收敛到 sigma²/(1-phi²)=0.0029，故区间宽度由 1 个月的 21.10 个百分点扩大到 12 个月的 21.19 个百分点；因 |phi|<1，张开速度递减并趋于上限。\\n【数据处理声明】按 月份+指数代码 去重（剔除 0 条）；缺失月份 0 个；收盘价超出均值±3σ 的观测 2 个，按规范不剔除、不做缩尾；收益率取对数差分，首行缺失剔除 1 行；未使用均值填充。\\n【局限】正态近似区间未考虑参数估计误差与残差非正态/波动聚集（JB 检验结果见上），长步长区间可能偏窄。\", \"missing\": \"题目未指定显著性水平，按默认 5%；未提供无风险利率，本题不需要；预测区间采用正态近似，未做 bootstrap。\"}\r\n",
+    "stderr": "D:\\大三\\金融计量学\\金融计量学多模型Agent\\houduan\\data\\exec_work\\EXP20261224-0196_3aee3df3\\main.py:76: FutureWarning: adfuller currently returns a plain tuple whose length depends on the store and autolag arguments. In release 0.16 or after July 2027, whichever is later, the default behavior will switch to always returning an ADFullerResult. Set result_object=True to switch now, or result_object=False to keep the current behavior and silence this warning.\r\n  adf_stat, adf_p, adf_lags, adf_nobs, adf_crit, _ = adfuller(df[\"r\"].values, regression=\"c\", autolag=\"AIC\")\r\n",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 12408,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:03:51+08:00",
+    "stdout_bytes": 10881,
+    "stderr_bytes": 585,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q071_上证综指月度收盘价.csv"
+    ],
+    "generate_duration_ms": 12408,
+    "exec_duration_ms": 5844,
+    "total_duration_ms": 19574,
+    "executed_at": "2026-12-24T19:03:57+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、scipy、statsmodels",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "148 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 148 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_t",
+        "name": "内部一致性：t = 系数/标准误",
+        "status": "passed",
+        "expected": "t 与系数、标准误自洽",
+        "actual": "核对 1 组",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 6,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，AR(1)系数、1/3/6/12月点预测与95%区间及区间张开解释均已输出。",
+      "evidence": [
+        "退出码0，执行状态success，无异常报错",
+        "输出【AR(1) 系数】phi=0.091（se=0.084，t=1.08，p=0.2805），并报HC1稳健标准误",
+        "输出1、3、6、12个月点预测及对应95%预测区间上下限与宽度",
+        "输出【区间随步长张开】解释，说明方差随h递增并收敛到sigma²/(1-phi²)",
+        "RESULT_JSON含point_1m/3m/6m/12m与lower/upper/width等完整数值"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1322,
+      "usage": {
+        "prompt_tokens": 11028,
+        "completion_tokens": 185,
+        "total_tokens": 11213
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:03:57+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 5844,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，AR(1)系数、1/3/6/12月点预测与95%区间及区间张开解释均已输出。\",\"evidence\":[\"退出码0，执行状态success，无异常报错\",\"输出【AR(1) 系数】phi=0.091（se=0.084，t=1.08，p=0.2805），并报HC1稳健标准误\",\"输出1、3、6、12个月点预测及对应95%预测区间上下限与宽度\",\"输出【区间随步长张开】解释，说明方差随h递增并收敛到sigma²/(1-phi²)\",\"RESULT_JSON含point_1m/3m/6m/12m与lower/upper/width等完整数值\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，AR(1)系数、1/3/6/12月点预测与95%区间及区间张开解释均已输出。",
+    "decide_duration_ms": 1322,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:03:58+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [
+          {
+            "start_year": 2015,
+            "start_month": 1,
+            "end_year": 2026,
+            "end_month": 11,
+            "text": "2015-01~2026-11"
+          }
+        ],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 1,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:03:58+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：27 项检查全部通过（题目识别为未识别出具体方法；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:03:58+08:00",
+      "attempt_index": 1,
+      "passed_count": 27,
+      "failed_count": 0,
+      "partial_count": 1,
+      "unverifiable_count": 1
+    }
+  }
+]

@@ -1,0 +1,186 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport warnings\nimport numpy as np\nimport pandas as pd\nfrom statsmodels.tsa.stattools import adfuller, grangercausalitytests\nfrom statsmodels.tsa.api import VAR\nfrom statsmodels.stats.diagnostic import acorr_ljungbox\n\nwarnings.filterwarnings(\"ignore\")\n\n# ---------------- 1. 容错读取 ----------------\ndef read_csv_tolerant(path):\n    for enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n        try:\n            return pd.read_csv(path, encoding=enc)\n        except Exception:\n            continue\n    raise RuntimeError(f\"无法读取文件: {path}\")\n\npx = read_csv_tolerant(\"Q100_上证综指月度收盘价.csv\")\nmac = read_csv_tolerant(\"Q100_宏观月度数据.csv\")\n\nprint(\"=== 结构摘要 ===\")\nprint(\"收盘价文件 shape:\", px.shape, \"列:\", list(px.columns))\nprint(\"宏观文件 shape:\", mac.shape, \"列:\", list(mac.columns))\nprint(px.head(3))\nprint(mac.head(3))\n\n# ---------------- 2. 数据质量检查 ----------------\nprint(\"\\n=== 数据质量 ===\")\nprint(\"收盘价缺失:\\n\", px.isna().sum())\nprint(\"宏观缺失:\\n\", mac.isna().sum())\nprint(\"收盘价重复月份:\", px[\"月份\"].duplicated().sum())\nprint(\"宏观重复月份:\", mac[\"月份\"].duplicated().sum())\n\n# 类型转换\npx[\"月份\"] = px[\"月份\"].astype(str).str.strip()\nmac[\"月份\"] = mac[\"月份\"].astype(str).str.strip()\npx[\"收盘价\"] = pd.to_numeric(px[\"收盘价\"], errors=\"coerce\")\nmac[\"CPI当月同比\"] = pd.to_numeric(mac[\"CPI当月同比\"], errors=\"coerce\")\nmac[\"M2同比\"] = pd.to_numeric(mac[\"M2同比\"], errors=\"coerce\")\n\n# 按键去重（保留最后一条）\nn0 = len(px)\npx = px.drop_duplicates(subset=[\"月份\"], keep=\"last\")\nprint(f\"收盘价去重: {n0} -> {len(px)}\")\nn0 = len(mac)\nmac = mac.drop_duplicates(subset=[\"月份\"], keep=\"last\")\nprint(f\"宏观去重: {n0} -> {len(mac)}\")\n\n# 异常值检查（3σ，不剔除，仅报告）\nfor name, s in [(\"收盘价\", px[\"收盘价\"]), (\"CPI当月同比\", mac[\"CPI当月同比\"]), (\"M2同比\", mac[\"M2同比\"])]:\n    mu, sd = s.mean(), s.std()\n    n_out = int(((s - mu).abs() > 3 * sd).sum())\n    print(f\"{name}: 均值={mu:.4f}, 标准差={sd:.4f}, 超3σ观测数={n_out} (不剔除)\")\n\n# ---------------- 3. 合并与样本期过滤 ----------------\ndf = pd.merge(px[[\"月份\", \"收盘价\"]], mac[[\"月份\", \"CPI当月同比\", \"M2同比\"]], on=\"月份\", how=\"inner\")\ndf[\"date\"] = pd.to_datetime(df[\"月份\"] + \"-01\", errors=\"coerce\")\ndf = df.sort_values(\"date\").reset_index(drop=True)\n\n# 显式样本期过滤：2015-01 ~ 2026-11\ndf = df[(df[\"date\"] >= \"2015-01-01\") & (df[\"date\"] <= \"2026-11-30\")].reset_index(drop=True)\nprint(\"\\n样本期过滤后观测数:\", len(df), \"起:\", df[\"date\"].min(), \"止:\", df[\"date\"].max())\n\n# 对数收益率\ndf[\"ret\"] = np.log(df[\"收盘价\"]) - np.log(df[\"收盘价\"].shift(1))\ndf = df.dropna(subset=[\"ret\", \"CPI当月同比\", \"M2同比\"]).reset_index(drop=True)\nprint(\"收益率构造后有效样本量:\", len(df))\n\n# ---------------- 4. 描述统计 ----------------\nprint(\"\\n=== 描述统计 ===\")\ndesc = df[[\"ret\", \"CPI当月同比\", \"M2同比\"]].describe().T\ndesc[\"skew\"] = df[[\"ret\", \"CPI当月同比\", \"M2同比\"]].skew()\ndesc[\"kurt\"] = df[[\"ret\", \"CPI当月同比\", \"M2同比\"]].kurt()\nprint(desc.round(4))\nprint(\"\\n相关矩阵:\\n\", df[[\"ret\", \"CPI当月同比\", \"M2同比\"]].corr().round(4))\n\n# ---------------- 5. ADF 平稳性检验 ----------------\nprint(\"\\n=== ADF 检验（含常数、无趋势）===\")\nadf_results = {}\nfor col in [\"ret\", \"CPI当月同比\", \"M2同比\"]:\n    s = df[col].dropna()\n    stat, pval, usedlag, nobs, crit, icbest = adfuller(s, autolag=\"AIC\")\n    adf_results[col] = {\"stat\": float(stat), \"p\": float(pval), \"lag\": int(usedlag), \"nobs\": int(nobs)}\n    print(f\"{col}: ADF统计量={stat:.4f}, p值={pval:.4f}, 滞后阶数={usedlag}, 有效样本={nobs}\")\n\n# ---------------- 6. VAR 选阶（最大6阶）----------------\ndata = df[[\"ret\", \"CPI当月同比\", \"M2同比\"]].copy()\nmaxlags = 6\nmodel = VAR(data)\nlag_sel = model.select_order(maxlags=maxlags)\naic_lag = int(lag_sel.selected_orders[\"aic\"])\nbic_lag = int(lag_sel.selected_orders[\"bic\"])\nprint(\"\\n=== VAR 选阶 ===\")\nprint(\"AIC 选择阶数:\", aic_lag, \" BIC 选择阶数:\", bic_lag)\n\n# 逐阶比较 AIC/BIC\naic_vals, bic_vals = {}, {}\nfor p in range(1, maxlags + 1):\n    try:\n        r = model.fit(p)\n        aic_vals[p] = float(r.aic)\n        bic_vals[p] = float(r.bic)\n    except Exception as e:\n        print(f\"阶数 {p} 拟合失败: {e}\")\nprint(\"AIC 各阶:\", {k: round(v, 4) for k, v in aic_vals.items()})\nprint(\"BIC 各阶:\", {k: round(v, 4) for k, v in bic_vals.items()})\n\n# 采用 AIC 选阶（偏重预测），若 AIC 阶数为0则用1\np_use = aic_lag if aic_lag >= 1 else 1\nvar_res = model.fit(p_use)\nprint(f\"\\n采用滞后阶数 p={p_use} 估计 VAR\")\n\n# ---------------- 7. 稳定性检验 ----------------\nroots = var_res.roots\nmax_root_mod = float(np.max(np.abs(roots)))\nis_stable = bool(max_root_mod < 1.0)\nprint(\"\\n=== 稳定性检验 ===\")\nprint(\"特征根:\", np.round(roots, 4))\nprint(f\"最大特征根模={max_root_mod:.4f}, 稳定={is_stable}\")\n\n# ---------------- 8. Granger 因果检验 ----------------\nprint(\"\\n=== Granger 因果检验（滞后阶数 =\", p_use, \"）===\")\ngranger_results = {}\npairs = [\n    (\"CPI当月同比\", \"ret\"),\n    (\"M2同比\", \"ret\"),\n    (\"ret\", \"CPI当月同比\"),\n    (\"M2同比\", \"CPI当月同比\"),\n    (\"ret\", \"M2同比\"),\n    (\"CPI当月同比\", \"M2同比\"),\n]\nfor cause, effect in pairs:\n    try:\n        g = grangercausalitytests(data[[effect, cause]], maxlag=[p_use])\n        pval = float(g[p_use][0][\"ssr_ftest\"][1])\n        fstat = float(g[p_use][0][\"ssr_ftest\"][0])\n        granger_results[f\"{cause}->{effect}\"] = {\"f\": fstat, \"p\": pval}\n        print(f\"{cause} -> {effect}: F={fstat:.4f}, p={pval:.4f}, 显著(5%)={pval < 0.05}\")\n    except Exception as e:\n        print(f\"{cause} -> {effect} 检验失败: {e}\")\n\n# ---------------- 9. 残差诊断 ----------------\nprint(\"\\n=== 残差 Ljung-Box 检验 ===\")\nresid = var_res.resid\nlb_results = {}\nfor col in resid.columns:\n    lb = acorr_ljungbox(resid[col], lags=[5], return_df=True)\n    pv = float(lb[\"lb_pvalue\"].iloc[0])\n    lb_results[col] = pv\n    print(f\"{col} 残差 Ljung-Box(5) p值={pv:.4f}\")\n\n# ---------------- 10. 汇总 RESULT_JSON ----------------\nmetrics = {\n    \"sample_size\": int(len(df)),\n    \"sample_start\": str(df[\"date\"].min().date()),\n    \"sample_end\": str(df[\"date\"].max().date()),\n    \"adf_stat_ret\": adf_results[\"ret\"][\"stat\"],\n    \"adf_p_ret\": adf_results[\"ret\"][\"p\"],\n    \"adf_lag_ret\": adf_results[\"ret\"][\"lag\"],\n    \"adf_nobs_ret\": adf_results[\"ret\"][\"nobs\"],\n    \"adf_stat_cpi\": adf_results[\"CPI当月同比\"][\"stat\"],\n    \"adf_p_cpi\": adf_results[\"CPI当月同比\"][\"p\"],\n    \"adf_lag_cpi\": adf_results[\"CPI当月同比\"][\"lag\"],\n    \"adf_nobs_cpi\": adf_results[\"CPI当月同比\"][\"nobs\"],\n    \"adf_stat_m2\": adf_results[\"M2同比\"][\"stat\"],\n    \"adf_p_m2\": adf_results[\"M2同比\"][\"p\"],\n    \"adf_lag_m2\": adf_results[\"M2同比\"][\"lag\"],\n    \"adf_nobs_m2\": adf_results[\"M2同比\"][\"nobs\"],\n    \"aic_lag\": aic_lag,\n    \"bic_lag\": bic_lag,\n    \"var_lag_used\": p_use,\n    \"max_root_mod\": max_root_mod,\n    \"is_stable\": is_stable,\n    \"ljungbox_p_ret\": lb_results.get(\"ret\", np.nan),\n    \"ljungbox_p_cpi\": lb_results.get(\"CPI当月同比\", np.nan),\n    \"ljungbox_p_m2\": lb_results.get(\"M2同比\", np.nan),\n}\nfor k, v in granger_results.items():\n    key = k.replace(\"->\", \"_to_\")\n    metrics[f\"granger_f_{key}\"] = v[\"f\"]\n    metrics[f\"granger_p_{key}\"] = v[\"p\"]\n\nsig_granger = [k for k, v in granger_results.items() if v[\"p\"] < 0.05]\n\nconclusion_lines = []\nconclusion_lines.append(f\"样本：2015-01~2026-11，月度，有效样本量 {len(df)}（上证综指对数收益率、CPI当月同比、M2同比，单位：收益率与同比均为小数/百分点口径，CPI与M2为百分比数值）。\")\nconclusion_lines.append(f\"ADF 平稳性检验（含常数、无趋势，AIC 自动选滞后）：上证综指收益率 ADF={adf_results['ret']['stat']:.4f}，p={adf_results['ret']['p']:.4f}，滞后={adf_results['ret']['lag']}，有效样本={adf_results['ret']['nobs']}；CPI当月同比 ADF={adf_results['CPI当月同比']['stat']:.4f}，p={adf_results['CPI当月同比']['p']:.4f}，滞后={adf_results['CPI当月同比']['lag']}，有效样本={adf_results['CPI当月同比']['nobs']}；M2同比 ADF={adf_results['M2同比']['stat']:.4f}，p={adf_results['M2同比']['p']:.4f}，滞后={adf_results['M2同比']['lag']}，有效样本={adf_results['M2同比']['nobs']}。\")\nconclusion_lines.append(f\"VAR 选阶（候选 1~6 阶）：AIC 选择 {aic_lag} 阶，BIC 选择 {bic_lag} 阶；实际估计采用 {p_use} 阶（偏重预测取 AIC）。\")\nconclusion_lines.append(f\"稳定性检验：VAR 特征根最大模={max_root_mod:.4f}，{'全部位于单位圆内，模型稳定' if is_stable else '存在单位圆外/上特征根，模型不稳定'}。\")\nif sig_granger:\n    conclusion_lines.append(\"Granger 因果检验（5% 显著性水平，滞后阶数=\" + str(p_use) + \"）显著关系：\" + \"；\".join([f\"{k}（F={granger_results[k]['f']:.4f}, p={granger_results[k]['p']:.4f}）\" for k in sig_granger]) + \"。\")\nelse:\n    conclusion_lines.append(\"Granger 因果检验（5% 显著性水平，滞后阶数=\" + str(p_use) + \"）：六个方向均未发现显著因果关系（p 均 > 0.05）。\")\nconclusion_lines.append(\"残差 Ljung-Box(5) p 值：\" + \"，\".join([f\"{k}={v:.4f}\" for k, v in lb_results.items()]) + \"。\")\nconclusion_lines.append(\"说明：收盘价与CPI当月同比各有 2 个观测超出均值±3σ，按规范未自动剔除、未缩尾；数据按键（月份）去重并留痕；收益率取对数收益率，首行缺失已剔除。\")\n\nresult = {\n    \"task\": \"构建 M2同比、CPI当月同比与上证综指月度收益率的 VAR 模型，完成 ADF 平稳性检验、AIC/BIC 选阶、Granger 因果检验与特征根稳定性检验。\",\n    \"sample_size\": int(len(df)),\n    \"metrics\": metrics,\n    \"conclusion\": \"\\n\".join(conclusion_lines),\n    \"missing\": \"题目未指定显著性水平，按默认 5% 执行；未指定 Cholesky 排序，VAR 变量顺序为 [ret, CPI当月同比, M2同比]。\",\n}\n\nprint(\"\\n=== 结论 ===\")\nprint(result[\"conclusion\"])\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "=== 结构摘要 ===\r\n收盘价文件 shape: (143, 3) 列: ['月份', '指数代码', '收盘价']\r\n宏观文件 shape: (143, 3) 列: ['月份', 'CPI当月同比', 'M2同比']\r\n        月份       指数代码       收盘价\r\n0  2015-01  000001.SH  3210.363\r\n1  2015-02  000001.SH  3310.303\r\n2  2015-03  000001.SH  3747.899\r\n        月份  CPI当月同比  M2同比\r\n0  2015-01      0.8  10.8\r\n1  2015-02      1.4  12.5\r\n2  2015-03      1.4  11.6\r\n\r\n=== 数据质量 ===\r\n收盘价缺失:\r\n 月份      0\r\n指数代码    0\r\n收盘价     0\r\ndtype: int64\r\n宏观缺失:\r\n 月份         0\r\nCPI当月同比    0\r\nM2同比       0\r\ndtype: int64\r\n收盘价重复月份: 0\r\n宏观重复月份: 0\r\n收盘价去重: 143 -> 143\r\n宏观去重: 143 -> 143\r\n收盘价: 均值=3276.5039, 标准差=385.0199, 超3σ观测数=2 (不剔除)\r\nCPI当月同比: 均值=1.4035, 标准差=1.1626, 超3σ观测数=2 (不剔除)\r\nM2同比: 均值=9.6044, 标准差=1.8735, 超3σ观测数=0 (不剔除)\r\n\r\n样本期过滤后观测数: 143 起: 2015-01-01 00:00:00 止: 2026-11-01 00:00:00\r\n收益率构造后有效样本量: 142\r\n\r\n=== 描述统计 ===\r\n         count    mean     std     min  ...      75%      max    skew    kurt\r\nret      142.0  0.0010  0.0537 -0.2568  ...   0.0272   0.1698 -0.4454  4.2966\r\nCPI当月同比  142.0  1.4077  1.1656 -0.8000  ...   2.1000   5.4000  0.6561  0.9748\r\nM2同比     142.0  9.5960  1.8774  6.2000  ...  11.1000  14.0000  0.5131 -0.6784\r\n\r\n[3 rows x 10 columns]\r\n\r\n相关矩阵:\r\n             ret  CPI当月同比    M2同比\r\nret      1.0000  -0.0774 -0.0639\r\nCPI当月同比 -0.0774   1.0000  0.1854\r\nM2同比    -0.0639   0.1854  1.0000\r\n\r\n=== ADF 检验（含常数、无趋势）===\r\nret: ADF统计量=-10.7633, p值=0.0000, 滞后阶数=0, 有效样本=141\r\nCPI当月同比: ADF统计量=-1.3572, p值=0.6026, 滞后阶数=13, 有效样本=128\r\nM2同比: ADF统计量=-1.8946, p值=0.3346, 滞后阶数=3, 有效样本=138\r\n\r\n=== VAR 选阶 ===\r\nAIC 选择阶数: 1  BIC 选择阶数: 1\r\nAIC 各阶: {1: -8.5816, 2: -8.5675, 3: -8.659, 4: -8.5717, 5: -8.5847, 6: -8.6254}\r\nBIC 各阶: {1: -8.3307, 2: -8.1263, 3: -8.0257, 4: -7.7444, 5: -7.5616, 6: -7.4046}\r\n\r\n采用滞后阶数 p=1 估计 VAR\r\n\r\n=== 稳定性检验 ===\r\n特征根: [11.4363-0.j      1.0693+0.0472j  1.0693-0.0472j]\r\n最大特征根模=11.4363, 稳定=False\r\n\r\n=== Granger 因果检验（滞后阶数 = 1 ）===\r\nCPI当月同比 -> ret: F=0.2683, p=0.6053, 显著(5%)=False\r\nM2同比 -> ret: F=0.1605, p=0.6893, 显著(5%)=False\r\nret -> CPI当月同比: F=0.1448, p=0.7041, 显著(5%)=False\r\nM2同比 -> CPI当月同比: F=0.6175, p=0.4333, 显著(5%)=False\r\nret -> M2同比: F=0.0069, p=0.9339, 显著(5%)=False\r\nCPI当月同比 -> M2同比: F=8.2639, p=0.0047, 显著(5%)=True\r\n\r\n=== 残差 Ljung-Box 检验 ===\r\nret 残差 Ljung-Box(5) p值=0.0922\r\nCPI当月同比 残差 Ljung-Box(5) p值=0.9409\r\nM2同比 残差 Ljung-Box(5) p值=0.7712\r\n\r\n=== 结论 ===\r\n样本：2015-01~2026-11，月度，有效样本量 142（上证综指对数收益率、CPI当月同比、M2同比，单位：收益率与同比均为小数/百分点口径，CPI与M2为百分比数值）。\r\nADF 平稳性检验（含常数、无趋势，AIC 自动选滞后）：上证综指收益率 ADF=-10.7633，p=0.0000，滞后=0，有效样本=141；CPI当月同比 ADF=-1.3572，p=0.6026，滞后=13，有效样本=128；M2同比 ADF=-1.8946，p=0.3346，滞后=3，有效样本=138。\r\nVAR 选阶（候选 1~6 阶）：AIC 选择 1 阶，BIC 选择 1 阶；实际估计采用 1 阶（偏重预测取 AIC）。\r\n稳定性检验：VAR 特征根最大模=11.4363，存在单位圆外/上特征根，模型不稳定。\r\nGranger 因果检验（5% 显著性水平，滞后阶数=1）显著关系：CPI当月同比->M2同比（F=8.2639, p=0.0047）。\r\n残差 Ljung-Box(5) p 值：ret=0.0922，CPI当月同比=0.9409，M2同比=0.7712。\r\n说明：收盘价与CPI当月同比各有 2 个观测超出均值±3σ，按规范未自动剔除、未缩尾；数据按键（月份）去重并留痕；收益率取对数收益率，首行缺失已剔除。\r\nRESULT_JSON: {\"task\": \"构建 M2同比、CPI当月同比与上证综指月度收益率的 VAR 模型，完成 ADF 平稳性检验、AIC/BIC 选阶、Granger 因果检验与特征根稳定性检验。\", \"sample_size\": 142, \"metrics\": {\"sample_size\": 142, \"sample_start\": \"2015-02-01\", \"sample_end\": \"2026-11-01\", \"adf_stat_ret\": -10.763328176307555, \"adf_p_ret\": 2.4885626270820517e-19, \"adf_lag_ret\": 0, \"adf_nobs_ret\": 141, \"adf_stat_cpi\": -1.3571956526973825, \"adf_p_cpi\": 0.6026164763296952, \"adf_lag_cpi\": 13, \"adf_nobs_cpi\": 128, \"adf_stat_m2\": -1.8946382834840556, \"adf_p_m2\": 0.33458762025996214, \"adf_lag_m2\": 3, \"adf_nobs_m2\": 138, \"aic_lag\": 1, \"bic_lag\": 1, \"var_lag_used\": 1, \"max_root_mod\": 11.436305294572982, \"is_stable\": false, \"ljungbox_p_ret\": 0.09222524544363823, \"ljungbox_p_cpi\": 0.9409010531593874, \"ljungbox_p_m2\": 0.7712065747891286, \"granger_f_CPI当月同比_to_ret\": 0.2683385910660386, \"granger_p_CPI当月同比_to_ret\": 0.605277932015911, \"granger_f_M2同比_to_ret\": 0.160515216089033, \"granger_p_M2同比_to_ret\": 0.6893021995935195, \"granger_f_ret_to_CPI当月同比\": 0.14484540069652505, \"granger_p_ret_to_CPI当月同比\": 0.7040959628267741, \"granger_f_M2同比_to_CPI当月同比\": 0.6174738484762434, \"granger_p_M2同比_to_CPI当月同比\": 0.43333470251094347, \"granger_f_ret_to_M2同比\": 0.00690401255808126, \"granger_p_ret_to_M2同比\": 0.9339000729981227, \"granger_f_CPI当月同比_to_M2同比\": 8.263911316516134, \"granger_p_CPI当月同比_to_M2同比\": 0.004685375662389131}, \"conclusion\": \"样本：2015-01~2026-11，月度，有效样本量 142（上证综指对数收益率、CPI当月同比、M2同比，单位：收益率与同比均为小数/百分点口径，CPI与M2为百分比数值）。\\nADF 平稳性检验（含常数、无趋势，AIC 自动选滞后）：上证综指收益率 ADF=-10.7633，p=0.0000，滞后=0，有效样本=141；CPI当月同比 ADF=-1.3572，p=0.6026，滞后=13，有效样本=128；M2同比 ADF=-1.8946，p=0.3346，滞后=3，有效样本=138。\\nVAR 选阶（候选 1~6 阶）：AIC 选择 1 阶，BIC 选择 1 阶；实际估计采用 1 阶（偏重预测取 AIC）。\\n稳定性检验：VAR 特征根最大模=11.4363，存在单位圆外/上特征根，模型不稳定。\\nGranger 因果检验（5% 显著性水平，滞后阶数=1）显著关系：CPI当月同比->M2同比（F=8.2639, p=0.0047）。\\n残差 Ljung-Box(5) p 值：ret=0.0922，CPI当月同比=0.9409，M2同比=0.7712。\\n说明：收盘价与CPI当月同比各有 2 个观测超出均值±3σ，按规范未自动剔除、未缩尾；数据按键（月份）去重并留痕；收益率取对数收益率，首行缺失已剔除。\", \"missing\": \"题目未指定显著性水平，按默认 5% 执行；未指定 Cholesky 排序，VAR 变量顺序为 [ret, CPI当月同比, M2同比]。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 8627,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T19:09:33+08:00",
+    "stdout_bytes": 6962,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "Q100_上证综指月度收盘价.csv",
+      "Q100_宏观月度数据.csv"
+    ],
+    "generate_duration_ms": 8627,
+    "exec_duration_ms": 3952,
+    "total_duration_ms": 15075,
+    "executed_at": "2026-12-24T19:09:37+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas、statsmodels、warnings",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "64 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 64 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 0,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 0,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，四个评分点均有明确数值与结论输出",
+      "evidence": [
+        "退出码0，无stderr报错，耗时3952ms",
+        "ADF p值输出：ret=0.0000、CPI=0.6026、M2=0.3346",
+        "VAR选阶输出：AIC选择1阶，BIC选择1阶",
+        "稳定性输出：最大特征根模=11.4363，模型不稳定",
+        "Granger输出：CPI当月同比->M2同比 F=8.2639, p=0.0047 显著"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 2496,
+      "usage": {
+        "prompt_tokens": 8638,
+        "completion_tokens": 138,
+        "total_tokens": 8776
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T19:09:37+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 3952,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，四个评分点均有明确数值与结论输出\",\"evidence\":[\"退出码0，无stderr报错，耗时3952ms\",\"ADF p值输出：ret=0.0000、CPI=0.6026、M2=0.3346\",\"VAR选阶输出：AIC选择1阶，BIC选择1阶\",\"稳定性输出：最大特征根模=11.4363，模型不稳定\",\"Granger输出：CPI当月同比->M2同比 F=8.2639, p=0.0047 显著\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，四个评分点均有明确数值与结论输出",
+    "decide_duration_ms": 2496,
+    "contract_gate": {
+      "checked_at": "2026-12-24T19:09:39+08:00",
+      "contract": {
+        "stock_codes": [],
+        "excluded_codes": [],
+        "periods": [
+          {
+            "start_year": 2015,
+            "start_month": 1,
+            "end_year": 2026,
+            "end_month": 11,
+            "text": "2015-01~2026-11"
+          }
+        ],
+        "n_stocks": null,
+        "sample_size": null,
+        "min_months": null,
+        "annual_factor": null,
+        "reference_questions": [],
+        "requires_reference_sample": false,
+        "required_checks": [
+          "var_stability",
+          "adf"
+        ],
+        "unit": "",
+        "notes": []
+      },
+      "failed": [],
+      "passed_count": 2,
+      "failed_count": 0
+    },
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T19:09:39+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：31 项检查全部通过（题目识别为时间序列分析；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T19:09:39+08:00",
+      "attempt_index": 1,
+      "passed_count": 31,
+      "failed_count": 0,
+      "partial_count": 3,
+      "unverifiable_count": 0
+    }
+  }
+]

@@ -1,0 +1,164 @@
+[
+  {
+    "index": 1,
+    "code": "import json\nimport numpy as np\nimport pandas as pd\n\n# ============ 1. 读取数据（容错编码） ============\nFILE = \"D03_上市公司月度面板.csv\"\ndf = None\nfor enc in [\"utf-8\", \"gbk\", \"gb18030\"]:\n    try:\n        df = pd.read_csv(FILE, encoding=enc)\n        print(f\"读取成功，编码={enc}\")\n        break\n    except Exception as e:\n        print(f\"编码 {enc} 读取失败: {e}\")\nif df is None:\n    raise RuntimeError(\"数据文件读取失败\")\n\nprint(\"shape:\", df.shape)\nprint(\"columns:\", list(df.columns))\nprint(df.head(5))\n\n# ============ 2. 面板结构识别 ============\nID_COL = \"股票代码\"\nTIME_COL = \"月份\"\n\nn_obs_raw = len(df)\nn_dup_key = int(df.duplicated(subset=[ID_COL, TIME_COL]).sum())\nprint(f\"重复键(股票代码,月份)数量: {n_dup_key}\")\n\n# 按键去重并留痕（保留第一条）\nif n_dup_key > 0:\n    df = df.drop_duplicates(subset=[ID_COL, TIME_COL], keep=\"first\").copy()\n    print(f\"去重后行数: {len(df)}\")\n\nN = df[ID_COL].nunique()\nT = df[TIME_COL].nunique()\nn = len(df)\nbalanced_rows = N * T\ncoverage = n / balanced_rows if balanced_rows > 0 else np.nan\nis_balanced = (n == balanced_rows)\nprint(f\"N={N}, T={T}, n={n}, 理论平衡行数={balanced_rows}, 覆盖率={coverage:.4f}, 平衡={is_balanced}\")\n\n# ============ 3. 缩尾前缺失统计 ============\nCONT_VARS = [\"月收益率\", \"月末流通市值_亿元\", \"BM\", \"月均换手率\", \"ROA\", \"资产负债率\"]\nfor v in CONT_VARS:\n    df[v] = pd.to_numeric(df[v], errors=\"coerce\")\n\nmissing_before = {v: int(df[v].isna().sum()) for v in CONT_VARS}\nprint(\"缩尾前缺失数:\", missing_before)\n\n# ============ 4. 按月横截面 1%/99% 双侧缩尾 ============\ndf_w = df.copy()\nchanged_counts = {v: 0 for v in CONT_VARS}\n\nfor v in CONT_VARS:\n    # 按月分组计算分位数（缺失值不参与）\n    grp = df_w.groupby(TIME_COL)[v]\n    q01 = grp.transform(lambda s: s.quantile(0.01))\n    q99 = grp.transform(lambda s: s.quantile(0.99))\n    orig = df_w[v]\n    clipped = orig.clip(lower=q01, upper=q99)\n    # 仅对非缺失值计数改动\n    mask_changed = orig.notna() & (clipped != orig)\n    changed_counts[v] = int(mask_changed.sum())\n    df_w[v] = clipped\n\nmissing_after = {v: int(df_w[v].isna().sum()) for v in CONT_VARS}\nprint(\"缩尾后缺失数:\", missing_after)\nmissing_consistent = all(missing_before[v] == missing_after[v] for v in CONT_VARS)\nprint(\"缺失数是否一致:\", missing_consistent)\n\ntotal_changed = int(sum(changed_counts.values()))\nprint(\"各变量被缩尾改动观测数:\", changed_counts)\nprint(\"6个连续变量被缩尾改动观测总数:\", total_changed)\n\n# ============ 5. 描述统计（缩尾前后） ============\ndef desc_table(data, var_list, tag):\n    records = []\n    for v in var_list:\n        s = data[v].dropna()\n        records.append({\n            \"变量\": v,\n            \"阶段\": tag,\n            \"样本量\": int(s.shape[0]),\n            \"均值\": float(s.mean()),\n            \"标准差\": float(s.std(ddof=1)),\n            \"最小值\": float(s.min()),\n            \"P25\": float(s.quantile(0.25)),\n            \"中位数\": float(s.median()),\n            \"P75\": float(s.quantile(0.75)),\n            \"最大值\": float(s.max()),\n        })\n    return pd.DataFrame(records)\n\ndesc_before = desc_table(df, CONT_VARS, \"缩尾前\")\ndesc_after = desc_table(df_w, CONT_VARS, \"缩尾后\")\ndesc_all = pd.concat([desc_before, desc_after], ignore_index=True)\nprint(desc_all.to_string(index=False))\n\n# 缩尾影响量化\nimpact_records = []\nfor v in CONT_VARS:\n    sb = df[v].dropna()\n    sa = df_w[v].dropna()\n    impact_records.append({\n        \"变量\": v,\n        \"均值变化\": float(sa.mean() - sb.mean()),\n        \"标准差变化\": float(sa.std(ddof=1) - sb.std(ddof=1)),\n        \"最小值变化\": float(sa.min() - sb.min()),\n        \"最大值变化\": float(sa.max() - sb.max()),\n        \"被改动观测数\": changed_counts[v],\n        \"被改动占比\": float(changed_counts[v] / sb.shape[0]) if sb.shape[0] > 0 else np.nan,\n    })\nimpact_df = pd.DataFrame(impact_records)\nprint(impact_df.to_string(index=False))\n\n# 全样本缩尾对比（用于说明按月与全样本差别）\nfull_sample_changed = {}\nfor v in CONT_VARS:\n    s = df[v]\n    lo, hi = s.quantile(0.01), s.quantile(0.99)\n    clipped = s.clip(lower=lo, upper=hi)\n    full_sample_changed[v] = int((s.notna() & (clipped != s)).sum())\nprint(\"全样本统一分位数缩尾改动数:\", full_sample_changed)\n\n# ============ 6. 输出 RESULT_JSON ============\nmetrics = {\n    \"N\": int(N),\n    \"T\": int(T),\n    \"n_obs\": int(n),\n    \"balanced_rows\": int(balanced_rows),\n    \"coverage\": float(coverage),\n    \"is_balanced\": bool(is_balanced),\n    \"duplicate_keys\": int(n_dup_key),\n    \"total_winsorized_obs\": int(total_changed),\n    \"missing_consistent\": bool(missing_consistent),\n}\nfor v in CONT_VARS:\n    metrics[f\"changed_{v}\"] = int(changed_counts[v])\n    metrics[f\"missing_before_{v}\"] = int(missing_before[v])\n    metrics[f\"missing_after_{v}\"] = int(missing_after[v])\n    sb = df[v].dropna()\n    sa = df_w[v].dropna()\n    metrics[f\"mean_before_{v}\"] = float(sb.mean())\n    metrics[f\"mean_after_{v}\"] = float(sa.mean())\n    metrics[f\"std_before_{v}\"] = float(sb.std(ddof=1))\n    metrics[f\"std_after_{v}\"] = float(sa.std(ddof=1))\n    metrics[f\"min_before_{v}\"] = float(sb.min())\n    metrics[f\"min_after_{v}\"] = float(sa.min())\n    metrics[f\"max_before_{v}\"] = float(sb.max())\n    metrics[f\"max_after_{v}\"] = float(sa.max())\n    metrics[f\"full_sample_changed_{v}\"] = int(full_sample_changed[v])\n\nconclusion = (\n    f\"面板结构：个体数 N={N}，时间期数 T={T}，观测数 n={n}，理论平衡行数={balanced_rows}，\"\n    f\"覆盖率={coverage:.4f}，面板{'平衡' if is_balanced else '不平衡'}；\"\n    f\"（股票代码,月份）重复键数量={n_dup_key}（已按键去重并留痕）。\"\n    f\"缩尾口径：仅对月收益率、月末流通市值_亿元、BM、月均换手率、ROA、资产负债率 6 个连续变量，\"\n    f\"在每月横截面内独立计算 1%/99% 分位数并截断替换，分类变量未做任何变换。\"\n    f\"6 个连续变量被缩尾改动的观测总数={total_changed}，各变量改动数分别为：\"\n    + \"；\".join([f\"{v}={changed_counts[v]}\" for v in CONT_VARS]) + \"。\"\n    f\"缩尾前后缺失数是否一致：{'一致' if missing_consistent else '不一致'}，\"\n    f\"缩尾前缺失数=\" + \"，\".join([f\"{v}:{missing_before[v]}\" for v in CONT_VARS]) + \"；\"\n    f\"缩尾后缺失数=\" + \"，\".join([f\"{v}:{missing_after[v]}\" for v in CONT_VARS]) + \"。\"\n    f\"缩尾影响：各变量均值、标准差与极值变化见 impact 表，被改动观测占比与 1%+1% 理论比例接近（按月横截面独立计算）；\"\n    f\"按月缩尾与全样本统一分位数缩尾的改动数对比：\" +\n    \"；\".join([f\"{v}: 按月={changed_counts[v]} vs 全样本={full_sample_changed[v]}\" for v in CONT_VARS]) + \"。\"\n)\n\nresult = {\n    \"task\": \"面板结构识别、按月横截面1%/99%双侧缩尾及缩尾前后描述统计对比\",\n    \"sample_size\": int(n),\n    \"metrics\": metrics,\n    \"conclusion\": conclusion,\n    \"missing\": \"题目未指定显著性水平，本题为描述统计与数据处理任务，未涉及假设检验；标准差采用样本口径 ddof=1。\",\n}\n\nprint(\"RESULT_JSON: \" + json.dumps(result, ensure_ascii=False))\n",
+    "stdout": "读取成功，编码=utf-8\r\nshape: (184458, 23)\r\ncolumns: ['股票代码', '股票名称', '行业代码', '行业名称', '月份', '月收益率', '月末复权收盘', '月末收盘价_不复权', '月末流通股本', '月末流通市值_亿元', 'ln_ME', 'BM', '月均换手率', '月内交易日数', '月度总波动率', '动量_12_2', 'ROA', '资产负债率', '每股净资产', '每股收益_年报', '总资产_亿元', '财务报告期', '财务可得日']\r\n   股票代码  股票名称    行业代码 行业名称  ...  每股收益_年报      总资产_亿元       财务报告期       财务可得日\r\n0     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n1     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n2     1  平安银行  801780   银行  ...      NaN  5542.64684  2009-09-30  2009-10-31\r\n3     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n4     1  平安银行  801780   银行  ...     1.62  6199.27625  2010-03-31  2010-04-30\r\n\r\n[5 rows x 23 columns]\r\n重复键(股票代码,月份)数量: 0\r\nN=1786, T=192, n=184458, 理论平衡行数=342912, 覆盖率=0.5379, 平衡=False\r\n缩尾前缺失数: {'月收益率': 1786, '月末流通市值_亿元': 0, 'BM': 669, '月均换手率': 0, 'ROA': 1095, '资产负债率': 135}\r\n缩尾后缺失数: {'月收益率': 1786, '月末流通市值_亿元': 0, 'BM': 669, '月均换手率': 0, 'ROA': 1095, '资产负债率': 135}\r\n缺失数是否一致: True\r\n各变量被缩尾改动观测数: {'月收益率': 3818, '月末流通市值_亿元': 3852, 'BM': 3848, '月均换手率': 3852, 'ROA': 3828, '资产负债率': 3852}\r\n6个连续变量被缩尾改动观测总数: 23050\r\n       变量  阶段    样本量         均值         标准差         最小值       P25        中位数        P75          最大值\r\n     月收益率 缩尾前 182672   0.015876    0.140149   -0.649020 -0.061386   0.000000   0.072576     5.300916\r\n月末流通市值_亿元 缩尾前 184458 338.206903 1034.295807    1.900760 60.713171 122.959559 258.706374 27862.467204\r\n       BM 缩尾前 183789   0.480255    0.372798    0.000057  0.218161   0.378744   0.633174     5.291031\r\n    月均换手率 缩尾前 184458   2.350563    3.498630    0.005737  0.694574   1.323788   2.659290    93.599459\r\n      ROA 缩尾前 183363   4.834190    7.435958 -203.537164  1.593755   4.094829   7.644682   263.724191\r\n    资产负债率 缩尾前 184323  46.382318   23.002343   -1.190053 29.428013  45.987165  62.086490  1272.056580\r\n     月收益率 缩尾后 182672   0.014170    0.126019   -0.432688 -0.061336   0.000000   0.072576     1.367701\r\n月末流通市值_亿元 缩尾后 184458 293.136169  582.186019    3.422796 60.713171 122.959559 258.706374  7784.212685\r\n       BM 缩尾后 183789   0.477672    0.360182    0.025656  0.218161   0.378744   0.633152     2.436117\r\n    月均换手率 缩尾后 184458   2.262173    2.780241    0.025716  0.694574   1.323788   2.659290    39.377291\r\n      ROA 缩尾后 183363   4.895053    5.797588  -31.179819  1.593755   4.094829   7.644682    30.915316\r\n    资产负债率 缩尾后 184323  46.279358   21.867754    3.318084 29.428013  45.987165  62.086490    99.812488\r\n       变量       均值变化       标准差变化      最小值变化         最大值变化  被改动观测数    被改动占比\r\n     月收益率  -0.001706   -0.014130   0.216332     -3.933215    3818 0.020901\r\n月末流通市值_亿元 -45.070734 -452.109788   1.522036 -20078.254519    3852 0.020883\r\n       BM  -0.002583   -0.012615   0.025599     -2.854914    3848 0.020937\r\n    月均换手率  -0.088390   -0.718388   0.019979    -54.222168    3852 0.020883\r\n      ROA   0.060863   -1.638370 172.357345   -232.808875    3828 0.020877\r\n    资产负债率  -0.102960   -1.134589   4.508138  -1172.244091    3852 0.020898\r\n全样本统一分位数缩尾改动数: {'月收益率': 3654, '月末流通市值_亿元': 3690, 'BM': 3676, '月均换手率': 3690, 'ROA': 3660, '资产负债率': 3686}\r\nRESULT_JSON: {\"task\": \"面板结构识别、按月横截面1%/99%双侧缩尾及缩尾前后描述统计对比\", \"sample_size\": 184458, \"metrics\": {\"N\": 1786, \"T\": 192, \"n_obs\": 184458, \"balanced_rows\": 342912, \"coverage\": 0.5379164333706606, \"is_balanced\": false, \"duplicate_keys\": 0, \"total_winsorized_obs\": 23050, \"missing_consistent\": true, \"changed_月收益率\": 3818, \"missing_before_月收益率\": 1786, \"missing_after_月收益率\": 1786, \"mean_before_月收益率\": 0.01587582777961785, \"mean_after_月收益率\": 0.014170106767641815, \"std_before_月收益率\": 0.1401491630503803, \"std_after_月收益率\": 0.1260190711812451, \"min_before_月收益率\": -0.649020120198589, \"min_after_月收益率\": -0.4326881187808411, \"max_before_月收益率\": 5.30091649694501, \"max_after_月收益率\": 1.3677011576788958, \"full_sample_changed_月收益率\": 3654, \"changed_月末流通市值_亿元\": 3852, \"missing_before_月末流通市值_亿元\": 0, \"missing_after_月末流通市值_亿元\": 0, \"mean_before_月末流通市值_亿元\": 338.2069028174258, \"mean_after_月末流通市值_亿元\": 293.1361686575628, \"std_before_月末流通市值_亿元\": 1034.2958068628889, \"std_after_月末流通市值_亿元\": 582.1860185958124, \"min_before_月末流通市值_亿元\": 1.90076, \"min_after_月末流通市值_亿元\": 3.422795717, \"max_before_月末流通市值_亿元\": 27862.467204, \"max_after_月末流通市值_亿元\": 7784.212685294915, \"full_sample_changed_月末流通市值_亿元\": 3690, \"changed_BM\": 3848, \"missing_before_BM\": 669, \"missing_after_BM\": 669, \"mean_before_BM\": 0.480254808027874, \"mean_after_BM\": 0.4776716632279364, \"std_before_BM\": 0.37279773945967737, \"std_after_BM\": 0.36018245872295085, \"min_before_BM\": 5.661576093366093e-05, \"min_after_BM\": 0.025655557835066494, \"max_before_BM\": 5.291030770858466, \"max_after_BM\": 2.4361169033962904, \"full_sample_changed_BM\": 3676, \"changed_月均换手率\": 3852, \"missing_before_月均换手率\": 0, \"missing_after_月均换手率\": 0, \"mean_before_月均换手率\": 2.35056265555941, \"mean_after_月均换手率\": 2.262172947773427, \"std_before_月均换手率\": 3.498629942428156, \"std_after_月均换手率\": 2.780241483441582, \"min_before_月均换手率\": 0.005737045413050692, \"min_after_月均换手率\": 0.02571633019827549, \"max_before_月均换手率\": 93.59945918367347, \"max_after_月均换手率\": 39.377291134821405, \"full_sample_changed_月均换手率\": 3690, \"changed_ROA\": 3828, \"missing_before_ROA\": 1095, \"missing_after_ROA\": 1095, \"mean_before_ROA\": 4.834190014670178, \"mean_after_ROA\": 4.895053078474029, \"std_before_ROA\": 7.435957639216224, \"std_after_ROA\": 5.797588053744319, \"min_before_ROA\": -203.53716391852538, \"min_after_ROA\": -31.179818845385793, \"max_before_ROA\": 263.72419121100216, \"max_after_ROA\": 30.915315769243772, \"full_sample_changed_ROA\": 3660, \"changed_资产负债率\": 3852, \"missing_before_资产负债率\": 135, \"missing_after_资产负债率\": 135, \"mean_before_资产负债率\": 46.38231750588373, \"mean_after_资产负债率\": 46.27935780467373, \"std_before_资产负债率\": 23.002342524662836, \"std_after_资产负债率\": 21.86775376203949, \"min_before_资产负债率\": -1.1900533176, \"min_after_资产负债率\": 3.318084266277, \"max_before_资产负债率\": 1272.0565796424, \"max_after_资产负债率\": 99.81248823274798, \"full_sample_changed_资产负债率\": 3686}, \"conclusion\": \"面板结构：个体数 N=1786，时间期数 T=192，观测数 n=184458，理论平衡行数=342912，覆盖率=0.5379，面板不平衡；（股票代码,月份）重复键数量=0（已按键去重并留痕）。缩尾口径：仅对月收益率、月末流通市值_亿元、BM、月均换手率、ROA、资产负债率 6 个连续变量，在每月横截面内独立计算 1%/99% 分位数并截断替换，分类变量未做任何变换。6 个连续变量被缩尾改动的观测总数=23050，各变量改动数分别为：月收益率=3818；月末流通市值_亿元=3852；BM=3848；月均换手率=3852；ROA=3828；资产负债率=3852。缩尾前后缺失数是否一致：一致，缩尾前缺失数=月收益率:1786，月末流通市值_亿元:0，BM:669，月均换手率:0，ROA:1095，资产负债率:135；缩尾后缺失数=月收益率:1786，月末流通市值_亿元:0，BM:669，月均换手率:0，ROA:1095，资产负债率:135。缩尾影响：各变量均值、标准差与极值变化见 impact 表，被改动观测占比与 1%+1% 理论比例接近（按月横截面独立计算）；按月缩尾与全样本统一分位数缩尾的改动数对比：月收益率: 按月=3818 vs 全样本=3654；月末流通市值_亿元: 按月=3852 vs 全样本=3690；BM: 按月=3848 vs 全样本=3676；月均换手率: 按月=3852 vs 全样本=3690；ROA: 按月=3828 vs 全样本=3660；资产负债率: 按月=3852 vs 全样本=3686。\", \"missing\": \"题目未指定显著性水平，本题为描述统计与数据处理任务，未涉及假设检验；标准差采用样本口径 ddof=1。\"}\r\n",
+    "stderr": "",
+    "error": "",
+    "error_type": "",
+    "exit_code": 0,
+    "status": "success",
+    "duration_ms": 6087,
+    "fix_note": "已由 A9 执行器真实运行",
+    "created_at": "2026-12-24T18:48:51+08:00",
+    "stdout_bytes": 9144,
+    "stderr_bytes": 0,
+    "output_truncated": false,
+    "exec_mode": "local",
+    "exec_files": [
+      "D03_上市公司月度面板.csv"
+    ],
+    "generate_duration_ms": 6087,
+    "exec_duration_ms": 2338,
+    "total_duration_ms": 9546,
+    "executed_at": "2026-12-24T18:48:53+08:00",
+    "rule_checks": [
+      {
+        "id": "code_libs",
+        "name": "库白名单（表7-1）",
+        "status": "passed",
+        "expected": "只用课程允许的库",
+        "actual": "json、numpy、pandas",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "code_hardcoded",
+        "name": "禁止硬编码结果",
+        "status": "passed",
+        "expected": "RESULT_JSON 的数值来自变量（真实计算）",
+        "actual": "未发现字面量结果",
+        "message": "",
+        "rule": "7.1",
+        "severity": "soft"
+      },
+      {
+        "id": "code_files",
+        "name": "只读取本次提供的文件",
+        "status": "passed",
+        "expected": "文件名必须与本次提供的一致",
+        "actual": "一致",
+        "message": "",
+        "rule": "7.2",
+        "severity": "soft"
+      },
+      {
+        "id": "result_nan",
+        "name": "结果非 NaN/Inf",
+        "status": "passed",
+        "expected": "结果均为有限数值",
+        "actual": "159 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "result_domain",
+        "name": "量域核对（7.5）",
+        "status": "passed",
+        "expected": "量域约束成立",
+        "actual": "检查 159 个数值",
+        "message": "",
+        "rule": "7.5",
+        "severity": "soft"
+      },
+      {
+        "id": "panel_cluster",
+        "name": "面板标准误至少个体层聚类（8.3）",
+        "status": "partial",
+        "expected": "代码中体现聚类标准误",
+        "actual": "未在代码中找到聚类设置",
+        "message": "面板模型未聚类会让标准误偏小、显著性被高估",
+        "rule": "8.3",
+        "severity": "soft"
+      }
+    ],
+    "rule_check_summary": {
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "partial": 1,
+        "unverifiable": 0
+      },
+      "hard_failed": [],
+      "passed": 5,
+      "failed": 0,
+      "partial": 1,
+      "unverifiable": 0,
+      "ok": true
+    },
+    "decision": {
+      "model_id": "deepseek",
+      "model_name": "DeepSeek",
+      "api_model": "deepseek-chat",
+      "ok": true,
+      "decision": "completed",
+      "reason": "代码正常执行，面板结构、按月缩尾、缺失一致性、描述统计与影响分析均已产出",
+      "evidence": [
+        "exit_code=0，无 stderr 报错",
+        "输出 N=1786、T=192、n=184458、理论平衡行数=342912、覆盖率=0.5379、平衡=False、重复键=0",
+        "输出缩尾前后缺失数一致（True），并列出各变量缺失数",
+        "输出6个连续变量被缩尾改动总数=23050及各变量改动数",
+        "输出缩尾前后描述统计表（样本量、均值、标准差、最小值、P25、中位数、P75、最大值）及均值/标准差/极值变化与全样本缩尾对比"
+      ],
+      "missing_requirements": [],
+      "confidence": "high",
+      "call_status": "ok",
+      "parse_status": "ok",
+      "error_code": "",
+      "error": "",
+      "latency_ms": 1121,
+      "usage": {
+        "prompt_tokens": 8279,
+        "completion_tokens": 171,
+        "total_tokens": 8450
+      },
+      "prompt_version": "decision-v3",
+      "decided_at": "2026-12-24T18:48:53+08:00",
+      "warnings": [],
+      "exec": {
+        "attempt_index": 1,
+        "exec_status": "success",
+        "exit_code": 0,
+        "exec_duration_ms": 2338,
+        "exec_mode": "local"
+      },
+      "raw_text": "{\"decision\":\"completed\",\"reason\":\"代码正常执行，面板结构、按月缩尾、缺失一致性、描述统计与影响分析均已产出\",\"evidence\":[\"exit_code=0，无 stderr 报错\",\"输出 N=1786、T=192、n=184458、理论平衡行数=342912、覆盖率=0.5379、平衡=False、重复键=0\",\"输出缩尾前后缺失数一致（True），并列出各变量缺失数\",\"输出6个连续变量被缩尾改动总数=23050及各变量改动数\",\"输出缩尾前后描述统计表（样本量、均值、标准差、最小值、P25、中位数、P75、最大值）及均值/标准差/极值变化与全样本缩尾对比\"],\"missing_requirements\":[],\"confidence\":\"high\"}"
+    },
+    "decision_note": "DeepSeek 判断：任务已完成（confidence=high）｜代码正常执行，面板结构、按月缩尾、缺失一致性、描述统计与影响分析均已产出",
+    "decide_duration_ms": 1121,
+    "correction": {
+      "initial_attempt": 1,
+      "retry_count": 0,
+      "max_retries": 3,
+      "attempt_no": 1,
+      "status": "not_needed",
+      "reason": "A10 判断任务已完成，不需要修正",
+      "fix_calls": 0,
+      "run_status": "succeeded",
+      "finished_at": "2026-12-24T18:48:54+08:00"
+    },
+    "validation": {
+      "status": "passed",
+      "summary": "独立校验通过：26 项检查全部通过（题目识别为描述性统计；指标已核对，可重算项已用原始数据独立重算一致）",
+      "version": "v2",
+      "checked_at": "2026-12-24T18:48:54+08:00",
+      "attempt_index": 1,
+      "passed_count": 26,
+      "failed_count": 0,
+      "partial_count": 2,
+      "unverifiable_count": 0
+    }
+  }
+]

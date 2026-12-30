@@ -1,0 +1,48 @@
+样本：沪深300股指期货主力连续与现货指数日收盘价合并，样本期 2017-01-17 至 2026-11-30，有效样本量 2394（收益率样本 2393）。数据处理：按日期去重、缺失整行删除、未缩尾（收盘价均值±3σ外观测仅记录不剔除），未补齐交易日缺口。
+1. 基差均值：-12.7178 点；基差标准差：21.9982 点（样本标准差 ddof=1）。基差中位数 -7.5215，最小 -136.8410，最大 142.7450，偏度 -1.3185，峰度 5.5976。
+2. 基差率均值：-0.003014（即 -0.3014%）；基差率标准差 0.005164，中位数 -0.001861，最小 -0.038123，最大 0.035528。
+3. 基差率与现货收益率 Pearson 相关系数：0.1416（p=0.0000，H0: rho=0，5% 水平下显著）；与期货收益率相关系数 0.2009。回归（现货收益率对基差率，OLS）：beta=0.323，经典 SE=0.046，t=7.00，p=0.0000；HC1 稳健 SE=0.084，t=3.85，p=0.0001；R²=0.0201，调整 R²=0.0197，F=48.95（p=0.0000）。
+4. 年化展期收益近似：日均基差率 -0.003014，按 252 个交易日年化，年化展期收益近似 -0.759574（即 -75.9574%）。年化口径声明：题目未说明收益频率，此处采用日频数据、252 交易日年化。
+
+关键指标（结构化结果）：
+sample_size：2394
+sample_size_ret：2393
+sample_start：2017-01-17
+sample_end：2026-11-30
+basis_mean：-12.7178
+basis_std：21.9982
+basis_median：-7.5215
+basis_min：-136.841
+basis_max：142.745
+basis_skew：-1.31848
+basis_kurt：5.59763
+basis_rate_mean：-0.00301418
+basis_rate_std：0.00516439
+basis_rate_median：-0.00186119
+basis_rate_min：-0.0381232
+basis_rate_max：0.0355277
+basis_rate_skew：-1.03926
+basis_rate_kurt：5.50236
+spot_ret_mean：8.88405e-05
+spot_ret_std：0.011763
+corr_basis_rate_spot_ret：0.141641
+corr_basis_rate_fut_ret：0.200917
+corr_p_value：3.39425e-12
+beta_basis_rate：0.322552
+se_beta_basis_rate：0.0461019
+t_beta_basis_rate：6.9965
+p_beta_basis_rate：3.39425e-12
+se_beta_basis_rate_hc1：0.0837035
+t_beta_basis_rate_hc1：3.85351
+p_beta_basis_rate_hc1：0.000116439
+alpha：0.00106103
+se_alpha：0.000275671
+t_alpha：3.84891
+p_alpha：0.000121752
+r2：0.0200623
+adj_r2：0.0196524
+f_stat：48.951
+f_pvalue：3.39425e-12
+roll_yield_daily_mean：-0.00301418
+roll_yield_annual：-0.759574
+annual_factor：252
